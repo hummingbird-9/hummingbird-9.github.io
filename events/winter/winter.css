@@ -1,0 +1,92 @@
+/* winter event */
+#hbLogoSnowCanvas {
+  position:fixed;
+  inset:0;
+  z-index:9000;
+  display:block;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#hbSnowball3D {
+  position:fixed;
+  inset:0;
+  z-index:9001;
+  display:block;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#hbSnowman3D,
+.hb-winter-prop-canvas {
+  position:fixed;
+  left:0;
+  top:0;
+  display:block;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+  will-change:transform;
+}
+#hbSnowman3D { z-index:9002; }
+#hbGrave3D { z-index:9003; }
+#hbFlower3DA { z-index:9004; }
+#hbFlower3DB { z-index:9004; }
+#hbCrucifix3D { z-index:9005; }
+#hbReviveGold {
+  position:fixed;
+  inset:0;
+  z-index:2147482500;
+  display:block;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#hbHummingbirdSwarm {
+  position:fixed;
+  inset:0;
+  z-index:2147483000;
+  display:block;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#hbHummingbirdSwarm.hb-swarm-lock {
+  pointer-events:auto;
+  cursor:not-allowed;
+}
+#hbDeathBlack {
+  position:fixed;
+  inset:0;
+  z-index:2147483005;
+  display:block;
+  background:#000;
+  opacity:0;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#hbDeathText {
+  position:fixed;
+  inset:0;
+  z-index:2147483006;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+  font-family:Georgia, 'Times New Roman', serif;
+  font-weight:700;
+  font-size:clamp(42px, 13vw, 150px);
+  letter-spacing:0.08em;
+  color:#b01818;
+  text-shadow:0 0 22px rgba(176, 24, 24, 0.75), 0 4px 0 rgba(0, 0, 0, 0.9);
+}

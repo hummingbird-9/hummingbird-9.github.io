@@ -1,0 +1,39 @@
+/* Static space and landscape image backgrounds. */
+body.background-style-space,
+body.background-style-landscapes {
+  position:relative;
+  isolation:isolate;
+  background:#07101c !important;
+  background-image:none !important;
+}
+body.background-style-space::before,
+body.background-style-space::after,
+body.background-style-landscapes::before,
+body.background-style-landscapes::after {
+  display:none !important;
+  content:none !important;
+  animation:none !important;
+}
+#hbMovingBackground {
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  pointer-events:none;
+  contain:strict;
+  background:#02050c;
+}
+#hbMovingBackground img {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center center;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+body.game-viewer-open #hbMovingBackground { opacity:0; }

@@ -1,0 +1,20 @@
+name = "chat"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "CHAT_ROOM"
+class_name = "ChatRoom"
+
+[[durable_objects.bindings]]
+name = "CHAT_DATA"
+class_name = "ChatData"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["ChatData"]

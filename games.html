@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Games — humming[bird]Tech</title>
+  <link rel="stylesheet" href="style.css?v=20261231-perf-v1">
+  <link rel="stylesheet" href="backgrounds/gradient/gradient-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/flat/flat-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/image/image-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="shortcut icon" href="img/humming.png?v=20261222-favicon-pixel-bird-v3">
+  <link rel="stylesheet" href="navigation.css?v=20261231-perf-v1">
+  <style>
+    /* hide the page while a game is open */
+    body.game-viewer-open {
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      background:#000 !important;
+      background-color:#000 !important;
+      background-image:none !important;
+      background-size:auto !important;
+      animation:none !important;
+      transition:none !important;
+    }
+    body.game-viewer-open::before,
+    body.game-viewer-open::after {
+      display:none !important;
+      content:none !important;
+      animation:none !important;
+    }
+    body.game-viewer-open > :not(.home-page-main) {
+      display:none !important;
+    }
+    body.game-viewer-open .home-page-main {
+      position:fixed !important;
+      inset:0 !important;
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      z-index:20000 !important;
+    }
+    body.game-viewer-open .home-page-main > :not(#gameViewer) {
+      display:none !important;
+    }
+    body.game-viewer-open #hbMovingBackground {
+      display:none !important;
+    }
+    body.game-viewer-open #gameViewer {
+      display:flex !important;
+      visibility:visible !important;
+      opacity:1 !important;
+      position:fixed !important;
+      inset:0 !important;
+    }
+
+    /* match the gallery search controls */
+    #gamesLibraryPanel .games-search-controls .search-bar,
+    #gamesLibraryPanel .games-search-controls > button,
+    #gamesLibraryPanel .games-search-side-actions > select,
+    #gamesLibraryPanel .games-search-side-actions > button,
+    #gamesLibraryPanel .games-search-side-actions > .games-sort-control select {
+      border-radius: 8px !important;
+    }
+  </style>
+</head>
+<body class="gallery-body">
+  <main class="home-page-main">
+    <h1>Games</h1>
+    <p class="content">Browse, search, bookmark, and play games.</p>
+
+  <section id="gamesLibraryPanel" class="games-library-panel" role="tabpanel" aria-labelledby="gamesLibraryTab">
+    <div class="games-library-topbar">
+    <form id="gameSearchForm" class="games-search-form" role="search">
+      <label class="visually-hidden" for="searchBar">Find a game</label>
+      <div class="games-search-controls">
+        <input type="text" id="searchBar" class="search-bar" placeholder="Search games..." autocomplete="off" spellcheck="false" aria-label="Search games">
+        <button id="submitGamesSearch" class="utility-btn games-submit-search" type="submit">Search</button>
+      </div>
+    </form>
+    <div class="games-search-side-actions" aria-label="Quick actions">
+      <select id="gameAccessMode" class="utility-btn" aria-label="Game access mode" title="Choose direct Cloudflare CDN access or the Anura WebSocket proxy">
+        <option value="direct">Direct CDN</option>
+        <option value="anura">Run game through proxy</option>
+      </select>
+      <button id="refreshGames" class="utility-btn" type="button" title="Refresh the game catalog">↻ Refresh</button>
+      <label class="games-sort-control">
+        <span class="visually-hidden">Sort games</span>
+        <select id="gamesSort" class="utility-btn" aria-label="Sort games">
+          <option value="featured" selected>Sort: Featured</option>
+          <option value="az">Sort A–Z</option>
+          <option value="za">Sort Z–A</option>
+          <option value="recent">Sort: Recently played</option>
+        </select>
+      </label>
+    </div>
+    </div>
+
+    <select id="htmlSelector" hidden aria-hidden="true" tabindex="-1" disabled>
+      <option value="">Open a game to choose its HTML file</option>
+    </select>
+
+    <div id="gamesStatus" role="status" aria-live="polite" hidden></div>
+    <div id="gamesTotal"></div>
+    <div id="container" class="gallery-container"></div>
+    <div id="gamesPagination" class="games-pagination" hidden>
+      <button id="loadMoreGames" class="utility-btn" type="button">Load 100 more</button>
+      <span id="gamesPaginationStatus" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section id="gameViewer" aria-hidden="true" aria-label="Game player">
+    <header class="game-viewer-navbar">
+      <h2 id="gameViewerTitle">Game</h2>
+      <div class="game-viewer-controls">
+          <button id="aboutBlankGame" class="utility-btn" type="button">Open in new tab</button>
+          <button id="aboutBlankTabGame" class="utility-btn" type="button">Open in about:blank</button>
+          <div class="game-action-menu-wrap">
+            <button id="downloadGameMenuButton" class="utility-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="downloadGameMenu">Download game ▾</button>
+            <div id="downloadGameMenu" class="game-action-menu" role="menu" aria-label="Download options" hidden>
+              <button type="button" role="menuitem" data-download-action="zip">All assets (.zip)</button>
+              <button type="button" role="menuitem" data-download-action="single">Single-file HTML (.html)</button>
+              <button type="button" role="menuitem" data-download-action="offline">Save to IndexedDB (offline play)</button>
+              <button type="button" role="menuitem" data-download-action="playOffline" hidden>Play offline copy</button>
+              <button type="button" role="menuitem" data-download-action="removeOffline" hidden>Remove offline copy</button>
+            </div>
+          </div>
+        <button id="closeGame" class="utility-btn" type="button">Close</button>
+      </div>
+    </header>
+    <div id="gameFrameWrap" class="game-frame-wrap"></div>
+  </section>
+
+  <script src="games-data-store.js?v=20261218-krillion-embedded-proxy-cover-v2"></script>
+  <script src="games-offline.js?v=20261229-offline-v11"></script>
+  <script src="global-utils.js?v=20261231-perf-v2"></script>
+  <script src="games-shield.js?v=20270101-shield-v3"></script>
+  <script src="games-page.js?v=20261231-featured-v1"></script>
+  <script>
+    // Morrowind runs with SharedArrayBuffer inside the game viewer, so games.html must be cross-origin isolated.
+    // offline-sw.js adds COOP/COEP headers to games.html navigations and also serves offline copies.
+    (function () {
+      if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+      var RELOAD_KEY = 'hb-games-coi-reload';
+      function reloadOnce() {
+        try {
+          if (sessionStorage.getItem(RELOAD_KEY) === '1') return;
+          sessionStorage.setItem(RELOAD_KEY, '1');
+        } catch (_) {}
+        window.location.reload();
+      }
+      if (window.crossOriginIsolated) {
+        try { sessionStorage.removeItem(RELOAD_KEY); } catch (_) {}
+      } else {
+        var hadController = !!navigator.serviceWorker.controller;
+        if (hadController) reloadOnce();
+      }
+      navigator.serviceWorker.register('offline-sw.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+        if (!window.crossOriginIsolated && registration.active && !navigator.serviceWorker.controller) reloadOnce();
+      }).catch(function () {});
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!window.crossOriginIsolated) reloadOnce();
+      });
+    })();
+  </script>
+</body>
+</html>

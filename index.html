@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#15171b">
+  <title>humming[bird]Tech</title>
+  <link rel="stylesheet" href="style.css?v=20261231-perf-v1">
+  <link rel="stylesheet" href="backgrounds/gradient/gradient-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/flat/flat-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/image/image-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="shortcut icon" href="img/humming.png?v=20261222-favicon-pixel-bird-v3">
+  <link rel="stylesheet" href="navigation.css?v=20261231-perf-v1">
+  <style>
+    /* side links */
+    .home-columns { display:flex; align-items:flex-start; gap:32px; width:min(1220px,100%); margin:0 auto; }
+    .home-columns > .release-history { flex:1; min-width:0; }
+    .home-columns > .home-links { flex:0 0 250px; overflow-wrap:anywhere; }
+    @media (max-width:900px) {
+      .home-columns { flex-direction:column; align-items:stretch; gap:0; }
+      .home-columns > .home-links { order:-1; flex:none; width:min(940px,100%); margin:8px auto 0; }
+    }
+  </style>
+</head>
+<body class="home-page">
+  <main class="home-page-main">
+    <a class="home-hero-logo" href="index.html" aria-label="Open the selected mini game in the homepage logo" title="Click to play · Press Escape to return to the logo">
+      <img class="brand-logo" src="img/humminglogo.png" alt="humming[bird]Tech" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+      <span class="home-logo-fallback" hidden>humming[bird]Tech</span>
+    </a>
+  </main>
+
+  <div class="home-columns">
+  <section class="release-history" aria-labelledby="releaseHistoryTitle">
+    <header class="release-history-header">
+      <div>
+        <p class="release-history-kicker">Release history</p>
+        <h2 id="releaseHistoryTitle">1.2</h2>
+        <p class="release-history-subtitle">Current version · Updated December 30, 2026</p>
+      </div>
+      <span class="release-history-current">Current version</span>
+    </header>
+    <details class="release-note" open>
+      <summary><time datetime="2026-12-30">December 30, 2026</time><span>1.2 - The Great Creation of Hummingchat</span></summary>
+      <ul>
+        <li>Replaced Padlet with HummingChat due to extreme lag on chromebooks and other devices</li>
+        <li>Added public channels, servers, editable channels, and a bunch of other stuff to HummingChat</li>
+        <li>Added direct messages, username search to start a DM, and a remove button</li>
+        <li>Added voice channels, custom server tiers, server roles, image pasting and image uploads, an emoji picker with search, custom emoji reactions, and twemoji images stored locally</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-25">December 25, 2026</time><span>1.1 - Winter update</span></summary>
+      <ul>
+        <li>Added snowing lake as default background, with the winter event as a overlay on top of it. TRY TO KILL THE SNOWMAN WITH A SNOWBALL</li>
+        <li>Added stuff for winter event.</li>
+        <li>Added winter event toggles to settings and moved the winter assets into <code>events/winter</code>.</li>
+        <li>Improved snowman dodging, burrow return, and side-to-side jumps.</li>
+        <li>Fixed the revival cross orientation so it stands upright.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-24">December 24, 2026</time><span>1.0 - Proxy games, CDN parts, and site updates. FIRST STABLE RELEASE!!!</span></summary>
+      <ul>
+        <li>Added Krillion and The Last Elevator as proxy games.</li>
+        <li>Added a dedicated proxy Worker for proxy games so its not from the same repo and specifically specified as so do allstatic local games in the cdn dont get mixed up and stuff.</li>
+        <li>Changed game files and covers to load from the 12 CDN part Workers, with cover lookup across all 12 parts and fallback to the catalog part.</li>
+        <li>Improve proxy look and make it use a pool of 3 cloudflare workers with websockets as a fallback</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-16">December 16, 2026</time><span>Beta 0.5 - FGet all the games to be in the 12 worker parts </span></summary>
+      <ul>
+        <li>Added automated tests for corrupted data, bookmark normalization, recent-game limits, access modes, and unavailable browser storage.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-16">December 16, 2026</time><span>Beta 0.4 - Added search suggestions and fixed issues for HummingProxy</span></summary>
+      <ul>
+        <li>Added live search suggestions to the home search, browser address bar, and new-tab search, with keyboard navigation</li>
+        <li>Improved Wisp startup relay selection so HummingProxy can choose an available relay instead of always waiting on Anura.pro WebSocket</li>
+        <li>Fixed a new iframe's initial blank-document load being mistaken for the proxied site's completed load, which could hide the loading state and leave a white frame</li>
+        <li>Made the embedded browser workspace transparent so the selected HummingWeb site background remains visible behind it</li>
+        <li>Fixed the home search screen remaining visible after opening the proxy window</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-13">December 13, 2026</time><span>HURL - Hummingbird Universal Redistribution License</span></summary>
+      <ul>
+        <li>Replaced the previous license for our minimum wage hummingbirds' own license work, creating HURL v1.0</li>
+        <li>Allows copying, modification, redistribution, public websites, applications, and commercial use with attribution</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-09">December 9, 2026</time><span>Beta 0.3 - HummingProxy, game library, and appearance updates</span></summary>
+      <ul>
+        <li>added the Liquid Glass background style with mirrored panorama animation and color presets</li>
+        <li>improved the appearance picker, background switching, and image rendering</li>
+        <li>improved HummingProxy Scramjet fallback handling while keeping the alpha version as the default</li>
+        <li>updated HummingProxy troubleshooting instructions for hard-refreshing and clearing site data</li>
+        <li>improved game catalog filtering and cover handling, including placeholders for games with no cover</li>
+        <li>prepared game cover routing across 12 CDN Workers</li>
+        <li>fixed a broken cover fallback block that prevented the games page from loading</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-03">December 3, 2026</time><span>Beta 0.27 - Game additions, animated backgrounds, and HummingWeb improvements</span></summary>
+      <ul>
+        <li>added Mizzurna Falls WebAssembly port, split game data, fullscreen, loading progress, and controls</li>
+        <li>added preloaded Morrowind game data with manifest and 20 archive chunks</li>
+        <li>added flurry backgrounds and animated gradient presets; set flurry as default</li>
+        <li>refined background motion, line effects, gradients, and image rendering</li>
+        <li>optimized background rendering and idle work for low power devices</li>
+        <li>refined navigation glass, accent contrast, and tab styling</li>
+        <li>synced HummingEngine address bar with proxied page URLs</li>
+        <li>fixed HummingEngine search submission and full page reload fallback</li>
+        <li>improved Scramjet 2 service worker recovery and tab lifecycle handling</li>
+        <li>moved HummingProxy runtime outside the generated HummingEngine directory</li>
+        <li>added per tab Back/Forward history with session only navigation support</li>
+        <li>added a Padlet open in new tab control</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-29">November 29, 2026</time><span>Alpha 0.26 - Local use build distribution</span></summary>
+      <ul>
+        <li>expanded the previous license to permit offline and local application builds under specified conditions.</li>
+        <li>offline/local use desktop and mobile builds, installers, executables, and binaries may be distributed with the license and prominent credit when they cannot be deployed as websites or public services as distributed.</li>
+        
+        <li>Third-party games and other assets retain their own licenses.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-28">November 28, 2026</time><span>Alpha 0.24 - Original code licensing</span></summary>
+      <ul>
+        <li>introduced the previous permission-required license for sweatshop hummingbird-made code and materials.</li>
+        <li>Applied permission required license to code, interface, styling, and assets.</li>
+        <li>Removed the source code from the website footer; the license and permission notice remains available.</li>
+        <li>Documented third party software, games, and media keep their own licenses and stuff.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-28">November 28, 2026</time><span>Alpha 0.23 - GNU AGPL licensing and source access</span></summary>
+      <ul>
+        <li>Changed the license for site code and materials created by humming[bird]Tech to GNU AGPL v3.0-only.</li>
+        <li>Added a visible source code link and license notice to the site footer.</li>
+        <li>Kept separate third party components and assets under their own existing licenses and notices.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-28">November 28, 2026</time><span>Alpha 0.22 - Classroom overlay and appearance</span></summary>
+      <ul>
+        <li>Set the default green accent to <code>#A1FCA7</code> (RGB 161, 252, 167).</li>
+        <li>Fixed accent settings so built in colors and custom colors apply correctly in the normal theme.</li>
+        <li>Switched the Google Classroom emergency disguise to the static <code>google-classroom.png</code> image.</li>
+        <li>Updated the classroom overlay image with dummy teacher names.</li>
+        <li>Removed the old HTML Classroom overlay, its unused styles, and obsolete SVGs.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-28">November 28, 2026</time><span>Alpha 0.21 - Chess and Stockfish</span></summary>
+      <ul>
+        <li>added stockfish 19 with adjustable difficulty.</li>
+        <li>fixed the chess starting position and engine.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-27">November 27, 2026</time><span>Beta 0.20 - Homepage games</span></summary>
+      <ul>
+        <li>Added chess to the homepage mini games.</li>
+        <li>Improved game controls and other stuff.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-26">November 26, 2026</time><span>Alpha 0.19 - Games, Cloudflare hosting, and homepage features :)</span></summary>
+      <ul>
+        <li>Added GTA San Andreas to the game library.</li>
+        <li>Moved game pages, assets, covers, and downloads to the Cloudflare CDN backed by four Pages projects</li>
+        <li>Removed tab titles and favicons from game pages served through the CDN.</li>
+        <li>Added Flappy Bird, Chrome style Dino, Snake, and Pong to the main homepage logo, with an Off option to keep the normal logo.</li>
+        <li>Made homepage mini games transparent and pixel styled.</li>
+        <li>Added lots of little games when you click the logo.</li>
+        <li>Updated the site logo and favicon.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-11-12">November 12, 2026</time><span>Beta 0.18 - Navigation and game library</span></summary>
+      <ul>
+        <li>added a top tab bar and simplified the homepage.</li>
+        <li>put appearance, game browsing, bookmarks, and accessibility controls in settings.</li>
+        <li>Improved search, sorting, recently played, game launching, and the HummingWeb.</li>
+      </ul>
+    </details>
+    <details class="release-note"><summary><time datetime="2026-11-11">November 11, 2026</time><span>Settings and visual controls</span></summary><ul><li>Fixed theme, background, accent, liquid glass, text size, and lightweight mode options.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-11-09">November 9, 2026</time><span>Project catalog</span></summary><ul><li>Refreshed the applications and projects catalog.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-11-05">November 5, 2026</time><span>Game library and player</span></summary><ul><li>Added folder based games, covers, cached listings, search, and other stuffs.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-11-04">November 4, 2026</time><span>Navigation and HTML discovery</span></summary><ul><li>Improved navigation, static proxy, and game entrypoint.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-11-01">November 1, 2026</time><span>Game loading and cleanup</span></summary><ul><li>Fixed game launching and covers, and improved iframe cleanup and URL handling.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-31">October 31, 2026</time><span>Gallery and game discovery</span></summary><ul><li>Improved project gallery entries, thumbnails, and game discovery.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-30">October 30, 2026</time><span>Game and project catalog</span></summary><ul><li>Added Mr Mine and refreshed project resource links</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-29">October 29, 2026</time><span>HummingWeb and resource links</span></summary><ul><li>Updated links, proxy search, and CDN handling</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-28">October 28, 2026</time><span>HummingWeb and HummingProxy</span></summary><ul><li>Fixed the embedded proxy, page structure, and search behavior.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-27">October 27, 2026</time><span>HummingProxy</span></summary><ul><li>Added the embedded and static HummingProxy page.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-26">October 26, 2026</time><span>HummingWeb search</span></summary><ul><li>Added and fixed the HummingWeb search page and redirects.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-23">October 23, 2026</time><span>Catalog maintenance</span></summary><ul><li>Updated the applications and projects catalog.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-19">October 19, 2026</time><span>Project catalog and HummingEngine</span></summary><ul><li>Expanded the project catalog and added HummingEngine controller options.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-18">October 18, 2026</time><span>Site interface foundation</span></summary><ul><li>Established shared page layouts, gallery cards, search, themes, and site utilities.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-17">October 17, 2026</time><span>Site structure</span></summary><ul><li>Reorganized the main pages and navigation.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-05">October 5, 2026</time><span>Early beta interface</span></summary><ul><li>Added early beta navigation, version information, and branding.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-08-30">August 30, 2026</time><span>Link and Firebase cleanup</span></summary><ul><li>did firebase key handling and links but rlly erroring someone pls help im going insane</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-05-07">May 7, 2026</time><span>Beta testing link</span></summary><ul><li>Added the beta testing link to the homepage.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-05-06">May 6, 2026</time><span>WW3 project page</span></summary><ul><li>Added the WW3 Trailer project page.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-04-20">April 20, 2026</time><span>Gallery branding</span></summary><ul><li>Updated the gallery title and favicon</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-24">March 24, 2026</time><span>Elmo Fight</span></summary><ul><li>Added Elmo Fight page and homepage link</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-13">March 13, 2026</time><span>HummingWeb search</span></summary><ul><li>Built the HummingWeb search engine proxy </li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-11">March 11, 2026</time><span>Gallery and standalone pages</span></summary><ul><li>Restored the gallery and added the standalone no audio page.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-05">March 5, 2026</time><span>Search and stability</span></summary><ul><li>Added service worker support and improved search, authentication state, and script paths.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-04">March 4, 2026</time><span>HummingWeb and homepage</span></summary><ul><li>Refined HummingWeb, homepage navigation, and the early About and video sections.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-03">March 3, 2026</time><span>Gallery and game collection</span></summary><ul><li>Created the early gallery layout and game sorting and filtering.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-03-02">March 2, 2026</time><span>Game catalog entries</span></summary><ul><li>Added early Undertale, Outertale, and Last Breath catalog entries.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-02-25">February 25, 2026</time><span>Game catalog and deployment</span></summary><ul><li>Expanded the game catalog and got the cname and stuf.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-02-24">February 24, 2026</time><span>Game catalog beginning</span></summary><ul><li>Started uploadig games and added site controls and dark mode styling based off old 2025 hummingstudios website :D.</li></ul></details>
+    <p class="release-history-footnote">Dates are shown in Pacific Time. Related maintenance changes are grouped with their feature update.</p>
+  </section>
+  <aside class="release-history home-links" aria-labelledby="siteLinksTitle">
+    <header class="release-history-header">
+      <div>
+        <p class="release-history-kicker">More places</p>
+        <h2 id="siteLinksTitle" style="margin:0;font-size:clamp(1.5rem,4vw,2rem);letter-spacing:-.04em">Links</h2>
+      </div>
+    </header>
+    <ul id="siteLinks">
+      <li><a href="links.html" style="color:var(--page-text)">See all links</a></li>
+    </ul>
+  </aside>
+  </div>
+  <script src="global-utils.js?v=20261231-perf-v2"></script>
+  <script src="logo-games/index.js?v=20261225-per-game-code-v2"></script>
+  <script>
+    fetch('links.html', { cache: 'no-cache' })
+      .then(response => { if (!response.ok) throw new Error(response.status); return response.text(); })
+      .then(html => {
+        const list = new DOMParser().parseFromString(html, 'text/html').getElementById('siteLinks');
+        if (list) document.getElementById('siteLinks').replaceWith(document.importNode(list, true));
+      })
+      .catch(() => {}); 
+  </script>
+</body>
+</html>

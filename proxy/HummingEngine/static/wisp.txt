@@ -1,0 +1,6 @@
+# HummingProxy Wisp v2 pool entry point.
+# The router distributes new WebSocket sessions across three private Workers.
+WISP URL: wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/
+WISP PROTOCOL: 2
+# Enable only after all three v2 relays and the public router deploy successfully.
+WISP POOL ENABLED: false

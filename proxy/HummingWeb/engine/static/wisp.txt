@@ -1,0 +1,7 @@
+# HummingProxy Wisp relay entry point.
+# Three Cloudflare Workers share the relay pool so a busy relay can be skipped.
+WISP URL: wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/
+WISP URL 2: wss://hummingproxy-wisp-router-2.humming6ird-9.workers.dev/
+WISP URL 3: wss://hummingproxy-wisp-router-3.humming6ird-9.workers.dev/
+WISP PROTOCOL: 2
+WISP POOL ENABLED: true

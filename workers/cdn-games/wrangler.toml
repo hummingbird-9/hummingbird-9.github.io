@@ -1,0 +1,5 @@
+name = "cdn-games"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true

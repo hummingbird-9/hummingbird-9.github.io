@@ -1,0 +1,207 @@
+/* Shared Classic navigation surface.
+   Rebuilds the uploaded theme's raised control shading while keeping tab corners square. */
+body.theme-normal #siteHeader .site-header-actions a.site-tab {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:42px !important;
+  margin:0 !important;
+  padding:5px 10px 7px !important;
+  border:1px solid transparent !important;
+  border-bottom:3px solid transparent !important;
+  border-radius:0 !important;
+  outline:0 !important;
+  background:linear-gradient(
+    180deg,
+    rgba(255,255,255,.13) 0%,
+    rgba(255,255,255,.075) 52%,
+    rgba(255,255,255,.045) 100%
+  ) !important;
+  color:#fff !important;
+  opacity:.9 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1px 0 rgba(0,0,0,.17),
+    0 2px 0 rgba(0,0,0,.18),
+    0 4px 10px rgba(0,0,0,.16) !important;
+  backdrop-filter:blur(10px) saturate(135%) !important;
+  -webkit-backdrop-filter:blur(10px) saturate(135%) !important;
+  font-size:13px !important;
+  font-weight:700 !important;
+  line-height:1.2 !important;
+  text-decoration:none !important;
+  transform:translateY(0) !important;
+  text-shadow:none !important;
+  transition:
+    transform .2s cubic-bezier(.2,.8,.2,1),
+    background .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    opacity .2s ease !important;
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab:hover,
+body.theme-normal #siteHeader .site-header-actions a.site-settings-tab[aria-expanded="true"] {
+  border-color:transparent !important;
+  border-bottom-color:transparent !important;
+  outline:0 !important;
+  background:linear-gradient(
+    180deg,
+    rgba(255,255,255,.19) 0%,
+    rgba(255,255,255,.105) 54%,
+    rgba(255,255,255,.065) 100%
+  ) !important;
+  color:#fff !important;
+  opacity:1 !important;
+  transform:translateY(-3px) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.32),
+    inset 0 -1px 0 rgba(0,0,0,.20),
+    0 2px 0 rgba(0,0,0,.22),
+    0 6px 12px rgba(0,0,0,.18),
+    0 13px 25px rgba(0,0,0,.25) !important;
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab.is-current {
+  border-color:transparent !important;
+  border-bottom:3px solid color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  background:linear-gradient(
+    180deg,
+    rgba(255,255,255,.14) 0%,
+    rgba(255,255,255,.08) 55%,
+    rgba(255,255,255,.045) 100%
+  ) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  opacity:1 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.25),
+    inset 0 -1px 0 rgba(0,0,0,.17),
+    0 2px 0 rgba(0,0,0,.18),
+    0 4px 10px rgba(0,0,0,.16) !important;
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab.is-current:hover {
+  transform:translateY(-3px) !important;
+  background:linear-gradient(
+    180deg,
+    rgba(255,255,255,.21) 0%,
+    rgba(255,255,255,.12) 54%,
+    rgba(255,255,255,.07) 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(0,0,0,.20),
+    0 2px 0 rgba(0,0,0,.22),
+    0 6px 12px rgba(0,0,0,.18),
+    0 13px 25px rgba(0,0,0,.25) !important;
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab:active {
+  transform:translateY(0) scale(.985) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(0,0,0,.14),
+    0 1px 2px rgba(0,0,0,.12) !important;
+}
+@media(max-width:900px) {
+  body.theme-normal #siteHeader .site-header-actions a.site-tab {
+    min-height:36px !important;
+    padding:7px 9px !important;
+    font-size:11px !important;
+  }
+}
+@media(max-width:540px) {
+  body.theme-normal #siteHeader .site-header-actions a.site-tab {
+    min-height:34px !important;
+    padding:7px 8px !important;
+    font-size:10.5px !important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.theme-normal #siteHeader .site-header-actions a.site-tab {
+    transition:none !important;
+    will-change:auto !important;
+  }
+}
+
+
+
+/* The idle tabs have no bottom rule; only the selected tab receives an underline. */
+body.theme-normal #siteHeader .site-header-actions a.site-tab:not(.is-current) {
+  border-bottom:0 !important;
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab:not(.is-current):hover,
+body.theme-normal #siteHeader .site-header-actions a.site-settings-tab:not(.is-current)[aria-expanded="true"] {
+  border-bottom:0 !important;
+}
+
+
+/* Very light smoky glass over bright wallpapers: keep the image clearly visible through tabs. */
+body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab,
+body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab,
+body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab {
+  background:linear-gradient(180deg,rgba(8,12,18,.07) 0%,rgba(8,12,18,.11) 54%,rgba(8,12,18,.16) 100%) !important;
+  background-color:rgba(8,12,18,.11) !important;
+  background-image:linear-gradient(180deg,rgba(8,12,18,.07) 0%,rgba(8,12,18,.11) 54%,rgba(8,12,18,.16) 100%) !important;
+  color:#fff !important;
+  border-color:rgba(255,255,255,.22) !important;
+  opacity:1 !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 2px 7px rgba(0,0,0,.08) !important;
+  backdrop-filter:blur(13px) saturate(128%) !important;
+  -webkit-backdrop-filter:blur(13px) saturate(128%) !important;
+}
+body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab:hover,
+body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab:hover,
+body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab:hover {
+  background:linear-gradient(180deg,rgba(8,12,18,.13),rgba(8,12,18,.21)) !important;
+  background-color:rgba(8,12,18,.16) !important;
+  background-image:linear-gradient(180deg,rgba(8,12,18,.13),rgba(8,12,18,.21)) !important;
+}
+body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab.is-current,
+body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab.is-current,
+body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab.is-current {
+  background:linear-gradient(180deg,rgba(8,12,18,.09),rgba(8,12,18,.17)) !important;
+  background-color:rgba(8,12,18,.13) !important;
+  background-image:linear-gradient(180deg,rgba(8,12,18,.09),rgba(8,12,18,.17)) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+}
+
+
+/* Lighten the active navigation square's accent without changing the site's
+   actual accent variable or other accent-colored UI. */
+#siteHeader .site-header-actions > a.site-tab.is-current {
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+}
+#siteHeader .site-header-actions > a.site-tab.is-current:hover {
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+}
+
+/* Let the chosen background show through the nav tabs as a light tinted glass. */
+html body.theme-normal.light-background #siteHeader .site-header-actions > a.site-tab,
+html body.theme-normal.background-style-landscapes #siteHeader .site-header-actions > a.site-tab,
+html body.theme-normal.background-style-image #siteHeader .site-header-actions > a.site-tab,
+html body.light-background #siteHeader .site-header-actions > a.site-tab {
+  background:color-mix(in srgb,var(--liquid-base,#142336) 18%,transparent) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.24) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.08) !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 8px rgba(0,0,0,.35) !important;
+  backdrop-filter:blur(calc(var(--glass-blur,10px) * .3)) saturate(145%) !important;
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur,10px) * .3)) saturate(145%) !important;
+}
+html body.theme-normal.light-background #siteHeader .site-header-actions > a.site-tab:hover,
+html body.theme-normal.background-style-landscapes #siteHeader .site-header-actions > a.site-tab:hover,
+html body.theme-normal.background-style-image #siteHeader .site-header-actions > a.site-tab:hover,
+html body.light-background #siteHeader .site-header-actions > a.site-tab:hover {
+  background:color-mix(in srgb,var(--liquid-base,#142336) 26%,transparent) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.32) !important;
+}
+html body.theme-normal.light-background #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.theme-normal.background-style-landscapes #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.theme-normal.background-style-image #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.light-background #siteHeader .site-header-actions > a.site-tab.is-current {
+  background:color-mix(in srgb,var(--liquid-base,#142336) 22%,transparent) !important;
+  background-image:none !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+}

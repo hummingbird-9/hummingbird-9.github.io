@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Feedback — humming[bird]Tech</title>
+  <link rel="stylesheet" href="style.css?v=20261231-perf-v1">
+  <link rel="stylesheet" href="backgrounds/gradient/gradient-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/flat/flat-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/image/image-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="shortcut icon" href="img/humming.png?v=20261222-favicon-pixel-bird-v3">
+  <style>
+    .feedback-embed-frame {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+    }
+    .feedback-embed-actions {
+      margin-bottom: 1rem;
+    }
+    .feedback-embed-actions .utility-btn {
+      cursor: pointer;
+    }
+    #feedbackFormView[hidden],
+    #feedbackFormChooser[hidden] {
+      display: none !important;
+    }
+  </style>
+  <link rel="stylesheet" href="navigation.css?v=20261231-perf-v1">
+</head>
+<body class="gallery-body">
+  <main class="home-page-main submit-page-main">
+    <h1>Game feedback</h1>
+    <p class="content">Report something that is not working or suggest another game for the library.</p>
+    <section id="gamesSubmitPanel" class="games-submit-panel">
+      <div id="feedbackFormChooser">
+        <div class="games-submit-intro">
+          <h2>What would you like to send?</h2>
+          <p>Choose the form that matches your feedback.</p>
+        </div>
+        <div class="submission-mode-buttons submission-request-types">
+          <a id="reportProblemMode" class="utility-btn" href="#feedbackFormView"
+             data-form-url="https://docs.google.com/forms/d/e/1FAIpQLSfUHDYDKOKt7mPLvSacKh3KiqEyqcE5oWCcgfQEcfLl249Rng/viewform?embedded=true"
+             data-form-height="586"
+             data-form-title="Report a game problem">Report a game problem</a>
+          <a id="suggestGameMode" class="utility-btn" href="#feedbackFormView"
+             data-form-url="https://docs.google.com/forms/d/e/1FAIpQLSdl8i1AxLPtBbzyIAlaK6klNNAsnnI3i_zxkRpMgqGNsLvx7g/viewform?embedded=true"
+             data-form-height="452"
+             data-form-title="Suggest a game">Suggest a game</a>
+        </div>
+      </div>
+
+      <div id="feedbackFormView" hidden>
+        <div class="feedback-embed-actions">
+          <h2 id="feedbackFormTitle" tabindex="-1">Game feedback</h2>
+          <a id="chooseAnotherForm" class="utility-btn" href="#gamesSubmitPanel">Choose another form</a>
+        </div>
+        <iframe id="feedbackFormFrame" class="feedback-embed-frame"
+                title="Game feedback form" loading="lazy"
+                frameborder="0" marginheight="0" marginwidth="0"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script src="global-utils.js?v=20261231-perf-v2"></script>
+  <script>
+    (() => {
+      const chooser = document.getElementById('feedbackFormChooser');
+      const formView = document.getElementById('feedbackFormView');
+      const formFrame = document.getElementById('feedbackFormFrame');
+      const formTitle = document.getElementById('feedbackFormTitle');
+
+      document.querySelectorAll('[data-form-url]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault();
+          formTitle.textContent = button.dataset.formTitle;
+          formFrame.title = button.dataset.formTitle;
+          formFrame.src = button.dataset.formUrl;
+          formFrame.height = button.dataset.formHeight;
+          chooser.hidden = true;
+          formView.hidden = false;
+          formTitle.focus();
+        });
+      });
+
+      document.getElementById('chooseAnotherForm').addEventListener('click', (event) => {
+        event.preventDefault();
+        formFrame.src = 'about:blank';
+        formView.hidden = true;
+        chooser.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>

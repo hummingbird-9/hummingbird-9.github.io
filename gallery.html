@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#15171b">
+  <title>Applications and Projects — humming[bird]Tech</title>
+  <link rel="stylesheet" href="style.css?v=20261231-perf-v1">
+  <link rel="stylesheet" href="backgrounds/gradient/gradient-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/flat/flat-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="stylesheet" href="backgrounds/image/image-backgrounds.css?v=20261210-background-folders-v1">
+  <link rel="shortcut icon" href="img/humming.png?v=20261222-favicon-pixel-bird-v3">
+  <link rel="stylesheet" href="navigation.css?v=20261231-perf-v1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .applications-page {
+      width: min(1120px, 100%);
+      min-height: calc(100vh - 120px);
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    .applications-page > h1 {
+      margin: 0;
+      color: var(--page-text);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 600;
+      letter-spacing: -.035em;
+    }
+
+    /* keep the search field independent of accent color */
+    .applications-page .games-library-topbar {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:min(1160px,calc(100% - 24px));
+      margin:0 auto 16px;
+      gap:12px;
+    }
+    .applications-page .games-search-form {
+      flex:1 1 auto;
+      min-width:200px;
+      max-width:none;
+      margin:0;
+    }
+    .applications-page .games-search-controls {
+      display:grid;
+      grid-template-columns:minmax(0,1fr) auto;
+      align-items:stretch;
+      gap:9px;
+      width:100%;
+    }
+    .applications-page #applicationsSearch {
+      box-sizing:border-box!important;
+      width:100%!important;
+      min-width:0!important;
+      min-height:50px!important;
+      height:50px!important;
+      margin:0!important;
+      padding:14px 20px!important;
+      border:1px solid var(--panel-border)!important;
+      border-radius:8px!important;
+      background:var(--panel)!important;
+      color:var(--page-text)!important;
+      font-size:1.02rem!important;
+    }
+    .applications-page #applicationsSearch:focus {
+      outline:none!important;
+      border-color:var(--panel-border)!important;
+      box-shadow:0 0 0 2px color-mix(in srgb,var(--page-muted) 22%,transparent)!important;
+    }
+    .applications-page #submitApplicationsSearch {
+      box-sizing:border-box!important;
+      display:flex!important;
+      align-items:center!important;
+      justify-content:center!important;
+      min-width:88px!important;
+      min-height:50px!important;
+      height:50px!important;
+      margin:0!important;
+      padding:10px 15px!important;
+      border:1px solid var(--panel-border)!important;
+      border-radius:8px!important;
+      background:var(--panel)!important;
+      color:var(--page-text)!important;
+    }
+    .applications-page #submitApplicationsSearch:hover {
+      transform:none!important;
+      border-color:var(--panel-border)!important;
+      background:var(--panel)!important;
+    }
+    .applications-page .application-repo-link {
+      width: fit-content;
+      color: var(--page-muted);
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, var(--page-muted) 45%, transparent);
+      text-underline-offset: 2px;
+    }
+    .applications-page .application-repo-link:hover {
+      color: var(--page-text);
+      text-decoration-color: var(--accent);
+    }
+    body.gallery-body .site-tab {
+      border-radius: 4px 4px 0 0;
+    }
+    .applications-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 18px;
+      width: min(1100px, 100%);
+      margin: 18px auto 0;
+      padding: 0 10px;
+    }
+    .applications-grid .game-card {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      border-radius: 4px;
+    }
+    .applications-grid .game-thumbnail-wrap {
+      border-radius: 4px;
+    }
+    .applications-grid .game-thumbnail-placeholder {
+      font-size: 2.2rem;
+      letter-spacing: .08em;
+    }
+    @media (max-width: 760px) {
+      .applications-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 500px) {
+      .applications-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .applications-total {
+      width: min(1100px, calc(100% - 24px));
+      margin: 8px auto 0;
+      color: var(--page-muted);
+      font-size: .85rem;
+    }
+    .applications-empty {
+      width: min(1100px, calc(100% - 24px));
+      margin: 18px auto;
+      color: var(--page-muted);
+    }
+    .applications-grid .game-card[hidden],
+    .applications-empty[hidden] {
+      display: none !important;
+    }
+
+
+    /* full-screen app player */
+    body.game-viewer-open {
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      background:#000 !important;
+      background-image:none !important;
+      animation:none !important;
+      transition:none !important;
+    }
+    body.game-viewer-open::before,
+    body.game-viewer-open::after {
+      display:none !important;
+      content:none !important;
+    }
+    body.game-viewer-open > :not(.home-page-main) {
+      display:none !important;
+    }
+    body.game-viewer-open .home-page-main {
+      position:fixed !important;
+      inset:0 !important;
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      z-index:20000 !important;
+    }
+    body.game-viewer-open .home-page-main > :not(#gameViewer) {
+      display:none !important;
+    }
+    body.game-viewer-open #hbMovingBackground {
+      display:none !important;
+    }
+    body.game-viewer-open #gameViewer {
+      display:flex !important;
+      visibility:visible !important;
+      opacity:1 !important;
+      position:fixed !important;
+      inset:0 !important;
+    }
+
+  </style>
+
+<style id="applicationsSearchVisibilityFix">
+  main.applications-page .games-library-topbar {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:min(1160px,calc(100% - 24px))!important;
+    margin:0 auto 16px!important;
+  }
+  main.applications-page #applicationsSearchForm {
+    display:block!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    min-width:200px!important;
+    max-width:none!important;
+    margin:0!important;
+    visibility:visible!important;
+  }
+  main.applications-page #applicationsSearchForm .games-search-controls {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 88px!important;
+    align-items:stretch!important;
+    gap:9px!important;
+    width:100%!important;
+  }
+  main.applications-page #applicationsSearch {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    height:50px!important;
+    min-height:50px!important;
+    margin:0!important;
+  }
+  main.applications-page #submitApplicationsSearch {
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    position:relative!important;
+    z-index:2!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    width:88px!important;
+    min-width:88px!important;
+    max-width:88px!important;
+    height:50px!important;
+    min-height:50px!important;
+    max-height:50px!important;
+    margin:0!important;
+    padding:10px 12px!important;
+    border:1px solid var(--panel-border)!important;
+    border-radius:8px!important;
+    background:var(--panel)!important;
+    color:var(--page-text)!important;
+    font-size:.95rem!important;
+    line-height:1!important;
+    white-space:nowrap!important;
+    transform:none!important;
+  }
+  @media(max-width:540px) {
+    main.applications-page #applicationsSearchForm .games-search-controls {
+      grid-template-columns:minmax(0,1fr) 76px!important;
+    }
+    main.applications-page #submitApplicationsSearch {
+      width:76px!important;
+      min-width:76px!important;
+      max-width:76px!important;
+      height:44px!important;
+      min-height:44px!important;
+      max-height:44px!important;
+    }
+    main.applications-page #applicationsSearch {
+      height:44px!important;
+      min-height:44px!important;
+    }
+  }
+</style>
+
+</head>
+<body class="gallery-body">
+  <main class="home-page-main applications-page">
+    <h1>Applications and projects</h1>
+
+    <div class="games-library-topbar">
+      <form id="applicationsSearchForm" class="games-search-form" role="search">
+        <label class="visually-hidden" for="applicationsSearch">Find an application</label>
+        <div class="games-search-controls">
+          <input type="text" id="applicationsSearch" class="search-bar" placeholder="Search applications..." autocomplete="off" spellcheck="false" aria-label="Search applications">
+          <button id="submitApplicationsSearch" class="utility-btn games-submit-search" type="submit">Search</button>
+        </div>
+      </form>
+    </div>
+
+    <p id="applicationsTotal" class="applications-total" aria-live="polite">Loading projects…</p>
+    <section id="applicationsGrid" class="applications-grid" aria-label="Applications and projects">
+      <p id="applicationsEmpty" class="applications-empty" hidden>No applications match that search.</p>
+    </section>
+
+    <section id="gameViewer" aria-hidden="true" aria-label="Application player">
+      <header class="game-viewer-navbar">
+        <h2 id="gameViewerTitle">Moonlight Web</h2>
+        <div class="game-viewer-controls">
+          <button id="openApplicationTab" class="utility-btn" type="button">Open in new tab</button>
+          <button id="openApplicationAboutBlank" class="utility-btn" type="button">Open in about:blank</button>
+          <button id="closeApplication" class="utility-btn" type="button">Close</button>
+        </div>
+      </header>
+      <div id="gameFrameWrap" class="game-frame-wrap"></div>
+    </section>
+    <p id="applicationStatus" class="applications-total" role="status" aria-live="polite" hidden></p>
+  </main>
+
+  <script src="global-utils.js?v=20261231-perf-v2"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const PROJECTS_ORIGIN = 'https://ghp.hummingbird.rf.gd/';
+    const REPOSITORIES_CONFIG_URL = new URL('html/applications-projects/repos.json', window.location.href).href;
+    const grid = document.getElementById('applicationsGrid');
+    const searchInput = document.getElementById('applicationsSearch');
+    const searchForm = document.getElementById('applicationsSearchForm');
+    const total = document.getElementById('applicationsTotal');
+    const empty = document.getElementById('applicationsEmpty');
+    const viewer = document.getElementById('gameViewer');
+    const viewerTitle = document.getElementById('gameViewerTitle');
+    const frameWrap = document.getElementById('gameFrameWrap');
+    const status = document.getElementById('applicationStatus');
+    const closeButton = document.getElementById('closeApplication');
+    const openTabButton = document.getElementById('openApplicationTab');
+    const openAboutBlankButton = document.getElementById('openApplicationAboutBlank');
+    let searchTimer = null;
+    let activeApplicationUrl = '';
+    let activeProject = null;
+    let projects = [];
+
+    function parseGitHubRepository(value) {
+      try {
+        const url = new URL(String(value));
+        if (!/^github\.com$/i.test(url.hostname)) return null;
+        const parts = url.pathname.split('/').filter(Boolean);
+        if (parts.length < 2) return null;
+
+        const owner = decodeURIComponent(parts[0]);
+        const name = decodeURIComponent(parts[1]).replace(/\.git$/i, '');
+        if (!owner || !name) return null;
+
+        const sourceUrl = 'https://github.com/' +
+          encodeURIComponent(owner) + '/' + encodeURIComponent(name);
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const applicationUrl = new URL(encodeURIComponent(name) + '/', PROJECTS_ORIGIN).href;
+        return { owner, name, slug, fullName: owner + '/' + name, sourceUrl, applicationUrl };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function formatProjectTitle(name) {
+      const compact = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (compact === 'anuraos') return 'AnuraOS';
+      if (compact === 'moonlightwebapp' || compact === 'moonlightuniversal') return 'Moonlight Web';
+      return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function projectInitials(title) {
+      const words = title.split(/\s+/).filter(Boolean);
+      if (words.length > 1) return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
+      return (words[0] || '?').slice(0, 2).toUpperCase();
+    }
+
+    async function addRepositoryDetails(repository) {
+      const project = {
+        ...repository,
+        title: formatProjectTitle(repository.name),
+        description: 'Open this project to view it, or visit its GitHub repository.',
+        defaultBranch: 'main',
+        card: null
+      };
+
+      try {
+        const response = await fetch(
+          'https://api.github.com/repos/' + encodeURIComponent(repository.owner) + '/' + encodeURIComponent(repository.name),
+          { headers: { Accept: 'application/vnd.github+json' } }
+        );
+        if (response.ok) {
+          const metadata = await response.json();
+          if (metadata.description) project.description = metadata.description;
+          if (metadata.default_branch) project.defaultBranch = metadata.default_branch;
+        }
+      } catch (error) {
+        console.warn('Could not load GitHub details for ' + repository.fullName, error);
+      }
+
+      project.coverUrl = 'https://raw.githubusercontent.com/' +
+        encodeURIComponent(project.owner) + '/' +
+        encodeURIComponent(project.name) + '/' +
+        encodeURIComponent(project.defaultBranch) + '/cover.png';
+      return project;
+    }
+
+    function createProjectCard(project) {
+      const card = document.createElement('article');
+      card.className = 'game-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', 'Open ' + project.title);
+      card.dataset.project = project.slug;
+
+      const thumbnailWrap = document.createElement('div');
+      thumbnailWrap.className = 'game-thumbnail-wrap';
+
+      // root cover.png first, then the Moonlight cover, then initials
+      const image = document.createElement('img');
+      image.className = 'game-thumbnail';
+      image.alt = project.title + ' cover';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      let triedLocalMoonlightCover = false;
+      image.onerror = () => {
+        if (!triedLocalMoonlightCover && project.name.toLowerCase().includes('moonlight')) {
+          triedLocalMoonlightCover = true;
+          image.src = 'img/moonlight-web-cover.webp';
+          return;
+        }
+        const placeholder = document.createElement('div');
+        placeholder.className = 'game-thumbnail-placeholder';
+        placeholder.textContent = projectInitials(project.title);
+        placeholder.setAttribute('aria-hidden', 'true');
+        image.replaceWith(placeholder);
+      };
+      image.src = project.coverUrl;
+      thumbnailWrap.appendChild(image);
+
+      const title = document.createElement('h3');
+      title.textContent = project.title;
+      const description = document.createElement('p');
+      description.textContent = project.description;
+      const sourceLink = document.createElement('a');
+      sourceLink.className = 'game-folder-name application-repo-link';
+      sourceLink.href = project.sourceUrl;
+      sourceLink.target = '_blank';
+      sourceLink.rel = 'noopener noreferrer';
+      sourceLink.textContent = project.fullName;
+      sourceLink.setAttribute('aria-label', 'View ' + project.fullName + ' on GitHub');
+
+      card.append(thumbnailWrap, title, description, sourceLink);
+      card.addEventListener('click', event => {
+        if (event.target instanceof Element && event.target.closest('.application-repo-link')) return;
+        openApplication(project);
+      });
+      card.addEventListener('keydown', event => {
+        if (event.target !== card) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openApplication(project);
+        }
+      });
+      sourceLink.addEventListener('click', event => event.stopPropagation());
+      project.card = card;
+      grid.insertBefore(card, empty);
+    }
+
+    function showStatus(message) {
+      status.textContent = message;
+      status.hidden = !message;
+    }
+
+    function applySearch() {
+      const query = searchInput.value.trim().toLowerCase();
+      let matches = 0;
+      for (const project of projects) {
+        const searchable = [
+          project.title,
+          project.description,
+          project.fullName,
+          project.name,
+          project.owner
+        ].join(' ').toLowerCase();
+        const visible = !query || searchable.includes(query);
+        project.card.hidden = !visible;
+        if (visible) matches++;
+      }
+      empty.hidden = matches !== 0;
+      total.textContent = matches + ' matching project' + (matches === 1 ? '' : 's');
+    }
+
+    function runSearchNow() {
+      if (searchTimer !== null) {
+        clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      applySearch();
+    }
+
+    function updateApplicationAddress(open, project) {
+      const url = new URL(window.location.href);
+      if (open && project) url.searchParams.set('application', project.slug);
+      else url.searchParams.delete('application');
+      window.history.replaceState(
+        { ...(window.history.state || {}), activeApplication: open && project ? project.slug : null },
+        '',
+        url.pathname + url.search + url.hash
+      );
+    }
+
+    function createApplicationFrame(project) {
+      frameWrap.replaceChildren();
+      const frame = document.createElement('iframe');
+      frame.id = 'gameFrame';
+      frame.title = project.title;
+      frame.allow = 'autoplay; fullscreen; gamepad; clipboard-read; clipboard-write';
+      frame.setAttribute('allowfullscreen', '');
+      frame.src = project.applicationUrl;
+      frameWrap.appendChild(frame);
+      return frame;
+    }
+
+    function openApplication(project) {
+      if (viewer.classList.contains('is-open') || !project) return;
+      showStatus('');
+      activeProject = project;
+      activeApplicationUrl = project.applicationUrl;
+      updateApplicationAddress(true, project);
+      viewerTitle.textContent = project.title;
+      document.body.classList.add('game-viewer-open');
+      document.body.style.overflow = 'hidden';
+      window.HBMovingBackgrounds?.pause?.();
+      viewer.classList.add('is-open');
+      viewer.setAttribute('aria-hidden', 'false');
+      createApplicationFrame(project);
+      closeButton.focus();
+    }
+
+    function closeApplication() {
+      if (!viewer.classList.contains('is-open')) return;
+      updateApplicationAddress(false, null);
+      viewer.classList.remove('is-open');
+      viewer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('game-viewer-open');
+      document.body.style.overflow = '';
+      const frame = document.getElementById('gameFrame');
+      if (frame) {
+        frame.src = 'about:blank';
+        frame.remove();
+      }
+      activeApplicationUrl = '';
+      window.HBMovingBackgrounds?.resume?.();
+      const returnCard = activeProject?.card;
+      activeProject = null;
+      returnCard?.focus();
+    }
+
+    async function loadProjects() {
+      const response = await fetch(REPOSITORIES_CONFIG_URL, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Repository list returned HTTP ' + response.status + '.');
+      const config = await response.json();
+      const links = Array.isArray(config.repo_links) ? config.repo_links : [];
+      const repositories = links.map(parseGitHubRepository).filter(Boolean);
+      const seen = new Set();
+      const uniqueRepositories = repositories.filter(repository => {
+        const key = repository.fullName.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (!uniqueRepositories.length) throw new Error('No valid GitHub repository URLs were found in repos.json.');
+
+      projects = await Promise.all(uniqueRepositories.map(addRepositoryDetails));
+      for (const project of projects) createProjectCard(project);
+      applySearch();
+
+      const requested = new URLSearchParams(window.location.search).get('application');
+      if (requested) {
+        const target = projects.find(project =>
+          project.slug === requested ||
+          (requested === 'moonlight-web' && project.name.toLowerCase().includes('moonlight'))
+        );
+        if (target) openApplication(target);
+      }
+      return projects;
+    }
+
+    searchInput.value = new URLSearchParams(window.location.search).get('q') || '';
+    searchInput.addEventListener('input', () => {
+      if (searchTimer !== null) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchTimer = null;
+        applySearch();
+      }, 400);
+    });
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      runSearchNow();
+    });
+    searchInput.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && searchInput.value) {
+        searchInput.value = '';
+        runSearchNow();
+      }
+    });
+    closeButton.addEventListener('click', closeApplication);
+    openTabButton.addEventListener('click', () => {
+      if (activeApplicationUrl) window.open(activeApplicationUrl, '_blank', 'noopener,noreferrer');
+    });
+    openAboutBlankButton.addEventListener('click', () => {
+      if (!activeApplicationUrl) return;
+      const popup = window.open('about:blank', '_blank');
+      if (!popup) {
+        showStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
+        return;
+      }
+      try {
+        const doc = popup.document;
+        doc.documentElement.lang = 'en';
+        doc.head.replaceChildren();
+        const charset = doc.createElement('meta');
+        charset.setAttribute('charset', 'utf-8');
+        const viewport = doc.createElement('meta');
+        viewport.name = 'viewport';
+        viewport.content = 'width=device-width,initial-scale=1';
+        const style = doc.createElement('style');
+        style.textContent = 'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{display:block;width:100%;height:100%;border:0;background:#000}';
+        doc.head.append(charset, viewport, style);
+        doc.title = activeProject ? activeProject.title : 'Application';
+        doc.body.replaceChildren();
+        const frame = doc.createElement('iframe');
+        frame.title = doc.title;
+        frame.src = activeApplicationUrl;
+        frame.allow = 'autoplay; fullscreen; gamepad; clipboard-read; clipboard-write';
+        frame.setAttribute('allowfullscreen', '');
+        doc.body.appendChild(frame);
+      } finally {
+        try { popup.opener = null; } catch (_) {}
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && viewer.classList.contains('is-open')) {
+        closeApplication();
+        return;
+      }
+      const target = event.target;
+      const editing = target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (event.key === '/' && !editing && !viewer.classList.contains('is-open')) {
+        event.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    loadProjects().catch(error => {
+      console.error('Could not load Applications and Projects:', error);
+      total.textContent = '0 matching projects';
+      empty.hidden = false;
+      showStatus('Could not load the project repository list: ' + error.message);
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+HUMMINGBIRD UNIVERSAL REDISTRIBUTION LICENSE
+(HURL) — VERSION 1.0
+Effective date: 13 December 2026
+
+Copyright © 2026 humming[bird]Tech. All rights reserved in the Covered
+Material identified in the accompanying LICENSES.md.
+
+HURL is a custom attribution-required license for original material owned
+by humming[bird]Tech. It permits copying, modification, contribution,
+redistribution, public website and application deployment, and commercial
+use of Covered Material, provided that the required source attribution
+and notices are preserved.
+
+1. DEFINITIONS
+
+"Owner" means humming[bird]Tech and the copyright holder authorized to
+license the relevant Covered Material.
+
+"Covered Material" means only original code, authored text, original
+visual design, original CSS, HTML, JavaScript, application structure,
+interface implementation, original graphics, and other original
+materials that the Owner owns and identifies as covered in LICENSES.md.
+Coverage applies only to the Owner's original expression, not to an
+underlying idea, feature, library, asset, or third-party contribution.
+
+"Third-Party Material" means any software, library, engine, dependency,
+game, media, image, logo, font, data, source file, or other content that
+the Owner does not own, or that has its own license, copyright notice,
+attribution, or separate terms. Third-Party Material is not Covered
+Material merely because it appears in the same repository, application,
+webpage, or distribution.
+
+"Attribution Notice" means a clear and noticeable statement identifying
+humming[bird]Tech as the source of the Covered Material and linking to
+the original project at https://ghp.hummingbird.rf.gd/.
+
+2. PERMISSION TO USE AND REDISTRIBUTE
+
+Subject to this License, the Owner grants you a worldwide, non-exclusive,
+royalty-free permission to:
+
+(a) access, view, download, copy, clone, and keep Covered Material;
+
+(b) use, run, execute, display, and incorporate Covered Material;
+
+(c) study, modify, adapt, translate, and create derivative works from
+    Covered Material;
+
+(d) contribute changes and improvements to a project containing Covered
+    Material, subject to Section 5;
+
+(e) publish, distribute, share, and redistribute original or modified
+    copies of Covered Material in source or compiled form;
+
+(f) include Covered Material in websites, web applications, desktop
+    applications, mobile applications, hosted services, products, and
+    other projects; and
+
+(g) use, sell, license, host, or provide products and services containing
+    Covered Material for personal, educational, business, institutional,
+    organizational, or commercial purposes.
+
+No separate written permission or fee is required for these uses when
+you comply with this License. You may charge for copies, hosting, support,
+products, or services containing Covered Material. The required
+Attribution Notice still applies.
+
+3. REQUIRED ATTRIBUTION
+
+If you publish or distribute a website, web application, desktop or
+mobile application, hosted service, product, or other public-facing
+project that includes Covered Material, you must display an Attribution
+Notice prominently to its users.
+
+The notice must be easy to notice and reasonably easy to find during
+normal use. For a website or web application, place it in a visible
+footer or in an obvious About/Credits section reachable from the main
+navigation. For a desktop or mobile application, place it in the About
+or Credits screen, or another clearly visible in-app location. For a
+service without a conventional user interface, put the notice on its
+public landing page and in the documentation supplied to users.
+
+A notice hidden only in source comments, commit history, repository
+metadata, an unlinked README, or an obscure legal page is not sufficient.
+It must be readable and must not be obscured, collapsed by default, or
+made difficult to see.
+
+The following wording satisfies the attribution requirement:
+
+"Original code and materials by humming[bird]Tech. Used and modified
+under the Hummingbird Universal Redistribution License (HURL).
+Original source: https://ghp.hummingbird.rf.gd/"
+
+You may adapt the wording to accurately describe the material used, but
+you must retain the author's identity and a working link to the original
+project. If the project includes Third-Party Material, identify those
+sources separately when their own licenses or notices require it.
+
+**Attribution is not advertising.** This License does not require a
+"Powered by" message, logo placement, promotional wording, or any claim
+that the Owner endorses your project.
+
+4. COPYING, REDISTRIBUTION, AND MODIFICATIONS
+
+When redistributing Covered Material, in source or compiled form, you
+must:
+
+(a) include a copy of this License;
+
+(b) preserve applicable copyright, author, license, and source notices;
+
+(c) retain the relevant Third-Party Material notices and license texts;
+
+(d) identify substantial modifications and name the modifier, where
+    reasonably practical; and
+
+(e) not claim that the Owner authored changes made by you or another
+    contributor.
+
+You may redistribute your own original additions under terms of your
+choice, but those terms must not remove or weaken the HURL conditions
+that continue to apply to the Covered Material itself.
+
+A public source repository or fork is permitted. Keep this License and
+the required copyright and source attribution with it. A README near the
+top of the repository is an appropriate place for source-repository
+attribution; public-facing websites and applications must also meet
+Section 3.
+
+5. CONTRIBUTIONS
+
+Contributions are welcome. You may create patches, submit pull requests,
+maintain forks, and share improvements.
+
+Each contributor retains ownership of their own original contribution.
+Submitting a contribution does not transfer copyright to the Owner and
+does not automatically make the contribution Covered Material under
+HURL. A contribution is covered by HURL only if its copyright holder
+expressly agrees to license it under HURL or otherwise grants the Owner
+the rights needed to distribute it under HURL.
+
+Do not remove a contributor's copyright notice or claim their work as
+your own. If a contribution has a separate license or attribution notice,
+that separate license and notice must be preserved.
+
+6. THIRD-PARTY MATERIAL AND SCOPE LIMITS
+
+This License applies only to rights the Owner owns or is authorized to
+license. It does not replace, override, or relicense Third-Party Material.
+
+Third-Party Material remains governed by its own license, copyright
+notice, terms, and attribution requirements. This includes upstream
+engines, frameworks, libraries, images, games, fonts, media, generated
+assets, and code copied or adapted from another project.
+
+Where Covered Material and Third-Party Material appear together, HURL
+covers only the separable original expression owned by the Owner. If a
+file or asset contains inseparable mixed-origin material, follow the
+applicable third-party terms for that material; do not assume the entire
+file is covered by HURL. The repository's LICENSES.md describes known
+scope and exclusions.
+
+7. OWNERSHIP, NAMES, AND ENDORSEMENT
+
+The Owner retains ownership of the Covered Material. This License does
+not transfer copyright or grant patent, trademark, publicity, privacy,
+or other rights beyond the permissions stated above.
+
+You may make factual statements identifying the original source as
+required by this License. You may not use the humming[bird]Tech name,
+HummingEngine name, logos, or other branding in a way that falsely
+suggests sponsorship, partnership, or endorsement.
+
+8. TERMINATION
+
+The permissions granted by this License terminate automatically if you
+materially breach its conditions. They are reinstated when the breach is
+fully corrected, unless the Owner has expressly terminated the permission
+in writing or applicable law provides otherwise. Termination does not
+revoke rights that applicable law does not permit the Owner to revoke.
+
+9. NO WARRANTY
+
+To the maximum extent permitted by applicable law, Covered Material is
+provided "AS IS" and without warranties or conditions of any kind,
+whether express, implied, or statutory, including warranties of title,
+merchantability, fitness for a particular purpose, and non-infringement.
+The Owner does not promise support, updates, availability, or continued
+hosting.
+
+10. LIMITATION OF LIABILITY
+
+To the maximum extent permitted by applicable law, the Owner will not
+be liable for indirect, incidental, special, consequential, exemplary,
+or punitive damages, or for loss of data, profits, goodwill, business,
+or service interruption arising from access to or use of the Covered
+Material. Nothing in this License excludes liability that applicable
+law does not permit to be excluded.
+
+11. GENERAL TERMS AND PRIOR RELEASES
+
+If a provision is held unenforceable, it will be limited to the minimum
+extent necessary and the remaining provisions will continue to apply.
+Failure to enforce a provision is not a waiver.
+
+HURL version 1.0 applies to Covered Material identified in LICENSES.md
+for releases made under HURL on or after 13 December 2026. It does not
+claim to revoke or retroactively alter rights already granted to
+recipients under an earlier license for an earlier release. Earlier
+copies or releases may remain subject to the terms under which they
+were originally distributed.
+
+END OF LICENSE

@@ -1,0 +1,4123 @@
+:root {
+  color-scheme: dark;
+  --corner-radius: 9px;
+  --glass-opacity: 0;
+  --glass-blur: 10px;
+  --accent: #A1FCA7;
+  --page-text: #f3faf5;
+  --page-muted: rgba(243,250,245,.72);
+  --panel: rgba(255,255,255,var(--glass-opacity));
+  --panel-border: rgba(255,255,255,.22);
+  --page-bg: linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a);
+  --card-text: #f3faf5;
+  --card-title: var(--accent);
+  --font-scale: 1;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; font-size: calc(16px * var(--font-scale, 1)); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow-x: hidden;
+  background: var(--page-bg);
+  background-size: 300% 300%;
+  animation: gradientBG 24s ease infinite;
+  color: var(--page-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: calc(16px * var(--font-scale, 1));
+  text-align: center;
+  transition: background-color .2s ease, color .2s ease;
+}
+body.gallery-body { min-height: 100vh; justify-content: flex-start; padding-top: 104px; }
+body.home-page { padding-top: 38px; justify-content: flex-start; }
+
+
+body.theme-dark {
+  color-scheme: dark;
+  --page-text: #e9f2ec;
+  --page-muted: rgba(233,242,236,.66);
+  --panel: rgba(8,17,12,var(--glass-opacity));
+  --panel-border: rgba(208,235,218,.15);
+  --card-text: #e9f2ec;
+  --card-title: var(--accent);
+}
+body.theme-light {
+  color-scheme: light;
+  --page-text: #173222;
+  --page-muted: rgba(23,50,34,.68);
+  --panel: rgba(255,255,255,var(--glass-opacity));
+  --panel-border: rgba(24,75,45,.16);
+  --card-text: #193525;
+  --card-title: var(--accent);
+}
+
+
+
+
+
+
+
+
+
+/* Brightness modes also change the actual page background, not just the cards/text.
+   The selected background remains the base layer; Normal leaves it untouched. */
+body.theme-dark {
+  background-image: linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)), var(--page-bg);
+}
+body.theme-light {
+  background-image: linear-gradient(rgba(255,255,255,.44), rgba(255,255,255,.44)), var(--page-bg);
+}
+
+body.plain-background .game-card,
+body.plain-background .site-header,
+body.plain-background .site-settings-dialog,
+body.plain-background .search-bar,
+body.plain-background .game-viewer-navbar,
+body.plain-background .site-control-btn,
+body.plain-background .open-page-btn,
+body.plain-background button,
+body.plain-background select {
+  background: #fff !important;
+  color: #202124 !important;
+  border-color: #d9dde2 !important;
+  box-shadow: none !important;
+}
+body.plain-background .game-bookmark-btn { background: rgba(255,255,255,.94) !important; color: #202124 !important; border-color: #d9dde2 !important; }
+body.plain-background .game-card h3 { color: var(--accent) !important; text-shadow: none !important; }
+body.plain-background .content,
+body.plain-background .game-folder-name { color: #202124 !important; text-shadow: none !important; }
+body.plain-background .game-card p { color: #5f6368 !important; }
+body.plain-background .search-bar::placeholder { color: #777 !important; }
+body.plain-background .custom-context-menu { background: #fff; color: #202124; border-color: #d9dde2; }
+body.plain-background .context-item:hover { background: #eef2f5; color: #111; }
+
+/* Shared masthead and controls */
+.site-header {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  z-index: 11000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding: 8px 12px 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--corner-radius);
+  background: var(--panel);
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  box-shadow: 0 8px 28px rgba(0,0,0,.13);
+  text-align: left;
+}
+.site-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--page-text); text-decoration: none; font-weight: 700; letter-spacing: -.025em; }
+.site-brand img { display: block; flex: 0 0 68px; width: 68px; height: 68px; object-fit: contain; border-radius: 12px; }
+.site-brand span { white-space: nowrap; }
+.site-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+.site-control-btn, button, .open-page-btn, .utility-btn {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--corner-radius);
+  background: var(--panel);
+  color: var(--page-text);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 5px 18px rgba(0,0,0,.08);
+  backdrop-filter: saturate(145%) blur(var(--glass-blur));
+  -webkit-backdrop-filter: saturate(145%) blur(var(--glass-blur));
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.2;
+  padding: 10px 15px;
+  text-decoration: none;
+  user-select: none;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.site-control-btn { padding: 9px 13px; white-space: nowrap; }
+.site-control-btn.is-active { border-color: var(--accent); }
+button:hover, .open-page-btn:hover, .utility-btn:hover, .site-control-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.logo-container { display: flex; justify-content: center; width: 100%; max-width: 500px; margin: 20px auto; }
+.gallery-logo-container { margin-top: 50px; }
+.brand-logo { display: block; max-width: 100%; height: auto; object-fit: contain; filter: drop-shadow(0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)); }
+body:not(.home-page) .gallery-logo-container { display: none; }
+.content { max-width: 700px; margin: 8px 0 20px; color: var(--page-muted); font-size: 1.08rem; line-height: 1.6; }
+.top-button-container { position: absolute; top: 15px; left: 15px; display: flex; gap: 10px; z-index: 1000; }
+.utility-controls-container { display: none !important; }
+
+/* Search and card layouts */
+.search-container { width: 100%; max-width: 700px; margin: 0 auto 15px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.search-bar { width: 100%; padding: 13px 18px; border: 1px solid var(--panel-border); border-radius: var(--corner-radius); background: var(--panel); color: var(--page-text); font: inherit; font-size: 1rem; backdrop-filter: blur(var(--glass-blur)); }
+.search-bar::placeholder { color: var(--page-muted); }
+.search-bar:focus { outline: none; border-color: var(--accent); }
+.gallery-container { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 18px; width: min(1100px,100%); margin: 26px auto 0; padding: 0 10px; text-align: left; }
+.game-card {
+  position: relative;
+  flex: 1 1 calc(25% - 20px);
+  min-width: 180px;
+  max-width: 250px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--corner-radius);
+  background: var(--panel);
+  color: var(--card-text);
+  text-align: left;
+  text-decoration: none;
+  box-shadow: 0 8px 28px rgba(0,0,0,.12);
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 240px 235px;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.game-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.game-thumbnail-wrap { position: relative; width: 100%; height: 120px; margin-bottom: 10px; overflow: hidden; border-radius: max(0px, calc(var(--corner-radius) - 5px)); background: linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent) 6%,transparent)); }
+.game-thumbnail { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: inherit; background: transparent; }
+.game-card > .game-thumbnail { height: 115px; margin-bottom: 8px; }
+.game-thumbnail-placeholder { display: grid; width: 100%; height: 100%; place-items: center; color: var(--page-text); font-size: 2rem; font-weight: 700; opacity: .7; }
+.game-card h3 { margin: 0 0 5px; color: var(--card-title); font-size: 1.02rem; font-weight: 650; overflow-wrap: anywhere; }
+.game-card p { margin: 0; color: var(--page-muted); font-size: .86rem; line-height: 1.4; }
+.game-card .game-folder-name { display: block; margin-top: 7px; color: var(--page-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; overflow-wrap: anywhere; }
+.game-bookmark-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.22);
+  border-radius: max(0px, calc(var(--corner-radius) - 5px)) max(0px, calc(var(--corner-radius) - 5px)) 0 0;
+  background: linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.12));
+  color: #fff;
+  box-shadow: none;
+  font-size: 21px;
+  line-height: 1;
+  backdrop-filter: blur(5px);
+}
+.game-bookmark-btn:hover { transform: none; background: linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.22)); }
+.game-bookmark-btn.is-bookmarked { color: #ffd56e; }
+.game-bookmark-btn:focus-visible { outline-offset: -4px; }
+body.compact-cards .gallery-container { gap: 11px; margin-top: 18px; }
+body.compact-cards .game-card { padding: 8px; min-width: 155px; }
+body.compact-cards .game-thumbnail-wrap { height: 92px; margin-bottom: 7px; }
+body.compact-cards .game-card > .game-thumbnail { height: 92px; margin-bottom: 7px; }
+
+/* Game search controls */
+.games-toolbar { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(1100px,calc(100% - 20px)); margin: 10px auto 0; }
+.games-search-container { flex: 1 1 520px; width: 100%; max-width: 700px; min-width: 180px; margin: 0; gap: 0; }
+.games-search-container .search-bar { width: 100%; }
+#refreshGames, #htmlSelector { flex: 0 0 auto; min-width: 0; width: auto; max-width: 230px; margin: 0; padding: 11px 16px; border-radius: var(--corner-radius); font-size: 14px; }
+#htmlSelector:disabled { opacity: .65; cursor: not-allowed; }
+#htmlSelector option { color: #202124; background: #f3f4f6; }
+#gamesStatus { width: min(1100px,calc(100% - 24px)); min-height: 24px; margin: 12px auto 0; color: var(--page-muted); text-align: center; font-size: .9rem; }
+#gamesTotal { width: min(1100px,calc(100% - 24px)); margin: 8px auto 0; color: var(--page-muted); text-align: center; font-size: .85rem; }
+#gamesFilters { width: min(1100px,calc(100% - 24px)); margin: 4px auto 0; display: flex; justify-content: flex-end; }
+#bookmarkFilter[aria-pressed="true"] { background: rgba(255,210,90,.95); color: #172018; border-color: rgba(255,230,150,.9); }
+.games-pagination { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; padding: 18px 12px 36px; }
+.games-pagination[hidden] { display: none !important; }
+.games-pagination button { min-width: 180px; }
+.games-pagination span { color: var(--page-muted); font-size: .85rem; }
+#gamesEmpty { width: 100%; text-align: center; color: var(--page-muted); }
+
+/* Application viewer used by the projects gallery */
+.app-viewport-overlay { position: fixed; inset: 0; z-index: 12000; display: none; flex-direction: column; background: rgba(0,0,0,.94); }
+.viewport-navbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; background: #111; border-bottom: 1px solid #292929; }
+.viewport-title { margin: 0; color: #fff; font-size: 1rem; font-weight: 650; }
+.viewport-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.viewport-controls button { margin: 0; padding: 8px 13px; font-size: 13px; }
+.iframe-sandbox-container { flex: 1; min-height: 0; background: #000; }
+.app-iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+
+/* Game player */
+#gameViewer { display: none; position: fixed; inset: 0; z-index: 20000; flex-direction: column; background: rgba(0,0,0,.94); }
+#gameViewer.is-open { display: flex; }
+.game-viewer-navbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #111; border-bottom: 1px solid #292929; text-align: left; }
+#gameViewerTitle { margin: 0; color: #fff; font-size: 17px; font-weight: 650; }
+.game-viewer-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.game-viewer-controls button { min-width: 0; margin: 0; padding: 8px 13px; font-size: 13px; border-radius: 10px; }
+.game-frame-wrap { flex: 1; min-height: 0; background: #000; }
+#gameFrame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.game-about-dialog { width: min(760px,calc(100% - 36px)); max-height: 80vh; padding: 20px; color: #fff; background: #14171b; border: 1px solid rgba(255,255,255,.25); border-radius: var(--corner-radius); }
+.game-about-dialog::backdrop { background: rgba(0,0,0,.78); }
+.game-about-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.game-about-header h2 { margin: 0; }
+.game-about-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow: auto; font: .95rem/1.55 'Segoe UI',sans-serif; color: #edf0f4; }
+
+/* Settings panel */
+.site-settings-dialog { width: min(620px,calc(100vw - 28px)); max-width: 620px; max-height: min(88vh,850px); padding: 0; overflow: auto; border: 1px solid var(--panel-border); border-radius: calc(var(--corner-radius) + 4px); background: #14171b; color: #f4faf6; box-shadow: 0 24px 90px rgba(0,0,0,.48); }
+.site-settings-dialog::backdrop { background: rgba(0,0,0,.58); backdrop-filter: blur(3px); }
+.settings-shell { padding: 22px; text-align: left; }
+.settings-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.settings-eyebrow { color: var(--accent); font-size: .68rem; font-weight: 800; letter-spacing: .16em; }
+.settings-heading h2 { margin: 4px 0; font-size: 1.6rem; }
+.settings-heading p { margin: 0; color: rgba(244,250,246,.65); font-size: .9rem; }
+.settings-close { width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
+.settings-section { padding: 17px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.settings-section h3 { margin: 0 0 13px; color: var(--accent); font-size: .96rem; }
+.settings-field { display: grid; grid-template-columns: minmax(140px,1fr) minmax(150px,1.15fr); align-items: center; gap: 14px; margin: 10px 0; color: rgba(244,250,246,.84); font-size: .9rem; }
+.settings-field select, .settings-field input[type="color"] { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: #20252b; color: #f4faf6; font: inherit; }
+.settings-field input[type="color"] { min-height: 40px; padding: 4px; cursor: pointer; }
+.settings-range { display: block; margin: 14px 0; color: rgba(244,250,246,.84); font-size: .9rem; }
+.settings-range span { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.settings-range output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.settings-range input { display: block; width: 100%; accent-color: var(--accent); }
+.settings-check { display: flex; align-items: center; gap: 10px; margin: 10px 0; color: rgba(244,250,246,.84); font-size: .9rem; cursor: pointer; }
+.settings-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.settings-footer { display: flex; justify-content: space-between; gap: 10px; padding-top: 18px; }
+.settings-footer button { min-width: 110px; margin: 0; padding: 10px 15px; font-size: .9rem; }
+.settings-done { background: var(--accent); color: #07140d; border-color: transparent; }
+.settings-reset { background: transparent; }
+body.theme-light .site-settings-dialog { background: #fff; color: #1c3025; border-color: #dce6df; }
+body.theme-light .settings-heading p, body.theme-light .settings-field, body.theme-light .settings-range, body.theme-light .settings-check { color: #405349; }
+body.theme-light .settings-section h3 { color: var(--accent); }
+body.theme-light .settings-field select, body.theme-light .settings-field input[type="color"] { background: #f6faf7; color: #1c3025; border-color: #d5e0d8; }
+body.theme-light .settings-heading, body.theme-light .settings-section { border-color: #e4ece6; }
+body.theme-light .settings-close, body.theme-light .settings-footer button { color: #1c3025; }
+body.plain-background .site-settings-dialog { background: #fff; color: #202124; }
+body.custom-background .site-settings-dialog { background: var(--page-bg); }
+body.plain-background .settings-field select, body.plain-background .settings-field input[type="color"] { background: #fff; color: #202124; border-color: #d9dde2; }
+body.plain-background .settings-section h3, body.plain-background .settings-eyebrow, body.plain-background .settings-range output { color: #202124; }
+body.plain-background .settings-heading p, body.plain-background .settings-field, body.plain-background .settings-range, body.plain-background .settings-check { color: #5f6368; }
+
+/* Custom context menu */
+.custom-context-menu { position: fixed; z-index: 2147483647; display: none; min-width: 224px; max-width: min(300px,calc(100vw - 16px)); padding: 5px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: #17221b; color: #f5faf6; box-shadow: 0 12px 36px rgba(0,0,0,.3); text-align: left; }
+.context-item { display: block; width: 100%; margin: 0; padding: 9px 11px; border: 0; border-radius: 7px; background: transparent; color: inherit; box-shadow: none; font-size: .87rem; text-align: left; cursor: pointer; }
+.context-item:hover { transform: none; background: rgba(255,255,255,.11); }
+.context-divider { height: 1px; margin: 5px 4px; background: rgba(255,255,255,.14); }
+
+/* Plain utility layouts */
+.comments-section { width: min(900px,100%); margin: 46px auto 22px; text-align: left; }
+.comments-section h2 { margin: 0 0 8px; font-size: 1.35rem; }
+.comments-section p { margin: 0 0 14px; color: var(--page-muted); }
+.comments-frame { display: block; width: 100%; height: 520px; border: 1px solid var(--panel-border); border-radius: var(--corner-radius); background: #fff; }
+.home-actions { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: 10px; }
+.home-actions .utility-btn { min-width: min(320px,calc(100vw - 40px)); padding: 14px 24px; font-size: 16px; }
+.home-hero-logo { width: min(480px,85vw); margin: 16px auto 10px; text-decoration: none; }
+.home-hero-logo img { width: 100%; }
+.home-logo-fallback { display: block; color: var(--page-text); font-size: clamp(2rem,6vw,3.8rem); font-weight: 800; letter-spacing: -.06em; text-shadow: 0 4px 24px rgba(0,0,0,.22); }
+.home-logo-fallback[hidden] { display: none; }
+.home-page-main { width: min(1100px,100%); }
+
+/* Lightweight mode deliberately removes expensive visual effects and ambient work. */
+body.lightweight-mode { animation: none !important; background-size: auto !important; }
+body.lightweight-mode *, body.reduced-motion * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+body.lightweight-mode .site-header,
+body.lightweight-mode .game-card,
+body.lightweight-mode .search-bar,
+body.lightweight-mode button,
+body.lightweight-mode .open-page-btn,
+body.lightweight-mode .utility-btn,
+body.lightweight-mode .comments-frame { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; }
+body.lightweight-mode .game-card:hover { transform: none; }
+body.lightweight-mode .game-card { content-visibility: auto; contain: content; }
+body.lightweight-mode .brand-logo { filter: none !important; }
+body.no-glass { --panel: #183121; }
+body.theme-dark.no-glass { --panel: #0c150f; }
+body.theme-light.no-glass { --panel: #ffffff; }
+body.plain-background.no-glass { --panel: #ffffff; }
+
+body.no-glass .site-header,
+body.no-glass .game-card,
+body.no-glass .search-bar,
+body.no-glass button,
+body.no-glass .open-page-btn,
+body.no-glass .utility-btn { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--panel); }
+body.reduced-motion { scroll-behavior: auto; }
+
+@media (max-width: 760px) {
+  body.gallery-body { padding-top: 126px; }
+  .site-header { left: 8px; right: 8px; top: 8px; align-items: flex-start; }
+  .site-brand span { display: none; }
+  .site-header-actions { flex: 1; gap: 5px; }
+  .site-control-btn { padding: 8px 9px; font-size: 12px; }
+  .games-toolbar { flex-wrap: wrap; }
+  .games-search-container { order: 3; flex: 1 1 100%; max-width: none; }
+  #refreshGames { order: 2; }
+  #htmlSelector { order: 4; max-width: 100%; flex: 1 1 100%; }
+  .game-card { flex-basis: calc(50% - 18px); min-width: 145px; }
+  .game-viewer-navbar, .viewport-navbar { align-items: flex-start; flex-direction: column; }
+  .game-viewer-controls, .viewport-controls { width: 100%; justify-content: flex-start; }
+  .comments-frame { height: 450px; }
+}
+@media (max-width: 430px) {
+  body { padding-left: 12px; padding-right: 12px; }
+  .site-header { gap: 8px; padding: 7px; }
+  .site-brand img { flex-basis: 58px; width: 58px; height: 58px; }
+  .site-header-actions { flex-wrap: nowrap; }
+  .site-control-btn { padding: 8px 7px; font-size: 11px; }
+  .game-card { flex-basis: 100%; max-width: none; }
+  .settings-shell { padding: 17px; }
+  .settings-field { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Flat navigation tabs and inline settings */
+.site-header {
+  position: relative; inset: auto; z-index: 1000;
+  width: min(1240px,100%); min-height: 54px; margin: 0 auto 20px;
+  padding: 4px 0; border: 0; border-bottom: 1px solid var(--panel-border);
+  border-radius: 0; background: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+body.home-page { padding-top: 16px; }
+body.gallery-body { padding-top: 18px; }
+.site-brand { flex: 0 0 auto; }
+.site-header-actions { gap: 3px; flex-wrap: wrap; }
+.site-tab {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 9px 13px; border: 0; border-radius: 8px;
+  background: rgba(0,0,0,.10); color: var(--page-muted); text-decoration: none;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.site-tab:hover, .site-tab.is-current, .site-settings-tab[aria-expanded="true"] {
+  background: rgba(0,0,0,.23); color: var(--page-text); transform: none;
+}
+.site-tab.is-current { box-shadow: inset 0 -2px 0 var(--accent); }
+.site-settings-tab { box-shadow: none; }
+.site-settings-tab.is-current { box-shadow: inset 0 -2px 0 var(--accent); }
+.site-settings-panel {
+  width: min(1120px,100%); margin: 0 auto 28px; padding: 20px;
+  border: 1px solid var(--panel-border); border-radius: var(--corner-radius);
+  background: var(--panel); color: var(--page-text); text-align: left;
+}
+.site-settings-panel[hidden] { display: none !important; }
+.settings-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.settings-panel-heading h2 { margin:0; font-size:1.35rem; }
+.settings-panel-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:20px; }
+.site-settings-panel .settings-section { border:0; padding:14px 0; }
+.site-settings-panel .settings-section h3 { color:var(--page-text); }
+.site-settings-panel .settings-field, .site-settings-panel .settings-range, .site-settings-panel .settings-check { color:var(--page-text); }
+.site-settings-panel .settings-field select, .site-settings-panel .settings-field input[type="color"] {
+  background:var(--panel); color:var(--page-text); border:1px solid var(--panel-border);
+}
+.site-settings-panel .settings-range output { color:var(--accent); }
+.site-settings-panel .settings-close { width:auto; min-width:0; padding:8px 12px; font-size:13px; }
+.site-settings-panel .settings-footer { justify-content:flex-start; }
+.games-group-heading {
+  flex: 0 0 100%; width:100%; margin:12px 0 0; padding:0 2px 8px;
+  color:var(--page-text); font-size:1.1rem; font-weight:700;
+  border-bottom:1px solid var(--panel-border);
+}
+.game-thumbnail-wrap { isolation:isolate; }
+.game-bookmark-btn {
+  top:7px; right:7px; left:auto; width:36px; height:36px; min-width:36px;
+  padding:0; justify-content:center; border:1px solid rgba(255,255,255,.42);
+  border-radius:10px; background:rgba(12,18,15,.72); color:#fff;
+  font-size:20px; line-height:1; backdrop-filter:blur(5px);
+}
+.game-bookmark-btn:hover { background:rgba(12,18,15,.88); }
+.home-footer {
+  width:min(900px,100%); margin:34px auto 18px; padding:20px 0;
+  border-top:1px solid var(--panel-border); color:var(--page-muted);
+  text-align:center; font-size:.85rem;
+}
+.home-footer h2 { margin:0 0 8px; color:var(--page-text); font-size:1rem; }
+.home-footer p { margin:5px 0; }
+.home-footer .patch-notes { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; }
+body.lightweight-mode .site-settings-panel { backdrop-filter:none; }
+@media(max-width:760px) {
+  .site-header { width:100%; flex-wrap:wrap; gap:8px; padding-bottom:8px; }
+  .site-header-actions { width:100%; justify-content:flex-start; overflow-x:auto; flex-wrap:nowrap; }
+  .site-tab { white-space:nowrap; padding:8px 10px; }
+  body.gallery-body { padding-top:12px; }
+}
+
+
+/* Settings uses its own page rather than hiding the current page underneath a panel. */
+body.settings-page {
+  justify-content: flex-start;
+  min-height: 100vh;
+}
+.site-settings-panel {
+  display: block;
+  width: min(780px, 100%);
+  margin: 10px auto 42px;
+  padding: 0 14px 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.site-settings-panel[hidden] { display: none !important; }
+.settings-panel-heading {
+  display: block;
+  padding: 8px 0 16px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.settings-panel-heading h2 { margin: 0; font-size: 1.7rem; font-weight: 700; }
+.settings-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 12px;
+  padding: 10px 0 15px;
+  border-bottom: 1px solid var(--panel-border);
+  color: var(--page-muted);
+}
+.settings-search input {
+  width: min(340px, 60%);
+  padding: 9px 11px;
+  color: var(--page-text);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+.settings-panel-grid { display: flex; flex-direction: column; gap: 0; }
+.site-settings-panel .settings-section {
+  display: block;
+  padding: 17px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.site-settings-panel .settings-section h3 {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--page-text);
+  font-size: .95rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.site-settings-panel .settings-field,
+.site-settings-panel .settings-range,
+.site-settings-panel .settings-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  min-height: 43px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 65%, transparent);
+  color: var(--page-text);
+}
+.site-settings-panel .settings-section > :last-child { border-bottom: 0; }
+.site-settings-panel .settings-field select {
+  width: min(260px, 52%);
+  min-width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--page-text);
+  background: var(--panel);
+}
+.site-settings-panel .settings-field input[type="color"] {
+  width: 54px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  background: transparent;
+}
+.site-settings-panel .settings-range { flex-wrap: wrap; }
+.site-settings-panel .settings-range span { display:flex; justify-content:space-between; width:100%; }
+.site-settings-panel .settings-range input[type="range"] { width:100%; accent-color:var(--accent); }
+.site-settings-panel .settings-check { justify-content:flex-start; }
+.site-settings-panel .settings-check input { width:17px; height:17px; margin:0; accent-color:var(--accent); }
+.site-settings-panel .settings-footer {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:8px;
+  padding:18px 0 0;
+}
+.site-settings-panel .settings-footer button {
+  min-width:0;
+  margin:0;
+  padding:8px 12px;
+  border-radius:8px;
+  background:transparent;
+  box-shadow:none;
+  border:1px solid var(--panel-border);
+  color:var(--page-text);
+}
+.site-settings-panel [hidden] { display:none !important; }
+.home-page { justify-content:flex-start; padding-top:16px; }
+.home-page-main {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  width:min(1100px,100%);
+  min-height:calc(100vh - 110px);
+}
+.home-hero-logo { display:block; width:min(480px,82vw); margin:0; }
+.home-hero-logo img { display:block; width:100%; height:auto; }
+.home-page-title {
+  margin:0;
+  color:var(--page-text);
+  font-size:clamp(1.5rem,3vw,2.2rem);
+  font-weight:700;
+  letter-spacing:-.035em;
+}
+.chat-page-main { width:min(1100px,100%); margin:0 auto; }
+.chat-page-main h1 { margin:16px 0 6px; text-align:left; }
+.chat-page-main > .content { margin:0 0 16px; text-align:left; }
+.chat-frame { height:min(72vh,760px); min-height:460px; }
+#gamesFilters { display:flex; align-items:center; justify-content:flex-start; margin:12px 0 16px; }
+#bookmarkFilter {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:42px;
+  padding:9px 17px;
+  border:1px solid rgba(255,255,255,.34);
+  border-radius:14px;
+  color:var(--page-text);
+  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.07) 48%,rgba(255,255,255,.13));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(0,0,0,.08), 0 8px 22px rgba(0,0,0,.12);
+  backdrop-filter:blur(max(10px,var(--glass-blur))) saturate(175%);
+  -webkit-backdrop-filter:blur(max(10px,var(--glass-blur))) saturate(175%);
+  text-shadow:0 1px 1px rgba(0,0,0,.14);
+}
+#bookmarkFilter::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 42%,rgba(255,255,255,.06));
+  pointer-events:none;
+}
+#bookmarkFilter:hover { transform:translateY(-1px); border-color:rgba(255,255,255,.55); }
+body.theme-light #bookmarkFilter { color:var(--page-text); border-color:var(--panel-border); }
+body.no-glass #bookmarkFilter { background:var(--panel); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+body.lightweight-mode #bookmarkFilter { background:var(--panel); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+@media(max-width:760px) {
+  .site-settings-panel { padding-left:4px; padding-right:4px; }
+  .settings-search { align-items:stretch; flex-direction:column; gap:7px; }
+  .settings-search input { width:100%; }
+  .site-settings-panel .settings-field { align-items:flex-start; flex-direction:column; gap:6px; }
+  .site-settings-panel .settings-field select { width:100%; }
+  .home-page-main { min-height:calc(100vh - 135px); }
+  .chat-frame { min-height:420px; height:68vh; }
+}
+
+
+/* Clearly separated game-library controls */
+.games-toolbar {
+  display:grid;
+  grid-template-columns:minmax(280px,1.2fr) minmax(340px,1.6fr);
+  gap:14px 22px;
+  align-items:end;
+  width:min(1100px,100%);
+  margin:18px auto 12px;
+  padding:16px 18px;
+  border:1px solid var(--panel-border);
+  border-radius:calc(var(--corner-radius) + 2px);
+  background:var(--panel);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(var(--glass-blur)) saturate(150%);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(150%);
+  text-align:left;
+}
+.games-control-group { display:flex; min-width:0; flex-direction:column; gap:8px; }
+.games-control-label {
+  color:var(--page-muted);
+  font-size:.72rem;
+  font-weight:750;
+  letter-spacing:.09em;
+  line-height:1.2;
+  text-transform:uppercase;
+}
+.games-control-hint { color:var(--page-muted); font-size:.75rem; line-height:1.35; }
+.games-search-controls { display:flex; align-items:stretch; gap:8px; min-width:0; }
+.games-search-controls .search-bar {
+  min-width:0;
+  min-height:42px;
+  padding:10px 13px;
+  margin:0;
+  text-align:left;
+}
+.games-clear-search {
+  flex:0 0 42px;
+  width:42px;
+  min-width:42px;
+  min-height:42px;
+  margin:0;
+  padding:0;
+  font-size:18px;
+}
+.games-actions-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.games-actions-row > button,
+.games-actions-row select {
+  min-height:42px;
+  min-width:0;
+  margin:0;
+  padding:9px 12px;
+  font-size:.84rem;
+  white-space:nowrap;
+}
+.games-sort-control { min-width:0; margin:0; }
+.games-sort-control select { width:100%; }
+.games-source-control { display:flex; align-items:center; gap:7px; }
+.games-source-control > span { color:var(--page-muted); font-size:.82rem; white-space:nowrap; }
+.games-source-control select { width:auto; min-width:145px; }
+.games-file-group { grid-column:1 / -1; max-width:480px; }
+.games-file-group select {
+  width:100%;
+  min-height:40px;
+  margin:0;
+  padding:9px 12px;
+  font-size:.84rem;
+}
+.games-file-group select:disabled { opacity:.62; cursor:not-allowed; }
+.games-toolbar + #gamesStatus {
+  width:min(1100px,100%);
+  margin:6px auto 0;
+  text-align:left;
+}
+#gamesTotal {
+  width:min(1100px,100%);
+  margin:8px auto;
+  text-align:left;
+}
+.games-group-heading { margin-top:18px; }
+.visually-hidden {
+  position:absolute !important;
+  width:1px !important;
+  height:1px !important;
+  padding:0 !important;
+  margin:-1px !important;
+  overflow:hidden !important;
+  clip:rect(0,0,0,0) !important;
+  white-space:nowrap !important;
+  border:0 !important;
+}
+@media(max-width:820px) {
+  .games-toolbar { grid-template-columns:1fr; gap:15px; padding:14px; }
+  .games-file-group { grid-column:auto; max-width:none; }
+  .games-actions-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .games-actions-row > button,
+  .games-actions-row .games-sort-control,
+  .games-sort-control select { width:100%; }
+}
+@media(max-width:480px) {
+  .games-toolbar { padding:12px; }
+  .games-actions-row { grid-template-columns:1fr 1fr; gap:7px; }
+  .games-actions-row > button,
+  .games-sort-control select { font-size:.78rem; padding:8px 9px; }
+}
+
+/* Beta 0.18 release archive */
+.home-page { justify-content:flex-start; }
+.home-page-main { flex:0 0 auto; min-height:calc(100vh - 105px); }
+.release-history {
+  width:min(940px,100%);
+  margin:12px auto 42px;
+  padding:0 10px;
+  color:var(--page-text);
+  text-align:left;
+}
+.release-history-header {
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:18px;
+  padding:18px 0;
+  margin-bottom:4px;
+  border-bottom:1px solid var(--panel-border);
+}
+.release-history-kicker {
+  margin:0 0 4px;
+  color:var(--accent);
+  font-size:.72rem;
+  font-weight:800;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.release-history-header h2 { margin:0; font-size:clamp(1.5rem,4vw,2rem); letter-spacing:-.04em; }
+.release-history-subtitle { margin:5px 0 0; color:var(--page-muted); font-size:.85rem; }
+.release-history-current {
+  padding:6px 10px;
+  border:1px solid var(--panel-border);
+  border-radius:7px;
+  color:var(--page-muted);
+  font-size:.72rem;
+  white-space:nowrap;
+}
+.release-note { border-bottom:1px solid var(--panel-border); }
+.release-note summary {
+  display:flex;
+  align-items:center;
+  gap:15px;
+  min-height:52px;
+  padding:10px 4px;
+  color:var(--page-text);
+  font-size:.9rem;
+  font-weight:650;
+  cursor:pointer;
+  list-style:none;
+}
+.release-note summary::-webkit-details-marker { display:none; }
+.release-note summary::before {
+  content:"+";
+  display:grid;
+  flex:0 0 22px;
+  width:22px;
+  height:22px;
+  place-items:center;
+  border:1px solid var(--panel-border);
+  border-radius:6px;
+  color:var(--page-muted);
+  font-weight:500;
+}
+.release-note[open] summary::before { content:"−"; }
+.release-note summary time {
+  flex:0 0 150px;
+  color:var(--page-muted);
+  font-size:.79rem;
+  font-weight:550;
+  font-variant-numeric:tabular-nums;
+}
+.release-note ul {
+  margin:0 0 16px 187px;
+  padding:0 0 0 18px;
+  color:var(--page-muted);
+  font-size:.86rem;
+  line-height:1.65;
+}
+.release-note li { padding:2px 0; }
+.release-history-footnote {
+  margin:15px 0 0;
+  color:var(--page-muted);
+  font-size:.72rem;
+}
+@media(max-width:600px) {
+  .release-history-header { align-items:flex-start; flex-direction:column; gap:10px; }
+  .release-note summary { align-items:flex-start; gap:9px; flex-wrap:wrap; }
+  .release-note summary::before { order:0; }
+  .release-note summary time { flex:1 0 calc(100% - 40px); order:1; }
+  .release-note summary span { flex:1 0 calc(100% - 40px); margin-left:31px; order:2; }
+  .release-note ul { margin-left:36px; }
+}
+
+
+/* Keep the grouped Games controls in their authored order on narrow screens. */
+@media(max-width:820px) {
+  .games-actions-row > * { order:0; }
+  #refreshGames { order:0; }
+  #htmlSelector { order:0; max-width:none; flex:initial; }
+}
+
+
+.site-header { position:relative; inset:auto; z-index:1000; display:flex; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:12px; width:min(1240px,100%); min-height:44px; margin:0 auto 18px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.site-brand { flex:0 0 auto; gap:0; }
+.site-brand img { width:30px; height:30px; }
+.site-brand span { display:none !important; }
+.site-header-actions { display:flex; flex:1 1 auto; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:7px; min-width:0; overflow-x:auto; scrollbar-width:thin; }
+.site-tab { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:38px; margin:0; padding:8px 12px; border:1px solid var(--panel-border); border-radius:9px; background:var(--panel); color:var(--page-text); box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.08); backdrop-filter:blur(var(--glass-blur)) saturate(130%); -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(130%); font:inherit; font-size:12px; font-weight:600; line-height:1.2; text-decoration:none; white-space:nowrap; cursor:pointer; transition:background .14s ease,border-color .14s ease,color .14s ease; }
+.site-tab:hover { transform:none; border-color:var(--accent); background:color-mix(in srgb,var(--panel) 78%,var(--accent) 22%); color:var(--page-text); }
+.site-tab.is-current { border-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important; box-shadow:inset 0 -2px 0 var(--accent),0 2px 8px rgba(0,0,0,.08); }
+.site-settings-tab[aria-expanded="true"] { border-color:var(--accent); background:var(--panel); color:var(--page-text); }
+body.theme-contrast { color-scheme:dark; --page-text:#fff; --page-muted:#ddd; --panel:#111; --panel-border:#aaa; --accent:#f4d35e; --card-text:#fff; --card-title:#f4d35e; background-color:#000; animation:none; }
+body.theme-contrast .site-tab,body.theme-contrast button,body.theme-contrast .utility-btn { border-color:#aaa; color:#fff; }
+body.background-ocean { --page-bg:linear-gradient(145deg,#0a3445,#126170 55%,#061f30); background:var(--page-bg); }
+body.background-charcoal { --page-bg:linear-gradient(145deg,#333d47,#202933 58%,#10151b); background:var(--page-bg); }
+body.background-lavender { --page-bg:linear-gradient(145deg,#51436f,#65527f 55%,#2e283e); background:var(--page-bg); }
+body.background-sand { --page-bg:linear-gradient(135deg,#725438,#a17c4d 52%,#4d3d2d); background:var(--page-bg); }
+body.background-paper { --page-bg:#e9e7df; background:var(--page-bg); color-scheme:light; --page-text:#282a27; --page-muted:#62645e; --panel:rgba(255,255,255,.82); --panel-border:rgba(40,42,39,.16); }
+body.theme-dark.background-paper { background:#252522; --page-text:#eee; --page-muted:#bbb; --panel:#32322e; --panel-border:#555; }
+body.surface-solid { --panel:#20242a; --panel-border:rgba(255,255,255,.2); }
+body.light-background.surface-solid { --panel:#f7f8fa; --panel-border:rgba(32,33,36,.18); }
+body.theme-light.surface-solid,body.plain-background.surface-solid,body.background-paper.surface-solid { --panel:#f7f8f6; --panel-border:#d7ddd8; }
+body.theme-contrast.surface-solid { --panel:#080808; --panel-border:#fff; }
+body.surface-solid :is(.site-tab,button,.utility-btn,.open-page-btn,.search-bar,.game-card,.site-settings-panel .settings-field select,.settings-search input) { background:var(--panel); border:1px solid var(--panel-border); box-shadow:0 1px 2px rgba(0,0,0,.12); backdrop-filter:none; -webkit-backdrop-filter:none; }
+body.surface-minimal :is(.site-tab,button,.utility-btn,.open-page-btn,.search-bar,.game-card,.site-settings-panel .settings-field select,.settings-search input) { background:transparent; border-color:var(--panel-border); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+body.surface-minimal .game-card { border-radius:5px; }
+body.surface-flat { --corner-radius:3px; }
+body.surface-flat :is(.site-tab,button,.utility-btn,.open-page-btn,.search-bar,.game-card,.site-settings-panel .settings-field select,.settings-search input,.web-viewport) { border-radius:3px !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+body.surface-flat :is(.site-tab,button,.utility-btn,.open-page-btn,.search-bar,.game-card,.site-settings-panel .settings-field select,.settings-search input) { background:var(--panel); border:1px solid var(--panel-border); }
+body.surface-solid .site-header,body.surface-minimal .site-header,body.surface-flat .site-header { background:transparent; border:0; box-shadow:none; }
+.home-page-main { flex:0 0 auto; min-height:clamp(250px,42vh,430px); }
+.home-hero-logo { width:min(440px,78vw); margin:0 auto; }
+.release-history { margin-top:8px; }
+.games-toolbar { display:grid; grid-template-columns:minmax(260px,.9fr) minmax(420px,1.45fr); gap:16px 26px; align-items:end; width:min(1100px,100%); margin:18px auto 12px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; text-align:left; }
+.games-control-group { display:flex; min-width:0; flex-direction:column; gap:8px; margin:0; padding:0; }
+.games-control-label { color:var(--page-muted); font-size:.72rem; font-weight:650; letter-spacing:.07em; text-transform:uppercase; }
+.games-search-controls { display:grid; grid-template-columns:minmax(0,1fr) 40px 92px; gap:7px; min-width:0; }
+.games-search-controls .search-bar { width:100%; min-width:0; height:40px; min-height:40px; margin:0; padding:8px 11px; border-radius:8px; text-align:left; }
+.games-clear-search,.games-submit-search { width:100%; min-width:0; height:40px; min-height:40px; margin:0; padding:7px 9px; border-radius:8px; font-size:.83rem; }
+.games-actions-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:stretch; gap:7px; }
+.games-actions-row > button,.games-actions-row select,.games-sort-control select { display:flex; align-items:center; justify-content:center; width:100%; min-width:0; height:40px; min-height:40px; margin:0; padding:7px 9px; border-radius:8px; font-size:.8rem; line-height:1.15; white-space:nowrap; }
+.games-sort-control { display:block; min-width:0; margin:0; }
+.games-file-group { grid-column:1/-1; width:min(400px,100%); }
+.games-file-group select { width:100%; height:40px; min-height:40px; margin:0; padding:8px 10px; border-radius:8px; font-size:.83rem; }
+.games-toolbar + #gamesStatus { width:min(1100px,100%); margin:10px auto 0; text-align:left; }
+#gamesTotal { width:min(1100px,100%); margin:8px auto; text-align:left; }
+#gamesFilters { width:min(1100px,100%); margin:8px auto; justify-content:flex-start; }
+@media(max-width:900px) { .site-header { gap:8px; } .site-header-actions { gap:5px; } .site-tab { min-height:36px; padding:7px 9px; font-size:11px; } .games-toolbar { grid-template-columns:1fr; gap:15px; } .games-file-group { grid-column:auto; width:min(480px,100%); } }
+@media(max-width:540px) { .site-header { align-items:center; gap:6px; } .site-brand img { width:26px; height:26px; } .site-header-actions { gap:5px; } .site-tab { min-height:34px; padding:7px 8px; font-size:10.5px; } .games-actions-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .games-search-controls { grid-template-columns:minmax(0,1fr) 38px 84px; } }
+body.web-page { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; height:100vh; height:100dvh; min-height:0; padding:8px 14px 12px; overflow:hidden; text-align:left; }
+body.web-page .web-controls { width:min(1240px,100%); margin:0 auto 7px; }
+body.web-page .web-viewport { flex:1 1 auto; min-height:0; width:min(1240px,100%); margin:0 auto; }
+@media(max-width:760px) { body.web-page { padding:6px 8px 8px; } }
+
+
+/* Games layout: search and quick actions share one row. */
+.home-page-main { width: min(1240px,100%); }
+.games-page-tabs {
+  display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px;
+  width:min(1100px,calc(100% - 24px)); margin:14px auto 22px;
+}
+.games-page-tab { min-width:130px; }
+.games-page-tab.is-selected {
+  border-color:var(--panel-border);
+  box-shadow:inset 0 -2px 0 var(--page-muted), inset 0 1px 0 rgba(255,255,255,.2), 0 8px 24px rgba(0,0,0,.12);
+}
+.games-library-panel { width:100%; }
+.games-library-topbar {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  width:min(1160px,calc(100% - 24px)); margin:0 auto 16px;
+}
+.games-search-form { flex:1 1 auto; min-width:200px; max-width:none; margin:0; }
+.games-search-controls {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch;
+  gap:9px; width:100%;
+}
+.games-search-controls .search-bar {
+  width:100%; min-width:0; min-height:50px; padding:14px 20px;
+  border-radius:14px; font-size:1.02rem;
+}
+.games-search-controls button { min-width:88px; min-height:50px; margin:0; }
+.games-search-side-actions { display:flex; align-items:center; justify-content:flex-end; flex:0 0 auto; gap:8px; }
+.games-search-side-actions button { min-height:50px; padding:11px 15px; white-space:nowrap; }
+.games-toolbar {
+  display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:center; gap:16px;
+  width:min(1100px,calc(100% - 24px)); margin:0 auto 10px;
+}
+.games-control-group { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.games-control-label { color:var(--page-muted); font-size:.78rem; font-weight:650; letter-spacing:.025em; }
+.games-actions-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; }
+.games-file-group { min-width:min(260px,100%); }
+#htmlSelector { max-width:min(330px,100%); }
+.games-control-hint { max-width:330px; color:var(--page-muted); font-size:.72rem; }
+.games-submit-panel {
+  width:min(820px,calc(100% - 24px)); margin:0 auto 38px; padding:clamp(18px,3vw,30px);
+  border:1px solid var(--panel-border); border-radius:var(--corner-radius);
+  background:var(--panel); color:var(--page-text); text-align:left;
+  box-shadow:0 12px 34px rgba(0,0,0,.14);
+  backdrop-filter:saturate(155%) blur(var(--glass-blur));
+  -webkit-backdrop-filter:saturate(155%) blur(var(--glass-blur));
+}
+.games-submit-panel[hidden], .games-library-panel[hidden] { display:none !important; }
+.games-submit-intro { margin-bottom:22px; }
+.games-submit-intro h2 { margin:0 0 6px; color:var(--page-text); font-size:1.35rem; }
+.games-submit-intro p { margin:0; color:var(--page-muted); line-height:1.5; }
+.game-submission-form { display:flex; flex-direction:column; gap:18px; }
+.submission-file-choice { min-width:0; margin:0; padding:16px; border:1px solid var(--panel-border); border-radius:14px; background:rgba(255,255,255,.035); }
+.submission-file-choice legend { padding:0 6px; font-weight:650; }
+.submission-mode-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.submission-mode-buttons button.is-selected {
+  border-color:var(--panel-border);
+  box-shadow:inset 0 -2px 0 var(--page-muted), inset 0 1px 0 rgba(255,255,255,.2), 0 6px 18px rgba(0,0,0,.1);
+}
+.submission-file-picker { display:flex; flex-direction:column; gap:8px; }
+.submission-file-picker[hidden] { display:none !important; }
+.submission-file-picker > label, .submission-field > label, .submission-field > span { font-size:.9rem; font-weight:650; }
+.submission-file-picker input, .submission-field input[type="file"] {
+  width:100%; padding:10px; border:1px solid var(--panel-border); border-radius:10px;
+  background:var(--panel); color:var(--page-text); font:inherit; font-size:.88rem;
+}
+.submission-help, .submission-selection { margin:0; color:var(--page-muted); font-size:.8rem; line-height:1.5; }
+.submission-fields { display:grid; grid-template-columns:1fr; gap:16px; }
+.submission-field { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.submission-field input[type="text"], .submission-field textarea {
+  width:100%; padding:12px 13px; border:1px solid var(--panel-border); border-radius:11px;
+  background:var(--panel); color:var(--page-text); font:inherit; text-align:left;
+}
+.submission-field textarea { resize:vertical; min-height:86px; }
+.submission-description-count { align-self:flex-end; color:var(--page-muted); font-size:.75rem; }
+.submission-cover-preview { display:flex; align-items:center; gap:12px; color:var(--page-muted); font-size:.82rem; }
+.submission-cover-preview[hidden] { display:none !important; }
+.submission-cover-preview img { width:104px; height:70px; object-fit:cover; border-radius:9px; border:1px solid var(--panel-border); }
+.submission-notes { padding:12px 14px; border-left:2px solid var(--panel-border); color:var(--page-muted); font-size:.83rem; line-height:1.55; }
+.submission-notes p { margin:0 0 7px; }
+.submission-notes p:last-child { margin-bottom:0; }
+.submission-primary-button, .continue-submission-button { align-self:flex-start; min-width:190px; text-align:center; }
+.submission-primary-button:disabled { opacity:.65; cursor:progress; }
+.game-submission-status { min-height:1.2em; margin:-7px 0 0; color:var(--page-muted); font-size:.85rem; line-height:1.5; }
+.continue-submission-button { text-decoration:none; }
+.continue-submission-button[hidden] { display:none !important; }
+
+/* Restore the earlier tab row: a simple separator line and a clear underline on the active page. */
+.site-header {
+  position:relative; inset:auto; z-index:1000; width:min(1240px,100%); min-height:54px;
+  margin:0 auto 20px; padding:4px 0 0; border:0; border-bottom:1px solid var(--panel-border);
+  border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.site-header-actions { display:flex; align-items:stretch; justify-content:flex-end; flex-wrap:wrap; gap:5px; }
+.site-tab {
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  min-height:43px; padding:9px 13px 11px; border:0; border-radius:9px 9px 0 0;
+  border-bottom:2px solid transparent; background:transparent; color:var(--page-muted);
+  box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+  text-decoration:none; font:inherit; font-size:13px; font-weight:620; cursor:pointer;
+  transition:background .2s ease, color .2s ease, transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease;
+}
+.site-tab:hover, .site-settings-tab[aria-expanded="true"] {
+  border-bottom-color:transparent; background:var(--panel); color:var(--page-text);
+  transform:translateY(-2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 8px 22px rgba(0,0,0,.11);
+  backdrop-filter:saturate(160%) blur(var(--glass-blur));
+  -webkit-backdrop-filter:saturate(160%) blur(var(--glass-blur));
+}
+.site-tab.is-current {
+  border-bottom-color:var(--page-muted); background:transparent; color:var(--page-text);
+  box-shadow:inset 0 -1px 0 var(--page-muted);
+}
+.site-tab.is-current:hover { background:var(--panel); }
+.site-settings-tab { box-shadow:none; }
+
+/* Restore responsive press/hover feedback and liquid-glass depth without a teal hover outline. */
+button, .utility-btn, .open-page-btn, .site-control-btn {
+  transition:transform .2s cubic-bezier(.2,.8,.2,1), background .2s ease, border-color .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+button:hover, .utility-btn:hover, .open-page-btn:hover, .site-control-btn:hover {
+  border-color:var(--panel-border);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 9px 24px rgba(0,0,0,.16);
+  transform:translateY(-2px);
+  filter:brightness(1.035);
+}
+button:active, .utility-btn:active, .open-page-btn:active, .site-control-btn:active {
+  transform:translateY(0) scale(.975);
+  filter:brightness(1.06);
+}
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline:2px solid var(--page-muted); outline-offset:3px;
+}
+.site-tab:hover { border-left-color:transparent; border-right-color:transparent; border-top-color:transparent; }
+.site-tab.is-current:hover { border-bottom-color:var(--page-muted); }
+.game-bookmark-btn:hover { transform:translateY(0); filter:none; }
+
+.home-hero-logo { width:min(640px,92vw); margin:20px auto 12px; }
+.home-hero-logo img { width:100%; max-width:100%; height:auto; }
+.home-page-main { width:min(1240px,100%); }
+
+@media (max-width:900px) {
+  .games-library-topbar { flex-wrap:wrap; }
+  .games-search-form { flex:1 1 100%; }
+  .games-search-side-actions { justify-content:center; }
+}
+@media (max-width:760px) {
+  .site-header { width:100%; flex-wrap:wrap; gap:8px; padding-bottom:8px; }
+  .site-header-actions { width:100%; justify-content:flex-start; overflow-x:auto; flex-wrap:nowrap; }
+  .site-tab { white-space:nowrap; padding:8px 10px 10px; }
+  .games-toolbar { gap:15px; }
+  .games-actions-row { gap:7px; }
+}
+@media (max-width:480px) {
+  .games-search-controls { grid-template-columns:minmax(0,1fr) auto; }
+  .games-search-controls .search-bar { min-height:46px; padding:11px 14px; }
+  .games-search-controls button { min-height:46px; min-width:75px; }
+  .games-search-side-actions { width:100%; }
+  .games-search-side-actions button { flex:1 1 auto; }
+  .games-submit-panel { width:calc(100% - 16px); padding:16px; }
+  .submission-primary-button, .continue-submission-button { width:100%; }
+}
+
+
+/* Keep search focus neutral instead of using the site's green accent. */
+.games-search-controls .search-bar:focus {
+  outline:none;
+  border-color:var(--panel-border);
+  box-shadow:0 0 0 3px rgba(255,255,255,.075), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+
+/* Navigation tabs retain the separator and active underline while using the site's regular glass-button surface. */
+.site-tab {
+  min-height:42px;
+  padding:9px 13px 11px;
+  border:1px solid var(--panel-border);
+  border-bottom:2px solid transparent;
+  border-radius:var(--corner-radius);
+  background:var(--panel);
+  color:var(--page-text);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 5px 18px rgba(0,0,0,.09);
+  backdrop-filter:saturate(150%) blur(var(--glass-blur));
+  -webkit-backdrop-filter:saturate(150%) blur(var(--glass-blur));
+}
+.site-tab:hover {
+  border-color:var(--panel-border);
+  border-bottom-color:transparent;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.035));
+  color:var(--page-text);
+  transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 9px 24px rgba(0,0,0,.16);
+}
+.site-tab.is-current {
+  border-color:var(--panel-border);
+  border-bottom:2px solid var(--page-muted);
+  background:var(--panel);
+  color:var(--page-text);
+  box-shadow:inset 0 -1px 0 var(--page-muted), inset 0 1px 0 rgba(255,255,255,.2), 0 5px 18px rgba(0,0,0,.09);
+}
+.site-tab.is-current:hover {
+  border-bottom-color:var(--page-muted);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.035));
+}
+.site-settings-tab { border-bottom-color:transparent; }
+.site-settings-tab[aria-expanded="true"] { border-bottom-color:var(--page-muted); }
+
+
+/* Pin the bookmark control inside the thumbnail so hover feedback never clips it. */
+.game-thumbnail-wrap { position:relative; }
+.game-thumbnail-wrap > .game-bookmark-btn {
+  top:8px;
+  right:8px;
+  left:auto;
+  z-index:8;
+  width:36px;
+  min-width:36px;
+  height:36px;
+  min-height:36px;
+  padding:0;
+  transform:translate3d(0,0,0) !important;
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+.game-thumbnail-wrap > .game-bookmark-btn:hover,
+.game-thumbnail-wrap > .game-bookmark-btn:active,
+.game-thumbnail-wrap > .game-bookmark-btn:focus-visible {
+  top:8px;
+  transform:translate3d(0,0,0) !important;
+}
+.game-thumbnail-wrap > .game-bookmark-btn:hover {
+  border-color:rgba(255,255,255,.52);
+  background:rgba(12,18,15,.88);
+  filter:brightness(1.08);
+}
+
+/* Make the logo beside the navigation links readable without changing the large home logo. */
+.site-header { min-height:70px; }
+.site-brand img {
+  width:56px;
+  height:56px;
+  max-width:none;
+  flex:0 0 56px;
+  border-radius:12px;
+}
+.site-brand { min-width:56px; }
+@media (max-width:760px) {
+  .site-header { min-height:0; }
+  .site-brand img { width:48px; height:48px; flex-basis:48px; }
+  .site-brand { min-width:48px; }
+}
+.submit-page-main { width:min(1240px,100%); }
+
+
+/* Final navigation sizing and overflow fix. */
+#siteHeader .site-brand {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:0 0 auto !important;
+  min-width:88px !important;
+  min-height:88px !important;
+  overflow:visible !important;
+}
+#siteHeader .site-brand > img {
+  display:block !important;
+  width:88px !important;
+  height:88px !important;
+  max-width:none !important;
+  max-height:none !important;
+  flex:0 0 88px !important;
+  object-fit:contain !important;
+}
+#siteHeader.site-header {
+  min-height:96px !important;
+  padding:4px 0 !important;
+  overflow:visible !important;
+}
+#siteHeader .site-header-actions {
+  display:flex !important;
+  align-items:center !important;
+  align-content:center !important;
+  flex-wrap:wrap !important;
+  overflow:visible !important;
+  min-width:0 !important;
+  gap:6px !important;
+}
+#siteHeader .site-tab {
+  transform:none !important;
+  background:color-mix(in srgb,var(--panel) 88%,#000 12%) !important;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease !important;
+}
+#siteHeader .site-tab:hover,
+#siteHeader .site-settings-tab[aria-expanded="true"] {
+  transform:none !important;
+  background:color-mix(in srgb,var(--panel) 78%,#000 22%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 5px 16px rgba(0,0,0,.16) !important;
+}
+#siteHeader .site-tab:active {
+  transform:none !important;
+}
+@media(max-width:760px) {
+  #siteHeader.site-header {
+    min-height:0 !important;
+    align-items:center !important;
+    flex-wrap:wrap !important;
+    gap:7px !important;
+  }
+  #siteHeader .site-brand {
+    min-width:72px !important;
+    min-height:72px !important;
+  }
+  #siteHeader .site-brand > img {
+    width:72px !important;
+    height:72px !important;
+    flex-basis:72px !important;
+  }
+  #siteHeader .site-header-actions {
+    width:100% !important;
+    flex-wrap:wrap !important;
+    overflow:visible !important;
+    justify-content:flex-start !important;
+  }
+}
+
+
+/* Last-pass brand scale: the source is a wide wordmark, not a square app icon. */
+#siteHeader.site-header {
+  min-height:112px !important;
+  overflow:visible !important;
+}
+#siteHeader .site-brand {
+  display:flex !important;
+  flex:0 0 220px !important;
+  width:220px !important;
+  min-width:220px !important;
+  height:100px !important;
+  min-height:100px !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  overflow:visible !important;
+}
+#siteHeader .site-brand > img {
+  display:block !important;
+  flex:0 0 220px !important;
+  width:220px !important;
+  height:100px !important;
+  max-width:none !important;
+  max-height:none !important;
+  object-fit:contain !important;
+  object-position:left center !important;
+}
+#siteHeader .site-header-actions {
+  overflow:visible !important;
+  flex-wrap:wrap !important;
+  align-items:center !important;
+}
+@media(max-width:760px) {
+  #siteHeader.site-header {
+    min-height:0 !important;
+  }
+  #siteHeader .site-brand {
+    flex:0 0 190px !important;
+    width:190px !important;
+    min-width:190px !important;
+    height:86px !important;
+    min-height:86px !important;
+  }
+  #siteHeader .site-brand > img {
+    flex-basis:190px !important;
+    width:190px !important;
+    height:86px !important;
+  }
+}
+
+
+
+
+/* Final tuned navigation: larger wordmark, slightly lower row, unclipped hover lift. */
+#siteHeader.site-header {
+  position:relative !important;
+  height:58px !important;
+  min-height:58px !important;
+  margin-top:6px !important;
+  padding:4px 0 0 !important;
+  align-items:center !important;
+  overflow:visible !important;
+}
+#siteHeader .site-brand {
+  position:absolute !important;
+  left:0 !important;
+  top:50% !important;
+  display:flex !important;
+  flex:0 0 270px !important;
+  width:270px !important;
+  min-width:270px !important;
+  height:124px !important;
+  min-height:124px !important;
+  margin:0 !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  overflow:visible !important;
+  transform:translateY(-50%) !important;
+  z-index:3 !important;
+}
+#siteHeader .site-brand > img {
+  display:block !important;
+  width:270px !important;
+  height:124px !important;
+  flex:0 0 270px !important;
+  max-width:none !important;
+  max-height:none !important;
+  object-fit:contain !important;
+  object-position:left center !important;
+}
+#siteHeader .site-header-actions {
+  position:relative !important;
+  width:calc(100% - 270px) !important;
+  min-width:0 !important;
+  min-height:50px !important;
+  margin-left:270px !important;
+  padding:5px 0 0 !important;
+  display:flex !important;
+  flex:1 1 auto !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  align-content:center !important;
+  flex-wrap:nowrap !important;
+  gap:6px !important;
+  overflow:visible !important;
+}
+#siteHeader .site-tab {
+  position:relative !important;
+  transform:translateY(0) !important;
+  transition:
+    transform .2s cubic-bezier(.2,.8,.2,1),
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease !important;
+}
+#siteHeader .site-tab:hover,
+#siteHeader .site-settings-tab[aria-expanded="true"] {
+  transform:translateY(-2px) !important;
+  background:color-mix(in srgb,var(--panel) 78%,#000 22%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.16) !important;
+}
+#siteHeader .site-tab:active {
+  transform:translateY(0) scale(.98) !important;
+}
+#siteHeader .site-header-actions,
+#siteHeader .site-tab {
+  overflow:visible !important;
+}
+@media(max-width:900px) and (min-width:761px) {
+  #siteHeader .site-header-actions { gap:3px !important; }
+  #siteHeader .site-tab { padding-left:7px !important; padding-right:7px !important; font-size:10.5px !important; }
+}
+@media(max-width:760px) {
+  #siteHeader.site-header {
+    height:auto !important;
+    min-height:0 !important;
+    margin-top:6px !important;
+    padding:0 0 4px !important;
+    flex-wrap:wrap !important;
+  }
+  #siteHeader .site-brand {
+    position:relative !important;
+    left:auto !important;
+    top:auto !important;
+    flex:0 0 220px !important;
+    width:220px !important;
+    min-width:220px !important;
+    height:100px !important;
+    min-height:100px !important;
+    transform:none !important;
+  }
+  #siteHeader .site-brand > img {
+    width:220px !important;
+    height:100px !important;
+    flex-basis:220px !important;
+  }
+  #siteHeader .site-header-actions {
+    width:100% !important;
+    min-height:0 !important;
+    margin-left:0 !important;
+    padding:0 !important;
+    flex:1 1 100% !important;
+    flex-wrap:wrap !important;
+    justify-content:flex-start !important;
+    overflow:visible !important;
+  }
+}
+
+
+/* Normal theme port from the attached HummingWeb modern CSS. */
+body.theme-normal {
+  --page-text:#fff;
+  --page-muted:rgba(255,255,255,.76);
+  --card-text:#fff;
+  --card-title:var(--accent);
+  background-size:400% 400%;
+  animation:gradientBG 20s ease infinite;
+  color:#fff;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab) {
+  border:2px solid var(--accent);
+  border-radius:8px;
+  background:#000;
+  color:var(--accent);
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  font-weight:700;
+  transition:transform .1s ease,background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab):hover {
+  border-color:var(--accent);
+  background:#171717;
+  color:var(--accent);
+  box-shadow:0 5px 16px rgba(0,0,0,.28);
+  transform:translateY(-2px);
+}
+body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab):active {
+  transform:translateY(2px);
+  box-shadow:none;
+}
+body.theme-normal #siteHeader .site-tab {
+  min-height:42px;
+  padding:5px 10px 7px;
+  border:2px solid transparent;
+  border-bottom:3px solid transparent;
+  border-radius:0;
+  background:transparent;
+  color:#fff;
+  opacity:.72;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  font-weight:700;
+}
+body.theme-normal #siteHeader .site-tab:hover {
+  opacity:1;
+  border-color:transparent;
+  border-bottom-color:transparent;
+  background:rgba(0,0,0,.28);
+  color:#fff;
+  transform:translateY(-2px) !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.2);
+}
+body.theme-normal #siteHeader .site-tab.is-current {
+  opacity:1;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-color:transparent;
+  border-bottom:3px solid color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  background:transparent;
+  box-shadow:none;
+}
+body.theme-normal #siteHeader .site-tab.is-current:hover {
+  background:rgba(0,0,0,.22);
+}
+body.theme-normal .search-bar,
+body.theme-normal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+body.theme-normal textarea,
+body.theme-normal select {
+  background:rgba(0,0,0,.6);
+  border:2px solid var(--accent);
+  border-radius:12px;
+  color:#fff;
+}
+body.theme-normal .search-bar::placeholder,
+body.theme-normal input::placeholder,
+body.theme-normal textarea::placeholder {
+  color:rgba(255,255,255,.68);
+}
+body.theme-normal .game-card,
+body.theme-normal .site-settings-panel,
+body.theme-normal .site-settings-dialog,
+body.theme-normal .game-viewer-navbar,
+body.theme-normal .web-viewport {
+  background:color-mix(in srgb,var(--panel) 45%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 38%,transparent);
+  box-shadow:0 8px 32px rgba(0,0,0,.28);
+}
+body.theme-normal .game-card h3,
+body.theme-normal a:not(.site-tab),
+body.theme-normal .settings-panel-heading h2 {
+  color:var(--accent);
+}
+body.theme-normal .game-card p,
+body.theme-normal .content {
+  color:var(--page-muted);
+}
+body.theme-normal .site-settings-panel .settings-field select,
+body.theme-normal .site-settings-panel .settings-field input[type="color"] {
+  background:rgba(0,0,0,.72);
+  border:1px solid var(--accent);
+  color:#fff;
+}
+
+/* Keep every selectable backdrop visible, including when High Contrast is selected. */
+body.background-forest { --page-bg:radial-gradient(ellipse at 50% 0%,#1b6038,#0b321d 58%,#03140b); }
+body.background-midnight { --page-bg:radial-gradient(ellipse at 50% 0%,#293f70,#111d39 55%,#050914); }
+body.background-slate { --page-bg:linear-gradient(145deg,#30495e,#1c2d3d 55%,#0d151e); }
+body.background-sunrise { --page-bg:linear-gradient(135deg,#913b3b 0%,#c26a36 32%,#ae526c 68%); }
+body.background-ocean { --page-bg:linear-gradient(145deg,#0a3445,#126170 55%,#061f30); }
+body.background-charcoal { --page-bg:linear-gradient(145deg,#333d47,#202933 58%,#10151b); }
+body.background-lavender { --page-bg:linear-gradient(145deg,#51436f,#65527f 55%,#2e283e); }
+body.background-sand { --page-bg:linear-gradient(135deg,#725438,#a17c4d 52%,#4d3d2d); }
+body.background-paper { --page-bg:#e9e7df; }
+body.solid-background {
+  --page-bg:var(--solid-page-background,#000);
+  background-color:var(--page-bg) !important;
+  background-image:none !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+body.background-forest,
+body.background-midnight,
+body.background-slate,
+body.background-sunrise,
+body.background-ocean,
+body.background-charcoal,
+body.background-lavender,
+body.background-sand,
+body.background-paper {
+  background-color:#101b16 !important;
+  background-image:var(--page-bg) !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:scroll !important;
+  background-size:300% 300% !important;
+  animation:gradientBG 24s ease infinite !important;
+}
+body.theme-dark.background-forest,
+body.theme-dark.background-midnight,
+body.theme-dark.background-slate,
+body.theme-dark.background-sunrise,
+body.theme-dark.background-ocean,
+body.theme-dark.background-charcoal,
+body.theme-dark.background-lavender,
+body.theme-dark.background-sand,
+body.theme-dark.background-paper {
+  background-image:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--page-bg) !important;
+  background-color:#080d0a !important;
+}
+body.theme-light.background-forest,
+body.theme-light.background-midnight,
+body.theme-light.background-slate,
+body.theme-light.background-sunrise,
+body.theme-light.background-ocean,
+body.theme-light.background-charcoal,
+body.theme-light.background-lavender,
+body.theme-light.background-sand,
+body.theme-light.background-paper {
+  background-image:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16)),var(--page-bg) !important;
+  background-color:#f5f8f5 !important;
+}
+body.theme-contrast.background-forest,
+body.theme-contrast.background-midnight,
+body.theme-contrast.background-slate,
+body.theme-contrast.background-sunrise,
+body.theme-contrast.background-ocean,
+body.theme-contrast.background-charcoal,
+body.theme-contrast.background-lavender,
+body.theme-contrast.background-sand,
+body.theme-contrast.background-paper {
+  background-image:var(--page-bg) !important;
+  background-color:#000 !important;
+}
+body.theme-contrast.plain-background {
+  background:#fff !important;
+  background-image:none !important;
+  --page-text:#000;
+  --page-muted:#222;
+  --panel:#fff;
+  --panel-border:#000;
+  --card-text:#000;
+  --card-title:#000080;
+  color:#000;
+}
+
+/* Legal footer shared by all pages. */
+.site-footer {
+  display:block;
+  flex:0 0 auto;
+  width:min(1240px,100%);
+  margin:28px auto 0;
+  padding:16px 12px 10px;
+  border-top:1px solid var(--panel-border);
+  color:var(--page-muted);
+  text-align:center;
+  font-size:.8rem;
+  line-height:1.6;
+}
+.site-footer p { margin:2px 0; }
+.site-footer a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+body.web-page .site-footer { width:min(1240px,100%); margin:8px auto 0; padding:8px 6px 2px; }
+
+
+/* The navigation separator sits a little lower without moving the logo or tabs. */
+#siteHeader.site-header {
+  border-bottom:0 !important;
+}
+#siteHeader.site-header::after {
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:calc(100% + 8px);
+  height:1px;
+  background:var(--panel-border);
+  pointer-events:none;
+}
+body.theme-dark.background-paper { --page-bg:#252522; }
+
+
+/* Exact Normal-mode controls from HummingWeb's modern theme. */
+body.theme-normal {
+  --card-title:var(--accent) !important;
+}
+body.theme-normal button:not(.site-tab),
+body.theme-normal .open-page-btn,
+body.theme-normal .utility-btn,
+body.theme-normal .site-control-btn {
+  border:2px solid var(--accent) !important;
+  background:#000 !important;
+  color:var(--accent) !important;
+  border-radius:8px !important;
+  padding:8px 15px !important;
+  font-weight:700 !important;
+  cursor:pointer;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body.theme-normal button:not(.site-tab):hover,
+body.theme-normal .open-page-btn:hover,
+body.theme-normal .utility-btn:hover,
+body.theme-normal .site-control-btn:hover {
+  border-color:var(--accent) !important;
+  background:#000 !important;
+  color:var(--accent) !important;
+  box-shadow:none !important;
+  filter:brightness(1.12);
+}
+body.theme-normal button:not(.site-tab):active,
+body.theme-normal .open-page-btn:active,
+body.theme-normal .utility-btn:active,
+body.theme-normal .site-control-btn:active {
+  transform:translateY(1px);
+  filter:brightness(.92);
+}
+body.theme-normal .search-bar,
+body.theme-normal input[type="search"],
+body.theme-normal #searchBar,
+body.theme-normal #gallerySearch {
+  background:rgba(0,0,0,.6) !important;
+  border:2px solid var(--accent) !important;
+  color:#fff !important;
+  border-radius:12px !important;
+  padding:15px !important;
+  font-size:1.1rem !important;
+  outline:none;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body.theme-normal .search-bar::placeholder,
+body.theme-normal input[type="search"]::placeholder {
+  color:rgba(255,255,255,.72) !important;
+}
+body.theme-normal .games-search-controls .search-bar {
+  min-height:40px;
+  height:40px;
+}
+
+
+/* Normal theme: retain the forest/glass look; controls are only a shade darker. */
+body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab) {
+  border:1px solid rgba(255,255,255,.42) !important;
+  border-radius:14px !important;
+  background:color-mix(in srgb,var(--panel) 88%,var(--accent) 12%) !important;
+  color:var(--page-text) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 5px 16px rgba(0,0,0,.14) !important;
+  backdrop-filter:saturate(145%) blur(12px) !important;
+  -webkit-backdrop-filter:saturate(145%) blur(12px) !important;
+  font-weight:600 !important;
+  text-shadow:none !important;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s ease,border-color .2s ease,box-shadow .2s ease !important;
+}
+body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab):hover {
+  border-color:rgba(255,255,255,.62) !important;
+  background:color-mix(in srgb,var(--panel) 78%,var(--accent) 22%) !important;
+  color:var(--page-text) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 9px 22px rgba(0,0,0,.2) !important;
+  transform:translateY(-2px);
+  filter:none !important;
+}
+body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab):active {
+  transform:translateY(0) scale(.985);
+  background:color-mix(in srgb,var(--panel) 72%,var(--accent) 28%) !important;
+}
+body.theme-normal .search-bar,
+body.theme-normal input[type="search"],
+body.theme-normal input[type="text"],
+body.theme-normal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+body.theme-normal textarea,
+body.theme-normal select {
+  background:var(--panel) !important;
+  border:1px solid rgba(255,255,255,.4) !important;
+  border-radius:15px !important;
+  color:#fff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important;
+  backdrop-filter:blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter:blur(12px) saturate(140%) !important;
+}
+body.theme-normal .search-bar::placeholder,
+body.theme-normal input::placeholder,
+body.theme-normal textarea::placeholder {
+  color:rgba(255,255,255,.68) !important;
+}
+body.theme-normal .search-bar:focus,
+body.theme-normal input:focus,
+body.theme-normal textarea:focus,
+body.theme-normal select:focus {
+  border-color:rgba(255,255,255,.62) !important;
+  outline:none;
+  box-shadow:0 0 0 3px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+body.theme-normal .games-search-controls .search-bar {
+  min-height:40px !important;
+  height:40px !important;
+  padding:8px 11px !important;
+  border-radius:11px !important;
+  font-size:.95rem !important;
+}
+
+
+/* Match every Normal-mode control to the shared .utility-btn surface used by the gallery Clear button. */
+body.theme-normal :is(button,.utility-btn,.open-page-btn,.site-control-btn):not(.site-tab) {
+  border:1px solid var(--panel-border) !important;
+  border-radius:var(--corner-radius) !important;
+  background:var(--panel) !important;
+  color:var(--page-text) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.08) !important;
+  backdrop-filter:saturate(145%) blur(var(--glass-blur)) !important;
+  -webkit-backdrop-filter:saturate(145%) blur(var(--glass-blur)) !important;
+  font-family:inherit !important;
+  font-weight:550 !important;
+  text-shadow:none !important;
+  filter:none !important;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease !important;
+}
+body.theme-normal :is(button,.utility-btn,.open-page-btn,.site-control-btn):not(.site-tab):hover {
+  border-color:var(--accent) !important;
+  background:var(--panel) !important;
+  color:var(--page-text) !important;
+  background-image:none !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.08) !important;
+  transform:translateY(-1px) !important;
+  filter:none !important;
+}
+body.theme-normal :is(button,.utility-btn,.open-page-btn,.site-control-btn):not(.site-tab):active {
+  transform:translateY(0) scale(.975) !important;
+  filter:none !important;
+}
+body.theme-normal .search-bar,
+body.theme-normal input[type="search"],
+body.theme-normal #searchBar,
+body.theme-normal #gallerySearch {
+  border:1px solid var(--panel-border) !important;
+  border-radius:var(--corner-radius) !important;
+  background:var(--panel) !important;
+  color:var(--page-text) !important;
+  box-shadow:none !important;
+  backdrop-filter:blur(var(--glass-blur)) !important;
+  -webkit-backdrop-filter:blur(var(--glass-blur)) !important;
+  font-family:inherit !important;
+  font-weight:400 !important;
+}
+body.theme-normal .search-bar::placeholder,
+body.theme-normal input[type="search"]::placeholder,
+body.theme-normal #searchBar::placeholder,
+body.theme-normal #gallerySearch::placeholder {
+  color:var(--page-muted) !important;
+}
+body.theme-normal .search-bar:focus,
+body.theme-normal input[type="search"]:focus,
+body.theme-normal #searchBar:focus,
+body.theme-normal #gallerySearch:focus {
+  outline:none !important;
+  border-color:var(--accent) !important;
+  box-shadow:0 0 0 3px rgba(255,255,255,.075),inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+
+
+/* More transparent liquid-glass controls in Normal mode.
+   Keep their default appearance while making the opacity slider affect them. */
+body.theme-normal :is(button,.utility-btn,.open-page-btn,.site-control-btn):not(.site-tab) {
+  background:color-mix(in srgb,var(--panel) 54%,transparent) !important;
+  border-color:rgba(255,255,255,.22) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 20px rgba(0,0,0,.12) !important;
+  backdrop-filter:saturate(170%) blur(20px) !important;
+  -webkit-backdrop-filter:saturate(170%) blur(20px) !important;
+}
+body.theme-normal :is(button,.utility-btn,.open-page-btn,.site-control-btn):not(.site-tab):hover {
+  background:color-mix(in srgb,var(--panel) 82%,transparent) !important;
+  border-color:rgba(255,255,255,.32) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 9px 25px rgba(0,0,0,.16) !important;
+  backdrop-filter:saturate(180%) blur(22px) !important;
+  -webkit-backdrop-filter:saturate(180%) blur(22px) !important;
+}
+/* Game library controls: a little taller search and a compact A–Z/bookmarks row. */
+.games-search-controls .search-bar,
+body.theme-normal .games-search-controls .search-bar {
+  height:56px !important;
+  min-height:56px !important;
+  padding:12px 16px !important;
+}
+.games-search-controls > button {
+  height:56px;
+  min-height:56px;
+}
+.games-library-group .games-actions-row {
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:8px !important;
+}
+.games-library-group .games-sort-control {
+  display:flex;
+  flex:0 0 auto;
+  margin:0;
+}
+.games-library-group .games-sort-control select {
+  min-width:132px;
+  max-width:155px;
+  min-height:40px;
+  margin:0;
+  white-space:nowrap;
+}
+.games-library-group #bookmarkFilter {
+  flex:0 0 auto;
+  min-height:40px;
+  margin:0;
+  white-space:nowrap;
+}
+
+
+/* Live glass styling for the Settings screen */
+.site-settings-panel {
+  background:color-mix(in srgb,var(--panel) 75%,transparent) !important;
+  border:1px solid var(--panel-border) !important;
+  border-radius:calc(var(--corner-radius) + 4px) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 12px 38px rgba(0,0,0,.12) !important;
+  backdrop-filter:saturate(165%) blur(var(--glass-blur)) !important;
+  -webkit-backdrop-filter:saturate(165%) blur(var(--glass-blur)) !important;
+}
+.site-settings-panel .settings-search input,
+.site-settings-panel .settings-field select,
+.site-settings-panel .settings-field input[type="color"],
+.site-settings-panel .settings-footer button {
+  background:var(--panel) !important;
+  border:1px solid var(--panel-border) !important;
+  color:var(--page-text) !important;
+  border-radius:var(--corner-radius) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.08) !important;
+  backdrop-filter:saturate(160%) blur(var(--glass-blur)) !important;
+  -webkit-backdrop-filter:saturate(160%) blur(var(--glass-blur)) !important;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease !important;
+}
+.site-settings-panel .settings-search input:focus,
+.site-settings-panel .settings-field select:focus,
+.site-settings-panel .settings-footer button:hover {
+  border-color:var(--accent) !important;
+  background:color-mix(in srgb,var(--panel) 78%,white 8%) !important;
+  outline:none;
+}
+.site-settings-panel .settings-range input[type="range"] {
+  accent-color:var(--accent) !important;
+  cursor:pointer;
+}
+.site-settings-panel .settings-check input {
+  accent-color:var(--accent) !important;
+  cursor:pointer;
+}
+.site-settings-panel .settings-range output {
+  min-width:3.5em;
+  color:var(--page-text) !important;
+  font-variant-numeric:tabular-nums;
+}
+body.lightweight-mode .site-settings-panel,
+body.lightweight-mode .site-settings-panel .settings-search input,
+body.lightweight-mode .site-settings-panel .settings-field select,
+body.lightweight-mode .site-settings-panel .settings-footer button {
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body.plain-background .site-settings-panel {
+  background:rgba(255,255,255,.88) !important;
+  color:#202124 !important;
+}
+body.plain-background .site-settings-panel .settings-search input,
+body.plain-background .site-settings-panel .settings-field select,
+body.plain-background .site-settings-panel .settings-footer button {
+  background:#fff !important;
+  color:#202124 !important;
+}
+
+
+/* Let game cards sit quietly within the collection instead of reading as separate high-contrast tiles. */
+.game-card {
+  border-color:color-mix(in srgb,var(--panel-border) 68%,transparent);
+  background:color-mix(in srgb,var(--liquid-base,#7d9c87) 16%,var(--panel));
+  box-shadow:0 5px 18px rgba(0,0,0,.065);
+  backdrop-filter:saturate(135%) blur(calc(var(--glass-blur, 10px) * .3));
+  -webkit-backdrop-filter:saturate(135%) blur(calc(var(--glass-blur, 10px) * .3));
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.game-card:hover {
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--panel-border) 92%,transparent);
+  background:color-mix(in srgb,var(--liquid-base,#7d9c87) 21%,var(--panel));
+  box-shadow:0 8px 22px rgba(0,0,0,.09);
+}
+.game-thumbnail-wrap {
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,transparent),color-mix(in srgb,var(--accent) 2.5%,transparent));
+}
+body.theme-normal .game-card {
+  border-color:rgba(255,255,255,.15);
+  background:color-mix(in srgb,var(--liquid-base,#7d9c87) 16%,var(--panel));
+  box-shadow:0 5px 20px rgba(0,0,0,.07);
+}
+body.theme-normal .game-card:hover {
+  border-color:rgba(255,255,255,.24);
+  background:color-mix(in srgb,var(--liquid-base,#7d9c87) 21%,var(--panel));
+  box-shadow:0 8px 24px rgba(0,0,0,.1);
+}
+
+/* Let the background show clearly through the main search fields instead of a white frost. */
+html body.theme-normal input.search-bar#searchBar,
+html body.theme-normal input.search-bar#applicationsSearch {
+  background:
+    linear-gradient(112deg,transparent 16%,rgba(255,255,255,.02) 32%,rgba(255,255,255,.08) 48%,rgba(255,255,255,.02) 64%,transparent 80%),
+    linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.02) 58%,rgba(255,255,255,.008)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 26%,rgba(255,255,255,var(--glass-opacity,0))) !important;
+  color:var(--page-text) !important;
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 18%,rgba(255,255,255,.38)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 15px rgba(0,0,0,.08) !important;
+  backdrop-filter:blur(calc(var(--glass-blur, 10px) * .4)) saturate(150%) !important;
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur, 10px) * .4)) saturate(150%) !important;
+}
+
+/* Disguise and thumbnail preferences. */
+.hide-game-thumbnails .game-thumbnail-wrap {
+  height: 38px !important;
+  min-height: 38px !important;
+  margin-bottom: 7px !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.hide-game-thumbnails .game-thumbnail-wrap > .game-thumbnail,
+.hide-game-thumbnails .game-thumbnail-wrap > .game-thumbnail-placeholder {
+  display: none !important;
+}
+.hide-game-thumbnails .game-thumbnail-wrap > .game-bookmark-btn {
+  top: 0 !important;
+  right: 0 !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  border: 1px solid var(--panel-border) !important;
+  border-radius: 10px !important;
+  background: var(--panel) !important;
+  color: var(--page-text) !important;
+  box-shadow: none !important;
+}
+.settings-description {
+  margin: 8px 0 12px;
+  color: var(--page-muted);
+  font-size: .83rem;
+  line-height: 1.55;
+}
+.settings-action-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 9px 0;
+}
+.settings-action-row button,
+.settings-preset-grid button {
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--page-text);
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.settings-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 7px;
+  margin: 14px 0;
+}
+.settings-preset-grid button { text-align: left; }
+.settings-preset-grid button:hover,
+.settings-action-row button:hover { border-color: var(--accent); }
+.settings-past-colors { margin: 12px 0; color: var(--page-text); font-size: .88rem; }
+.past-accent-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.past-accent-swatch {
+  width: 27px;
+  height: 27px;
+  min-width: 27px;
+  padding: 0;
+  border: 2px solid var(--panel-border);
+  border-radius: 50%;
+  background: var(--swatch-color);
+  cursor: pointer;
+}
+.past-accent-swatch:hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-muted { color: var(--page-muted); font-size: .8rem; }
+
+.settings-preset-manager { margin-top: 14px; }
+
+/* Full-screen local emergency cover image. */
+.emergency-disguise-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: none;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #fff;
+  color: #202124;
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.emergency-disguise-overlay.is-visible { display: block; }
+body.emergency-disguise-active { overflow: hidden !important; }
+.emergency-cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.emergency-cover-missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: #f8fafc;
+  color: #202124;
+  text-align: center;
+}
+.emergency-cover-missing[hidden] { display: none !important; }
+.emergency-cover-missing code {
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: #e8eaed;
+}
+.emergency-overlay-hint {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: auto;
+  bottom: auto;
+  z-index: 2;
+  padding: 5px 8px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 5px;
+  background: rgba(0,0,0,.68);
+  color: rgba(255,255,255,.96);
+  font: 11px/1.35 Arial, Helvetica, sans-serif;
+  letter-spacing: .1px;
+  cursor: pointer;
+}
+.emergency-overlay-hint:hover { background: rgba(0,0,0,.86); }
+
+.submission-mode-panel[hidden] { display:none !important; }
+.submission-request-types { margin:14px 0 22px; }
+.submission-request-types button { min-width:175px; }
+.submission-request-types button.is-selected { border-color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent); }
+
+.site-settings-panel .settings-field input:not([type="color"]):not([type="checkbox"]):not([type="range"]),
+.site-settings-panel .settings-field input[type="file"] {
+  width:min(260px,52%); min-width:140px; padding:8px 10px; border:1px solid var(--panel-border);
+  border-radius:8px; background:var(--panel); color:var(--page-text); font:inherit; font-size:.83rem;
+}
+.site-settings-panel .settings-field input:focus { outline:2px solid var(--accent); outline-offset:2px; }
+@media (max-width:600px) {
+  .site-settings-panel .settings-field input:not([type="color"]):not([type="checkbox"]):not([type="range"]),
+  .site-settings-panel .settings-field input[type="file"] { width:100%; min-width:0; }
+}
+
+
+
+
+/* Keep the logo's original dimensions while the game is drawn over it. */
+.home-hero-logo { position:relative; }
+.home-hero-logo.is-playing-game {
+  display:block;
+  line-height:0;
+  cursor:default;
+}
+.logo-game-inline-canvas {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:100%;
+  aspect-ratio:auto;
+  border:0;
+  border-radius:0;
+  outline-offset:4px;
+  background:transparent !important;
+  box-shadow:none;
+  image-rendering:pixelated;
+  -ms-interpolation-mode:nearest-neighbor;
+  touch-action:none;
+  cursor:crosshair;
+}
+@media (max-width:640px) {
+  .logo-game-inline-canvas { width:100%; height:100%; max-height:none; }
+}
+
+
+/* Settings is a regular page, not a floating glass window. */
+body.settings-page { min-height:100vh; }
+body.settings-page #siteSettingsPanel {
+  width:min(1120px,calc(100% - 40px)) !important;
+  max-width:1120px;
+  margin:20px auto 64px !important;
+  padding:10px 0 48px !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body.settings-page .settings-panel-heading {
+  display:flex !important;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  padding:12px 0 18px !important;
+  border-bottom:1px solid var(--panel-border);
+}
+body.settings-page .settings-panel-heading h2 {
+  margin:0;
+  font-size:clamp(1.6rem,3vw,2.1rem);
+  letter-spacing:-.035em;
+}
+body.settings-page .settings-panel-heading p {
+  margin:5px 0 0;
+  color:var(--page-muted);
+  font-size:.92rem;
+}
+.settings-beta-label {
+  display:inline-flex;
+  align-items:center;
+  padding:6px 10px;
+  border:1px solid color-mix(in srgb,var(--accent) 55%,var(--panel-border));
+  border-radius:999px;
+  color:var(--accent);
+  background:transparent;
+  font-size:.72rem;
+  font-weight:750;
+  letter-spacing:.09em;
+  white-space:nowrap;
+}
+body.settings-page .settings-panel-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:52px;
+  row-gap:0;
+  align-items:start;
+}
+body.settings-page .site-settings-panel .settings-section {
+  min-width:0;
+  padding:18px 0 14px !important;
+  border-bottom:1px solid var(--panel-border) !important;
+  background:transparent !important;
+}
+body.settings-page .site-settings-panel .settings-section h3 {
+  margin:0 0 10px;
+  color:var(--page-text);
+  font-size:.95rem;
+  font-weight:750;
+  letter-spacing:.055em;
+  text-transform:uppercase;
+}
+body.settings-page .site-settings-panel .settings-field,
+body.settings-page .site-settings-panel .settings-range,
+body.settings-page .site-settings-panel .settings-check {
+  background:transparent;
+}
+body.settings-page .site-settings-panel .settings-footer {
+  padding:20px 0 0 !important;
+}
+body.settings-page .site-settings-panel .settings-search {
+  margin:14px 0 4px;
+  border-bottom:0;
+}
+body.settings-page .site-settings-panel .settings-search input {
+  width:min(380px,58%);
+  border-radius:8px !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+}
+body.settings-page .site-settings-panel .settings-field select,
+body.settings-page .site-settings-panel .settings-footer button {
+  border-radius:8px !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+@media(max-width:780px) {
+  body.settings-page #siteSettingsPanel { width:calc(100% - 28px) !important; }
+  body.settings-page .settings-panel-grid { grid-template-columns:1fr; column-gap:0; }
+  body.settings-page .settings-panel-heading { align-items:flex-start; }
+}
+@media(max-width:460px) {
+  body.settings-page .settings-panel-heading { flex-direction:column; }
+  body.settings-page .site-settings-panel .settings-search { flex-direction:column; align-items:stretch; }
+  body.settings-page .site-settings-panel .settings-search input { width:100%; }
+}
+
+/* Settings: one broad page column, no centered card/island. */
+body.settings-page #siteSettingsPanel {
+  width:min(1200px,calc(100% - 64px)) !important;
+  max-width:1200px !important;
+  margin:18px auto 54px !important;
+  padding:8px 0 48px !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body.settings-page .settings-panel-grid {
+  display:flex !important;
+  flex-direction:column !important;
+  gap:0 !important;
+  width:100%;
+}
+body.settings-page .site-settings-panel .settings-section {
+  width:100%;
+  padding:16px 0 12px !important;
+  border:0 !important;
+  border-bottom:1px solid var(--panel-border) !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+body.settings-page .settings-panel-heading {
+  width:100%;
+  padding:8px 0 16px !important;
+  border:0 !important;
+  border-bottom:1px solid var(--panel-border) !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+body.settings-page .site-settings-panel .settings-section h3 {
+  margin:0 0 9px;
+}
+body.settings-page .site-settings-panel .settings-field,
+body.settings-page .site-settings-panel .settings-range,
+body.settings-page .site-settings-panel .settings-check {
+  width:100%;
+  max-width:none;
+}
+@media(max-width:700px) {
+  body.settings-page #siteSettingsPanel { width:calc(100% - 28px) !important; }
+}
+
+
+/* Settings controls: compact type and subtle interaction feedback. */
+body.settings-page .settings-panel-heading h2 {
+  font-size:1.48rem !important;
+  letter-spacing:-.025em;
+}
+body.settings-page .settings-panel-heading p {
+  font-size:.84rem !important;
+  line-height:1.4;
+}
+body.settings-page .settings-beta-label {
+  font-size:.65rem;
+  padding:5px 9px;
+}
+body.settings-page .settings-search {
+  gap:12px;
+  padding:8px 0 11px;
+  font-size:.84rem;
+}
+body.settings-page .settings-search input {
+  width:min(320px,55%) !important;
+  min-height:34px;
+  padding:7px 9px !important;
+  font-size:.84rem;
+  border-radius:7px !important;
+}
+body.settings-page .site-settings-panel .settings-section h3 {
+  font-size:.88rem !important;
+  letter-spacing:.045em;
+}
+body.settings-page .site-settings-panel .settings-field,
+body.settings-page .site-settings-panel .settings-range,
+body.settings-page .site-settings-panel .settings-check,
+body.settings-page .settings-description {
+  font-size:.86rem !important;
+}
+body.settings-page .site-settings-panel .settings-field select,
+body.settings-page .site-settings-panel .settings-field input[type="color"],
+body.settings-page .site-settings-panel input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+body.settings-page .site-settings-panel .settings-action-row button,
+body.settings-page .site-settings-panel .settings-preset-grid button,
+body.settings-page .site-settings-panel .settings-footer button {
+  font-size:.84rem !important;
+}
+body.settings-page .site-settings-panel .settings-field select {
+  min-height:34px;
+  padding:7px 9px !important;
+}
+body.settings-page .site-settings-panel :is(
+  button,
+  select,
+  input[type="search"],
+  input[type="text"],
+  input[type="url"],
+  input[type="color"],
+  input[type="file"]
+) {
+  transition:
+    background-color .16s ease,
+    border-color .16s ease,
+    box-shadow .16s ease,
+    transform .16s ease,
+    color .16s ease;
+}
+body.settings-page .site-settings-panel :is(
+  button,
+  select,
+  input[type="search"],
+  input[type="text"],
+  input[type="url"],
+  input[type="color"]
+):hover {
+  border-color:color-mix(in srgb,var(--accent) 62%,var(--panel-border)) !important;
+  background-color:color-mix(in srgb,var(--panel) 88%,var(--accent) 12%) !important;
+}
+body.settings-page .site-settings-panel button:hover {
+  transform:translateY(-1px);
+  box-shadow:0 3px 10px rgba(0,0,0,.12) !important;
+}
+body.settings-page .site-settings-panel button:active {
+  transform:translateY(0) scale(.99);
+  box-shadow:none !important;
+}
+body.settings-page .site-settings-panel :is(
+  button,
+  select,
+  input[type="search"],
+  input[type="text"],
+  input[type="url"],
+  input[type="color"],
+  input[type="file"],
+  input[type="checkbox"],
+  input[type="range"]
+):focus-visible {
+  outline:2px solid var(--accent) !important;
+  outline-offset:2px;
+}
+body.settings-page .site-settings-panel .settings-check input[type="checkbox"] {
+  transition:accent-color .16s ease,transform .16s ease;
+}
+body.settings-page .site-settings-panel .settings-check input[type="checkbox"]:hover {
+  transform:scale(1.08);
+}
+body.settings-page .site-settings-panel .settings-range input[type="range"]:hover {
+  filter:brightness(1.12);
+}
+@media(max-width:700px) {
+  body.settings-page .settings-search input { width:100% !important; }
+  body.settings-page .settings-panel-heading h2 { font-size:1.38rem !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.settings-page .site-settings-panel *,
+  body.settings-page .site-settings-panel *::before,
+  body.settings-page .site-settings-panel *::after {
+    transition:none !important;
+    transform:none !important;
+  }
+}
+
+
+/* Settings interactions should use the same lift/press motion as site buttons. */
+body.settings-page #siteSettingsPanel button {
+  transition:
+    transform .18s ease,
+    background .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease !important;
+}
+body.settings-page #siteSettingsPanel button:hover {
+  transform:translateY(-1px) !important;
+  border-color:var(--accent) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 18px rgba(0,0,0,.12) !important;
+}
+body.settings-page #siteSettingsPanel button:active {
+  transform:translateY(0) scale(.975) !important;
+  box-shadow:none !important;
+}
+body.settings-page #siteSettingsPanel :is(
+  .settings-search input,
+  .settings-field input:not([type="checkbox"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  .settings-field select
+) {
+  border-radius:4px !important;
+}
+body.settings-page #siteSettingsPanel .settings-search input[type="search"] {
+  appearance:none !important;
+  -webkit-appearance:none !important;
+  border-radius:4px !important;
+  box-shadow:none !important;
+  padding:7px 10px !important;
+}
+body.settings-page #siteSettingsPanel .settings-search input[type="search"]:focus {
+  border-color:var(--accent) !important;
+  outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent) !important;
+  outline-offset:1px;
+  box-shadow:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.settings-page #siteSettingsPanel button {
+    transition:none !important;
+  }
+}
+
+
+/* Accent-aware surfaces and backgrounds. */
+body.theme-normal .game-card h3,
+body.theme-normal a:not(.site-tab),
+body.theme-normal .settings-panel-heading h2,
+body.plain-background .game-card h3,
+body.background-paper .game-card h3 {
+  color:var(--accent) !important;
+}
+body.theme-normal .game-thumbnail-wrap,
+body.theme-normal .game-card .game-thumbnail-wrap {
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,transparent),color-mix(in srgb,var(--accent) 4%,transparent)) !important;
+}
+body.theme-normal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+body.theme-normal textarea,
+body.theme-normal select {
+  background:var(--panel) !important;
+  color:var(--page-text) !important;
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--panel-border)) !important;
+}
+body.theme-normal .game-card p,
+body.theme-normal .content,
+body.theme-normal .settings-description,
+body.theme-normal .settings-panel-heading p {
+  color:var(--page-muted) !important;
+}
+body.theme-normal .settings-section h3,
+body.theme-normal .settings-range output,
+body.theme-normal .settings-eyebrow {
+  color:var(--accent) !important;
+}
+body.theme-normal .site-header .site-tab.is-current {
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+}
+
+
+/* Organized settings navigation and manual accent overrides. */
+body.settings-page .settings-layout {
+  display:grid !important;
+  grid-template-columns:190px minmax(0,1fr);
+  align-items:start;
+  gap:36px;
+  width:100%;
+}
+body.settings-page .settings-category-nav {
+  position:sticky;
+  top:82px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+body.settings-page .settings-category-button {
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:11px 13px !important;
+  border:1px solid transparent !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  color:var(--page-muted) !important;
+  box-shadow:none !important;
+  text-align:left !important;
+  font-size:.86rem !important;
+  font-weight:600 !important;
+  cursor:pointer;
+}
+body.settings-page .settings-category-button:hover {
+  transform:none !important;
+  border-color:var(--panel-border) !important;
+  background:color-mix(in srgb,var(--panel) 70%,transparent) !important;
+  color:var(--page-text) !important;
+}
+body.settings-page .settings-category-button[aria-pressed="true"] {
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--panel-border)) !important;
+  background:color-mix(in srgb,var(--accent) 13%,transparent) !important;
+  color:var(--page-text) !important;
+}
+body.settings-page .settings-category-button[hidden],
+body.settings-page .settings-category-panel[hidden] {
+  display:none !important;
+}
+body.settings-page .settings-category-content {
+  min-width:0;
+}
+body.settings-page .settings-category-panel {
+  min-width:0;
+}
+body.settings-page .settings-category-panel > .settings-section:first-child {
+  padding-top:0 !important;
+}
+body.settings-page .settings-accent-controls {
+  margin:14px 0 4px;
+  padding:13px 15px;
+  border:1px solid var(--panel-border);
+  border-radius:10px;
+  background:color-mix(in srgb,var(--panel) 48%,transparent);
+}
+body.settings-page .settings-accent-controls .settings-check {
+  margin-top:0;
+}
+body.settings-page .settings-accent-controls .settings-description {
+  margin:5px 0 12px 28px;
+}
+body.settings-page .settings-accent-manual {
+  padding-top:9px;
+  border-top:1px solid var(--panel-border);
+}
+body.settings-page .settings-accent-manual .settings-field:first-child {
+  margin-top:8px;
+}
+body.settings-page .settings-accent-controls[data-mode="automatic"] .settings-accent-manual {
+  opacity:.9;
+}
+@media(max-width:760px) {
+  body.settings-page .settings-layout {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  body.settings-page .settings-category-nav {
+    position:static;
+    flex-direction:row;
+    gap:5px;
+    overflow-x:auto;
+    padding:2px 0 7px;
+    scrollbar-width:thin;
+  }
+  body.settings-page .settings-category-button {
+    flex:0 0 auto;
+    width:auto !important;
+    white-space:nowrap;
+  }
+}
+
+
+/* The category controls intentionally use navigation styling, not the global button skin. */
+body.settings-page #siteSettingsPanel .settings-category-button {
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:11px 13px !important;
+  border:1px solid transparent !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  color:var(--page-muted) !important;
+  box-shadow:none !important;
+  text-align:left !important;
+  font-size:.86rem !important;
+  font-weight:600 !important;
+}
+body.settings-page #siteSettingsPanel .settings-category-button:hover {
+  transform:none !important;
+  border-color:var(--panel-border) !important;
+  background:color-mix(in srgb,var(--panel) 70%,transparent) !important;
+  color:var(--page-text) !important;
+  box-shadow:none !important;
+}
+body.settings-page #siteSettingsPanel .settings-category-button[aria-pressed="true"] {
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--panel-border)) !important;
+  background:color-mix(in srgb,var(--accent) 13%,transparent) !important;
+  color:var(--page-text) !important;
+}
+body.settings-page #siteSettingsPanel .settings-category-button[hidden] {
+  display:none !important;
+}
+
+
+/* Background presentation modes. The mode changes the backdrop, not the selected palette. */
+
+
+
+
+/* Liquid Glass background artwork removed; interface surface styling remains separate. */
+
+/* Subtle liquid-glass controls: cool highlights, refraction, and soft depth. */
+body.surface-glass :is(
+  button,
+  .site-tab,
+  .utility-btn,
+  .open-page-btn,
+  .site-control-btn,
+  .settings-field select,
+  .settings-search input,
+  .search-bar
+):not(.emergency-overlay-hint) {
+  position:relative;
+  isolation:isolate;
+  border:1px solid color-mix(in srgb,var(--liquid-base) 16%,rgba(255,255,255,.62)) !important;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.09) 48%,rgba(255,255,255,.045)),
+    color-mix(in srgb,var(--liquid-base) 8%,rgba(255,255,255,.13)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(30,45,30,.055),
+    0 4px 14px rgba(26,40,30,.075) !important;
+  backdrop-filter:blur(11px) saturate(145%);
+  -webkit-backdrop-filter:blur(11px) saturate(145%);
+  transition:
+    background-color .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    transform .22s cubic-bezier(.2,.8,.2,1),
+    backdrop-filter .22s ease;
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint) {
+  overflow:hidden;
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(112deg,transparent 16%,rgba(255,255,255,.16) 34%,rgba(255,255,255,.34) 48%,rgba(255,255,255,.08) 56%,transparent 75%);
+  background-size:230% 100%;
+  background-position:150% 0;
+  opacity:.34;
+  transition:opacity .2s ease;
+  filter:url(#hbLiquidGlassRefraction);
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint):hover {
+  border-color:color-mix(in srgb,var(--accent) 34%,rgba(255,255,255,.72)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.5),
+    inset 0 -1px 0 rgba(30,45,30,.05),
+    0 7px 20px rgba(26,40,30,.11) !important;
+  transform:translateY(-1px);
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint):hover::before {
+  opacity:.72;
+  animation:hbGlassButtonShimmer 1.4s ease-out 1;
+}
+@keyframes hbGlassButtonShimmer {
+  from { background-position:150% 0; }
+  to { background-position:-55% 0; }
+}
+
+/* Search fields get the most visible version: a slow moving reflection and a quiet focus glow. */
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input) {
+  min-height:40px;
+  border-radius:13px !important;
+  padding:9px 14px !important;
+  background:
+    linear-gradient(112deg,transparent 18%,rgba(255,255,255,.04) 34%,rgba(255,255,255,.2) 49%,rgba(255,255,255,.035) 64%,transparent 78%),
+    linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.075) 54%,rgba(255,255,255,.035)),
+    color-mix(in srgb,var(--liquid-base) 8%,rgba(255,255,255,.14)) !important;
+  background-repeat:no-repeat;
+  background-size:230% 100%,100% 100%,100% 100%;
+  background-position:150% 0,0 0,0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    inset 0 -1px 0 rgba(30,45,30,.055),
+    0 5px 18px rgba(26,40,30,.07) !important;
+}
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input):hover {
+  border-color:color-mix(in srgb,var(--accent) 38%,rgba(255,255,255,.72)) !important;
+}
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input):focus,
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input):focus-visible {
+  outline:none !important;
+  border-color:color-mix(in srgb,var(--accent) 68%,rgba(255,255,255,.7)) !important;
+  background-position:-60% 0,0 0,0 0;
+  animation:hbGlassSearchSweep 2.8s ease-in-out infinite;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.52),
+    0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent),
+    0 8px 24px rgba(30,50,35,.12) !important;
+}
+@keyframes hbGlassSearchSweep {
+  0% { background-position:150% 0,0 0,0 0; }
+  100% { background-position:-60% 0,0 0,0 0; }
+}
+body.reduced-motion.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.search-bar,input[type="search"],.settings-search input) {
+  animation:none !important;
+  transition:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.surface-glass :is(button,.search-bar,input[type="search"],.settings-search input) {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+
+
+/* The glass canvas now inherits its palette exclusively from the chosen background. */
+body.background-style-liquid {
+  isolation:isolate;
+  background-color:var(--liquid-scene-mid,#e7eee0) !important;
+  background-image:
+    linear-gradient(165deg,var(--liquid-scene-top,#f5f7f0) 0%,var(--liquid-scene-mid,#e7eee0) 48%,var(--liquid-scene-bottom,#dce6d4) 100%) !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+body.background-style-liquid::before,
+body.background-style-liquid::after { content:none !important; display:none !important; }
+.liquid-glass-backdrop {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:0 !important;
+  isolation:isolate;
+  display:block;
+  opacity:0;
+  pointer-events:none;
+  overflow:hidden;
+  transition:opacity .45s ease;
+}
+.liquid-glass-backdrop.is-visible { opacity:1 !important; }
+.liquid-glass-backdrop svg { display:block; width:100%; height:100%; }
+body.background-style-liquid > :not(.liquid-glass-backdrop) {
+  position:relative;
+  z-index:1;
+}
+body.background-style-liquid #siteHeader,
+body.background-style-liquid #siteLegalFooter,
+body.background-style-liquid #siteSettingsPanel {
+  position:relative;
+  z-index:2;
+}
+
+/* A restrained glass surface is shared by controls on every main-site page. */
+body.liquid-glass-controls :is(
+  button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,
+  .search-bar,input[type="search"],input[type="text"],input[type="url"],
+  select,textarea,.site-settings-panel .settings-field select
+):not(.context-item,.emergency-overlay-hint) {
+  border:1px solid color-mix(in srgb,var(--liquid-base,#7d9c87) 18%,rgba(255,255,255,.7)) !important;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.11) 52%,rgba(255,255,255,.06)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 5%,rgba(255,255,255,.13)) !important;
+  color:var(--page-text) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 0 -1px 0 rgba(26,40,30,.06),
+    0 3px 12px rgba(25,40,30,.07) !important;
+  backdrop-filter:blur(13px) saturate(155%) !important;
+  -webkit-backdrop-filter:blur(13px) saturate(155%) !important;
+  transition:
+    background .24s ease,
+    border-color .24s ease,
+    box-shadow .24s ease,
+    transform .24s cubic-bezier(.2,.8,.2,1) !important;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint) {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    linear-gradient(112deg,transparent 12%,rgba(255,255,255,.08) 32%,rgba(255,255,255,.36) 49%,rgba(255,255,255,.07) 64%,transparent 82%);
+  background-size:220% 100%;
+  background-position:150% 0;
+  opacity:.4;
+  filter:url(#hbLiquidGlassRefraction);
+  transition:opacity .22s ease;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint):hover {
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 28%,rgba(255,255,255,.82)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.62),
+    inset 0 -1px 0 rgba(26,40,30,.05),
+    0 6px 17px rgba(25,40,30,.11) !important;
+  transform:translateY(-1px);
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint):hover::before {
+  opacity:.82;
+  animation:hbGlassButtonShimmer 1.2s ease-out 1;
+}
+
+/* Search is the signature control: more translucency, moving reflections, and a quiet focus halo. */
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+  min-height:42px;
+  border-radius:13px !important;
+  padding:10px 14px !important;
+  background:
+    linear-gradient(112deg,transparent 16%,rgba(255,255,255,.07) 32%,rgba(255,255,255,.35) 48%,rgba(255,255,255,.06) 64%,transparent 80%),
+    linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.09) 58%,rgba(255,255,255,.04)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 5%,rgba(255,255,255,.14)) !important;
+  background-repeat:no-repeat;
+  background-size:240% 100%,100% 100%,100% 100%;
+  background-position:150% 0,0 0,0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.58),
+    inset 0 -1px 0 rgba(26,40,30,.06),
+    0 5px 17px rgba(25,40,30,.085) !important;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):hover {
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 30%,rgba(255,255,255,.82)) !important;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):focus,
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):focus-visible {
+  outline:none !important;
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 44%,rgba(255,255,255,.9)) !important;
+  background-position:-65% 0,0 0,0 0;
+  animation:hbGlassSearchSweep 3.2s ease-in-out infinite;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.7),
+    0 0 0 3px color-mix(in srgb,var(--liquid-base,#7d9c87) 14%,transparent),
+    0 8px 22px rgba(25,40,30,.12) !important;
+}
+@keyframes hbGlassButtonShimmer {
+  from { background-position:150% 0; }
+  to { background-position:-55% 0; }
+}
+@keyframes hbGlassSearchSweep {
+  0% { background-position:150% 0,0 0,0 0; }
+  100% { background-position:-65% 0,0 0,0 0; }
+}
+body.reduced-motion.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.search-bar,input[type="search"],.settings-search input) {
+  animation:none !important;
+  transition:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.liquid-glass-controls :is(button,.search-bar,input[type="search"],.settings-search input) {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+@media(max-width:700px) {
+  .liquid-glass-backdrop svg { width:100%; height:100%; }
+  body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+    animation:none;
+  }
+}
+
+
+/* Lightweight mode remains the explicit opt-out from expensive blur effects. */
+body.lightweight-mode.liquid-glass-controls :is(
+  button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,
+  .search-bar,input[type="search"],input[type="text"],input[type="url"],select,textarea
+) {
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+
+
+/* Refined control glass: quiet frosted surfaces and a soft blurred rim.
+   Buttons deliberately have no moving shine; the search reflection remains separate. */
+body.liquid-glass-controls :is(
+  button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,
+  .search-bar,input[type="search"],input[type="text"],input[type="url"],
+  select,textarea,.site-settings-panel .settings-field select
+):not(.context-item,.emergency-overlay-hint,.settings-category-button) {
+  border:1px solid color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 30%,rgba(255,255,255,.34)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(0,0,0,.07),
+    0 0 0 1px rgba(255,255,255,.035),
+    0 0 12px color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 12%,transparent),
+    0 5px 18px rgba(0,0,0,.11) !important;
+  backdrop-filter:blur(calc(var(--glass-blur, 10px) * .4)) saturate(150%) !important;
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur, 10px) * .4)) saturate(150%) !important;
+  transition:
+    background .24s ease,
+    border-color .24s ease,
+    box-shadow .24s ease,
+    transform .24s cubic-bezier(.2,.8,.2,1) !important;
+}
+/* Keep dark-background controls clear: the selected background should show through
+   the glass instead of being mixed into an opaque charcoal fill. */
+body.liquid-glass-controls :is(
+  button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,
+  .search-bar,input[type="search"],input[type="text"],input[type="url"],
+  select,textarea,.site-settings-panel .settings-field select
+):not(.context-item,.emergency-overlay-hint,.settings-category-button) {
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 52%,rgba(255,255,255,.012)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 24%,rgba(255,255,255,var(--glass-opacity,0))) !important;
+  color:var(--page-text) !important;
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 18%,rgba(255,255,255,.38)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.26),
+    inset 0 -1px 0 rgba(0,0,0,.025),
+    0 0 0 1px rgba(255,255,255,.02),
+    0 3px 12px rgba(0,0,0,.045) !important;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint,.settings-category-button) {
+  position:relative;
+  isolation:isolate;
+  overflow:visible !important;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint,.settings-category-button)::before {
+  content:none !important;
+  display:none !important;
+  animation:none !important;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint,.settings-category-button)::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-4px;
+  border:1px solid color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 32%,transparent);
+  border-radius:inherit;
+  background:color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 16%,transparent);
+  filter:blur(8px);
+  opacity:.12;
+  pointer-events:none;
+  transition:opacity .24s ease,filter .24s ease;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint,.settings-category-button):hover {
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 52%,rgba(255,255,255,.58)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.48),
+    inset 0 -1px 0 rgba(0,0,0,.08),
+    0 0 17px color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 26%,transparent),
+    0 7px 20px rgba(0,0,0,.16) !important;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint,.settings-category-button):hover::after {
+  opacity:.22;
+  filter:blur(11px);
+}
+body.liquid-glass-controls:not(.light-background) :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint,.settings-category-button)::after {
+  background:color-mix(in srgb,var(--liquid-highlight,#789987) 25%,transparent);
+}
+
+/* Search fields keep a restrained moving reflection and a softer edge halo. */
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(0,0,0,.07),
+    0 0 13px color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 18%,transparent),
+    0 5px 17px rgba(0,0,0,.12) !important;
+  background-clip:padding-box;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+  background:
+    linear-gradient(112deg,transparent 16%,rgba(255,255,255,.02) 32%,rgba(255,255,255,.08) 48%,rgba(255,255,255,.02) 64%,transparent 80%),
+    linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025) 58%,rgba(255,255,255,.01)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 26%,rgba(255,255,255,var(--glass-opacity,0))) !important;
+  color:var(--page-text) !important;
+  background-repeat:no-repeat;
+  background-size:240% 100%,100% 100%,100% 100%;
+  background-position:150% 0,0 0,0 0;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input)::placeholder {
+  color:var(--page-muted) !important;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):focus,
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    0 0 0 3px color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 12%,transparent),
+    0 0 19px color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 18%,transparent),
+    0 8px 23px rgba(0,0,0,.13) !important;
+}
+body.reduced-motion.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+  animation:none !important;
+  transition:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+
+/* Add gentle drift to the glass sheets only; controls remain still. */
+.liquid-glass-backdrop svg {
+  transform-origin:50% 50%;
+  animation:hbGlassBackdropDrift 34s ease-in-out infinite alternate;
+}
+@keyframes hbGlassBackdropDrift {
+  from { transform:scale(1.015) translate3d(-.35%,.15%,0); }
+  to { transform:scale(1.04) translate3d(.35%,-.15%,0); }
+}
+body.reduced-motion .liquid-glass-backdrop svg { animation:none !important; }
+@media(prefers-reduced-motion:reduce) {
+  .liquid-glass-backdrop svg { animation:none !important; }
+}
+body.lightweight-mode .liquid-glass-backdrop svg {
+  animation:none !important;
+}
+
+
+
+
+/* Header motion from the uploaded archive. */
+#siteHeader .site-tab {
+  position:relative !important;
+  transform:translateY(0) !important;
+  transition:
+    transform .2s cubic-bezier(.2,.8,.2,1),
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease !important;
+}
+#siteHeader .site-tab:hover,
+#siteHeader .site-settings-tab[aria-expanded="true"] {
+  transform:translateY(-2px) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.16) !important;
+}
+#siteHeader .site-tab:active {
+  transform:translateY(0) scale(.98) !important;
+}
+
+/* Exact Classic/Normal tab treatment from the uploaded repository ZIP. */
+body.theme-normal #siteHeader .site-tab {
+  min-height:42px !important;
+  padding:5px 10px 7px !important;
+  border:2px solid transparent !important;
+  border-bottom:3px solid transparent !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  color:#fff !important;
+  opacity:.72 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  font-weight:700 !important;
+}
+body.theme-normal #siteHeader .site-tab:hover {
+  opacity:1 !important;
+  border-color:transparent !important;
+  border-bottom-color:transparent !important;
+  background:rgba(0,0,0,.28) !important;
+  color:#fff !important;
+  transform:translateY(-2px) !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.2) !important;
+}
+body.theme-normal #siteHeader .site-tab.is-current {
+  opacity:1 !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-color:transparent !important;
+  border-bottom:3px solid color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+body.theme-normal #siteHeader .site-tab.is-current:hover {
+  background:rgba(0,0,0,.22) !important;
+}
+
+
+/* Show only the preset family that belongs to the selected background mode. */
+.settings-background-group[hidden],
+#settingBackground optgroup[hidden],
+#customBackgroundField[hidden] {
+  display:none !important;
+}
+
+body.background-style-flat,
+body.background-style-liquid {
+  animation:none !important;
+}
+
+
+
+/* Settings section clarity: restore breathing room before each section label. */
+body.settings-page .settings-category-panel,
+body.settings-page .settings-category-content,
+body.settings-page .site-settings-panel .settings-section {
+  min-width:0 !important;
+  max-width:100% !important;
+}
+body.settings-page .settings-category-panel {
+  scroll-margin-block-start:24px;
+}
+body.settings-page .settings-category-panel > .settings-section:first-child {
+  padding-top:22px !important;
+}
+body.settings-page .site-settings-panel .settings-section {
+  scroll-margin-block-start:24px;
+  padding-top:22px !important;
+}
+body.settings-page .site-settings-panel .settings-section h3 {
+  display:block;
+  position:sticky;
+  top:8px;
+  z-index:5;
+  margin:0 0 15px !important;
+  padding:7px 0 9px;
+  line-height:1.35;
+  background:rgba(33,48,58,.96);
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+}
+body.settings-page.light-background .site-settings-panel .settings-section h3,
+body.light-background.settings-page .site-settings-panel .settings-section h3 {
+  background:rgba(245,248,243,.97);
+}
+body.settings-page .site-settings-panel .settings-description,
+body.settings-page .site-settings-panel .settings-field,
+body.settings-page .site-settings-panel .settings-check,
+body.settings-page .site-settings-panel .settings-section p {
+  min-width:0;
+  max-width:100%;
+  white-space:normal !important;
+  overflow-wrap:anywhere;
+}
+body.settings-page .settings-layout,
+body.settings-page .settings-category-content,
+body.settings-page .settings-category-panel,
+body.settings-page .settings-section {
+  box-sizing:border-box;
+}
+@media(max-width:1000px) {
+  body.settings-page .settings-layout {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:12px !important;
+  }
+  body.settings-page .settings-category-nav {
+    position:sticky !important;
+    top:6px !important;
+    z-index:20;
+    display:flex !important;
+    flex-direction:row !important;
+    gap:5px !important;
+    min-width:0 !important;
+    width:100%;
+    padding:5px 0 8px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    background:rgba(33,48,58,.94);
+  }
+  body.settings-page.light-background .settings-category-nav,
+  body.light-background.settings-page .settings-category-nav {
+    background:rgba(245,248,243,.96);
+  }
+  body.settings-page .settings-category-button {
+    flex:0 0 auto !important;
+    width:auto !important;
+    max-width:100%;
+    white-space:nowrap;
+  }
+  body.settings-page .settings-category-content,
+  body.settings-page .settings-category-panel,
+  body.settings-page .site-settings-panel .settings-section {
+    width:100%;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  body.settings-page .site-settings-panel .settings-field {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:7px !important;
+  }
+}
+@media(max-width:540px) {
+  body.settings-page #siteSettingsPanel {
+    width:calc(100% - 24px) !important;
+  }
+  body.settings-page .site-settings-panel .settings-section h3 {
+    top:4px;
+  }
+}
+
+/* Remove moving glass reflections from buttons; keep their static surfaces and shadows. */
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint)::before,
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint)::before,
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint):hover::before,
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint):hover::before {
+  content:none !important;
+  display:none !important;
+  animation:none !important;
+  background:none !important;
+  filter:none !important;
+}
+
+
+/* Section labels scroll normally; spacing keeps them clear of the viewport edge. */
+body.settings-page .site-settings-panel .settings-section h3 {
+  position:static !important;
+  top:auto !important;
+  z-index:auto !important;
+  padding:0 !important;
+  margin:0 0 15px !important;
+  background:transparent !important;
+  line-height:1.4 !important;
+}
+body.settings-page.light-background .site-settings-panel .settings-section h3,
+body.light-background.settings-page .site-settings-panel .settings-section h3 {
+  background:transparent !important;
+}
+body.settings-page .settings-category-panel {
+  scroll-margin-block-start:30px !important;
+}
+body.settings-page .site-settings-panel .settings-section {
+  scroll-margin-block-start:30px !important;
+  padding-top:22px !important;
+}
+
+
+/* Background defaults: Charcoal is the new default; Classic preserves the former green backdrop. */
+:root {
+  --page-bg:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f);
+}
+body.background-classic {
+  --page-bg:linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a);
+}
+
+
+/* Slow, layered movement gives the liquid-glass sheets a gentle flowing feel. */
+.liquid-glass-backdrop svg {
+  transform-origin:50% 50%;
+  animation:hbGlassBackdropDriftV2 58s ease-in-out infinite alternate;
+}
+.liquid-glass-backdrop .hb-liquid-flow {
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.liquid-glass-backdrop .hb-liquid-flow--back {
+  animation:hbLiquidFlowBackV2 68s ease-in-out infinite alternate;
+}
+.liquid-glass-backdrop .hb-liquid-flow--middle {
+  animation:hbLiquidFlowMiddleV2 54s ease-in-out infinite alternate;
+}
+.liquid-glass-backdrop .hb-liquid-flow--upper {
+  animation:hbLiquidFlowUpperV2 62s ease-in-out infinite alternate;
+}
+@keyframes hbGlassBackdropDriftV2 {
+  from { transform:scale(1.015) translate3d(-.2%,.1%,0); }
+  to { transform:scale(1.03) translate3d(.2%,-.1%,0); }
+}
+@keyframes hbLiquidFlowBackV2 {
+  from { transform:translate3d(-3px,2px,0) scale(1); }
+  to { transform:translate3d(4px,-2px,0) scale(1.004); }
+}
+@keyframes hbLiquidFlowMiddleV2 {
+  from { transform:translate3d(3px,-2px,0) scale(1); }
+  to { transform:translate3d(-4px,2px,0) scale(1.005); }
+}
+@keyframes hbLiquidFlowUpperV2 {
+  from { transform:translate3d(-2px,-1px,0) scale(1); }
+  to { transform:translate3d(3px,2px,0) scale(1.006); }
+}
+body.reduced-motion .liquid-glass-backdrop svg,
+body.reduced-motion .liquid-glass-backdrop .hb-liquid-flow,
+body.lightweight-mode .liquid-glass-backdrop svg,
+body.lightweight-mode .liquid-glass-backdrop .hb-liquid-flow {
+  animation:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .liquid-glass-backdrop svg,
+  .liquid-glass-backdrop .hb-liquid-flow {
+    animation:none !important;
+  }
+}
+
+
+/* Seamless, slow liquid-glass current: two identical tiles travel right-to-left.
+   Palette endpoints match, so the tile boundary and animation reset are invisible. */
+body.background-style-liquid .liquid-glass-backdrop {
+  background:var(--liquid-wave-0,#30363b) !important;
+}
+body.background-style-liquid .liquid-glass-backdrop > .liquid-glass-track {
+  display:flex !important;
+  width:200% !important;
+  height:100%;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassSeamlessLoopV3 240s linear infinite;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-tile {
+  display:block !important;
+  flex:0 0 50%;
+  width:50%;
+  min-width:0;
+  max-width:none;
+  height:100%;
+  animation:none !important;
+}
+body.background-style-liquid .liquid-glass-backdrop svg {
+  animation:none !important;
+}
+@keyframes hbLiquidGlassSeamlessLoopV3 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop > .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop > .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop > .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
+
+
+/* Liquid Glass uses the rendered PNG set in backgrounds/liquid-glass/.
+   Two identical panels scroll left at constant speed. */
+body.background-style-liquid .liquid-glass-backdrop {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:0 !important;
+  display:block !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+  isolation:isolate;
+  opacity:0;
+  background:var(--liquid-scene-mid,#20272d);
+  transition:opacity .4s ease;
+}
+body.background-style-liquid .liquid-glass-backdrop.is-visible {
+  opacity:1 !important;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+  position:absolute;
+  inset:0 auto 0 0;
+  display:flex !important;
+  width:200% !important;
+  height:100%;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassPngLoopV4 240s linear infinite;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  position:relative;
+  display:block !important;
+  flex:0 0 50%;
+  width:50%;
+  min-width:0;
+  height:100%;
+  background-repeat:no-repeat !important;
+  background-position:center center !important;
+  background-size:cover !important;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liquid-glass-panel {
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 11%,#000 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 11%,#000 100%);
+}
+body.background-style-liquid .liquid-glass-backdrop svg,
+body.background-style-liquid .liquid-glass-backdrop::before,
+body.background-style-liquid .liquid-glass-backdrop::after {
+  display:none !important;
+  content:none !important;
+  animation:none !important;
+}
+@keyframes hbLiquidGlassPngLoopV4 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
+
+
+/* The artwork PNGs are 32:9 seamless mirrored panoramas (the source artwork
+   occupies one 16:9 half, and its horizontal mirror occupies the other half). */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+  display:flex !important;
+  position:absolute !important;
+  inset:0 auto auto 0 !important;
+  width:max-content !important;
+  height:max(100vh,28.125vw) !important;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassPanoramaLoopV5 240s linear infinite;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  display:block !important;
+  position:relative !important;
+  flex:0 0 max(355.5556vh,100vw) !important;
+  width:max(355.5556vh,100vw) !important;
+  height:max(100vh,28.125vw) !important;
+  background-position:0 0 !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+  -webkit-mask-image:none !important;
+  mask-image:none !important;
+}
+@keyframes hbLiquidGlassPanoramaLoopV5 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
+
+
+/* The 32:9 PNG tiles now have identical first/last columns; do not fade or mask
+   the second tile, because that would reintroduce a visible seam during motion. */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liquid-glass-panel {
+  -webkit-mask-image:none !important;
+  mask-image:none !important;
+}
+
+
+/* Hide the persistent site navigation while an embedded game is occupying the
+   screen. Keep the in-player game title and Close/Open-in-new-tab controls visible. */
+body.game-viewer-open #siteHeader {
+  display:none !important;
+}
+body.game-viewer-open #siteLegalFooter {
+  display:none !important;
+}
+
+
+/* Green & Blue is a restrained teal-to-blue gradient, not a rainbow palette. */
+
+
+
+
+
+
+/* Text and artwork stay clean on dark scenes. Contrast halos are enabled only
+   by the light-background class after the selected backdrop is identified as bright. */
+body {
+  text-shadow:none;
+}
+body.light-background {
+  --page-text:#f3faf5;
+  --page-muted:rgba(243,250,245,.82);
+  --card-text:#f3faf5;
+  --card-title:#f3faf5;
+  --panel-border:rgba(255,255,255,.22);
+  color:#f3faf5 !important;
+}
+body.light-background :is(
+  h1,h2,h3,h4,h5,p,span,label,small,li,dt,dd,a,button,
+  .content,.site-brand,.site-tab,.site-footer,.site-footer a,
+  .game-card h3,.game-card p,.game-folder-name,
+  .settings-description,.settings-section > h3,.settings-panel-heading,
+  .settings-field > span,.settings-background-style-label,
+  input,textarea,select
+) {
+  color:#f3faf5 !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.96), 0 0 6px rgba(0,0,0,.74) !important;
+}
+
+/* Keep logos unfiltered on dark scenes; on bright photos, shadow only nontransparent artwork pixels. */
+#siteHeader .site-brand > img,
+.brand-logo,
+.home-hero-logo img {
+  border-radius:0 !important;
+  background:transparent !important;
+  filter:none !important;
+}
+body.light-background #siteHeader .site-brand > img,
+body.light-background .brand-logo,
+body.light-background .home-hero-logo img {
+  filter:
+    drop-shadow(0 1px 2px rgba(0,0,0,.72))
+    drop-shadow(0 0 6px rgba(0,0,0,.48)) !important;
+}
+
+
+/* On bright wallpapers, give only the top navigation tabs a subtle black glass fill.
+   Keep white labels and the current-tab accent underline; other glass surfaces stay unchanged. */
+body.light-background #siteHeader .site-tab {
+  color:#fff !important;
+  background:rgba(0,0,0,.24) !important;
+  border-color:rgba(0,0,0,.12) !important;
+  opacity:.96 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.12),
+    0 2px 8px rgba(0,0,0,.14) !important;
+  backdrop-filter:blur(8px) saturate(112%) !important;
+  -webkit-backdrop-filter:blur(8px) saturate(112%) !important;
+}
+body.light-background #siteHeader .site-tab:hover,
+body.light-background #siteHeader .site-tab[aria-expanded="true"] {
+  color:#fff !important;
+  background:rgba(0,0,0,.36) !important;
+  border-color:rgba(0,0,0,.20) !important;
+}
+body.light-background #siteHeader .site-tab.is-current {
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  background:rgba(0,0,0,.30) !important;
+}/* Darker black glass for the top navigation tabs on bright backgrounds only. */
+body.light-background #siteHeader .site-tab,
+body.light-background #siteHeader .site-settings-tab {
+  color:#fff !important;
+  background:rgba(0,0,0,.64) !important;
+  background-image:linear-gradient(145deg,rgba(35,35,35,.22),rgba(0,0,0,.20)) !important;
+  border-color:rgba(0,0,0,.34) !important;
+  opacity:1 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.13),
+    inset 0 -1px 0 rgba(0,0,0,.28),
+    0 2px 9px rgba(0,0,0,.22) !important;
+  backdrop-filter:blur(8px) saturate(112%) !important;
+  -webkit-backdrop-filter:blur(8px) saturate(112%) !important;
+}
+body.light-background #siteHeader .site-tab:hover,
+body.light-background #siteHeader .site-tab[aria-expanded="true"],
+body.light-background #siteHeader .site-settings-tab:hover {
+  background:rgba(0,0,0,.74) !important;
+  background-image:linear-gradient(145deg,rgba(35,35,35,.18),rgba(0,0,0,.26)) !important;
+  border-color:rgba(0,0,0,.44) !important;
+}
+body.light-background #siteHeader .site-tab.is-current {
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  background:rgba(0,0,0,.70) !important;
+}
+
+
+/* Force genuinely dark translucent navigation tiles over light wallpapers.
+   This selector intentionally outranks the normal-theme transparent tab rule. */
+html body.light-background #siteHeader .site-header-actions > a.site-tab,
+html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab,
+html body.background-style-image #siteHeader .site-header-actions > a.site-tab {
+  color:#fff !important;
+  background:rgba(0,0,0,.74) !important;
+  background-color:rgba(0,0,0,.74) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.13) !important;
+  opacity:1 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.13),
+    inset 0 -1px 0 rgba(0,0,0,.36),
+    0 2px 8px rgba(0,0,0,.24) !important;
+  backdrop-filter:blur(9px) saturate(110%) !important;
+  -webkit-backdrop-filter:blur(9px) saturate(110%) !important;
+}
+html body.light-background #siteHeader .site-header-actions > a.site-tab:hover,
+html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab:hover,
+html body.background-style-image #siteHeader .site-header-actions > a.site-tab:hover {
+  background:rgba(0,0,0,.84) !important;
+  background-color:rgba(0,0,0,.84) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.20) !important;
+}
+html body.light-background #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.background-style-image #siteHeader .site-header-actions > a.site-tab.is-current {
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  background:rgba(0,0,0,.78) !important;
+  background-color:rgba(0,0,0,.78) !important;
+  background-image:none !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+}
+
+
+/* Keep the custom Background chooser aligned and the same width as the other select controls. */
+body.settings-page .site-settings-panel .settings-background-field {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:18px !important;
+}
+body.settings-page .site-settings-panel .settings-background-field > .settings-background-picker {
+  flex:0 1 260px !important;
+  width:min(260px,52%) !important;
+  max-width:260px !important;
+  min-width:140px !important;
+}
+body.settings-page .site-settings-panel .settings-background-field .settings-background-trigger {
+  width:100% !important;
+}
+@media(max-width:760px) {
+  body.settings-page .site-settings-panel .settings-background-field {
+    align-items:stretch !important;
+    flex-direction:column !important;
+    gap:6px !important;
+  }
+  body.settings-page .site-settings-panel .settings-background-field > .settings-background-picker {
+    flex:0 1 auto !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+  }
+}
+
+
+/* Keep native select popups readable; use the current accent for the active item. */
+select {
+  color-scheme:dark;
+}
+select option,
+select optgroup {
+  color:#f2f6f3 !important;
+  background-color:#1b2420 !important;
+}
+select option:checked {
+  color:#101710 !important;
+  background-color:var(--accent) !important;
+}
+select option:hover,
+select option:focus {
+  color:#fff !important;
+  background-color:color-mix(in srgb,var(--accent) 48%,#1b2420) !important;
+}
+body.theme-light select,
+body.plain-background select,
+body.background-paper select {
+  color-scheme:light;
+}
+body.theme-light select option,
+body.plain-background select option,
+body.background-paper select option,
+body.theme-light select optgroup,
+body.plain-background select optgroup,
+body.background-paper select optgroup {
+  color:#202820 !important;
+  background-color:#f4f7f3 !important;
+}
+body.theme-light select option:checked,
+body.plain-background select option:checked,
+body.background-paper select option:checked {
+  color:#101710 !important;
+  background-color:var(--accent) !important;
+}
+
+/* The custom background menu stays dark and readable, with selection states
+   driven by the user's active accent instead of a fixed green tint. */
+body.settings-page #siteSettingsPanel .settings-background-menu {
+  border-color:color-mix(in srgb,var(--accent) 40%,rgba(255,255,255,.2)) !important;
+  background:rgba(17,24,20,.97) !important;
+  color:#f3f7f4 !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-group-heading {
+  color:#aebbb1 !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option {
+  color:#f3f7f4 !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option:hover,
+body.settings-page #siteSettingsPanel .settings-background-option:focus-visible {
+  border-color:color-mix(in srgb,var(--accent) 72%,transparent) !important;
+  background:color-mix(in srgb,var(--accent) 26%,#172019) !important;
+  color:#fff !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
+  border-color:var(--accent) !important;
+  background:color-mix(in srgb,var(--accent) 38%,#172019) !important;
+  color:#fff !important;
+}
+
+
+/* Stable Games toolbar sizing. Explicitly override older theme rules that fixed the search field at 56px. */
+.home-page-main:has(#gamesLibraryPanel) {
+  width:min(1440px,100%);
+  max-width:1440px;
+}
+#gamesLibraryPanel .games-library-topbar {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:stretch;
+  gap:10px;
+  width:min(1400px,calc(100% - 36px));
+  max-width:1400px;
+  margin:0 auto 16px;
+}
+#gamesLibraryPanel .games-search-form {
+  display:block;
+  flex:initial;
+  min-width:0 !important;
+  width:100%;
+  max-width:none;
+  margin:0;
+}
+#gamesLibraryPanel .games-search-controls {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 82px;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  min-width:0;
+}
+#gamesLibraryPanel .games-search-controls .search-bar,
+#gamesLibraryPanel .games-search-controls > button,
+#gamesLibraryPanel .games-search-side-actions > select,
+#gamesLibraryPanel .games-search-side-actions > .games-sort-control select,
+#gamesLibraryPanel .games-search-side-actions > button {
+  box-sizing:border-box !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  border-radius:11px !important;
+  font-size:.88rem !important;
+  line-height:normal !important;
+}
+#gamesLibraryPanel .games-search-controls .search-bar {
+  display:block;
+  width:100% !important;
+  min-width:0 !important;
+  padding-left:16px !important;
+  padding-right:16px !important;
+}
+#gamesLibraryPanel .games-search-controls > button {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:82px !important;
+  min-width:82px !important;
+  max-width:82px !important;
+  padding-left:8px !important;
+  padding-right:8px !important;
+  white-space:nowrap;
+}
+#gamesLibraryPanel .games-search-side-actions {
+  display:grid !important;
+  grid-template-columns:210px 96px 148px;
+  align-items:stretch;
+  justify-content:end;
+  gap:7px;
+  min-width:0;
+  width:auto;
+  flex:initial;
+}
+#gamesLibraryPanel .games-search-side-actions > #gameAccessMode {
+  display:block;
+  width:210px !important;
+  min-width:0 !important;
+  max-width:210px !important;
+  padding-left:12px !important;
+  padding-right:8px !important;
+  white-space:nowrap;
+}
+#gamesLibraryPanel .games-search-side-actions > #refreshGames {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:96px !important;
+  min-width:96px !important;
+  max-width:96px !important;
+  padding-left:7px !important;
+  padding-right:7px !important;
+  white-space:nowrap;
+}
+#gamesLibraryPanel .games-search-side-actions > .games-sort-control {
+  display:block;
+  width:148px;
+  min-width:0;
+  max-width:148px;
+  margin:0;
+}
+#gamesLibraryPanel .games-search-side-actions > .games-sort-control select {
+  display:block;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  padding-left:9px !important;
+  padding-right:7px !important;
+  white-space:nowrap;
+}
+#gamesLibraryPanel #gamesStatus[hidden] {
+  display:none !important;
+}
+@media(max-width:980px) {
+  #gamesLibraryPanel .games-library-topbar {
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  #gamesLibraryPanel .games-search-form {
+    width:100%;
+  }
+  #gamesLibraryPanel .games-search-side-actions {
+    grid-template-columns:minmax(0,1fr) 96px 148px;
+    width:100%;
+  }
+  #gamesLibraryPanel .games-search-side-actions > #gameAccessMode {
+    width:100% !important;
+    max-width:none !important;
+  }
+}
+@media(max-width:560px) {
+  #gamesLibraryPanel .games-library-topbar {
+    width:calc(100% - 20px);
+  }
+  #gamesLibraryPanel .games-search-controls {
+    grid-template-columns:minmax(0,1fr) 76px;
+    gap:7px;
+  }
+  #gamesLibraryPanel .games-search-controls .search-bar,
+  #gamesLibraryPanel .games-search-controls > button,
+  #gamesLibraryPanel .games-search-side-actions > select,
+  #gamesLibraryPanel .games-search-side-actions > .games-sort-control select,
+  #gamesLibraryPanel .games-search-side-actions > button {
+    height:44px !important;
+    min-height:44px !important;
+    max-height:44px !important;
+  }
+  #gamesLibraryPanel .games-search-controls > button {
+    width:76px !important;
+    min-width:76px !important;
+    max-width:76px !important;
+  }
+  #gamesLibraryPanel .games-search-side-actions {
+    grid-template-columns:minmax(0,1fr) 92px;
+    gap:7px;
+  }
+  #gamesLibraryPanel .games-search-side-actions > #gameAccessMode {
+    grid-column:1 / -1;
+    width:100% !important;
+    max-width:none !important;
+  }
+  #gamesLibraryPanel .games-search-side-actions > #refreshGames {
+    width:92px !important;
+    min-width:92px !important;
+    max-width:92px !important;
+  }
+  #gamesLibraryPanel .games-search-side-actions > .games-sort-control {
+    width:100%;
+    max-width:none;
+  }
+}
+
+/* Bookmark control is a direct child of the game card, not the clipped thumbnail. */
+#gamesLibraryPanel .game-card {
+  position:relative !important;
+}
+#gamesLibraryPanel .game-card > .game-bookmark-btn {
+  position:absolute !important;
+  top:8px !important;
+  right:8px !important;
+  bottom:auto !important;
+  left:auto !important;
+  z-index:100 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  box-sizing:border-box !important;
+  width:38px !important;
+  min-width:38px !important;
+  max-width:38px !important;
+  height:38px !important;
+  min-height:38px !important;
+  max-height:38px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:10px !important;
+  background:color-mix(in srgb,var(--panel) 54%,transparent) !important;
+  color:var(--page-text) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 20px rgba(0,0,0,.12) !important;
+  backdrop-filter:saturate(170%) blur(20px) !important;
+  -webkit-backdrop-filter:saturate(170%) blur(20px) !important;
+  font-family:Arial,sans-serif !important;
+  font-size:23px !important;
+  font-weight:700 !important;
+  line-height:1 !important;
+  text-align:center !important;
+  text-indent:0 !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  pointer-events:auto !important;
+  cursor:pointer !important;
+  transform:none !important;
+  overflow:visible !important;
+}
+#gamesLibraryPanel .game-card > .game-bookmark-btn::before,
+#gamesLibraryPanel .game-card > .game-bookmark-btn::after {
+  content:none !important;
+  display:none !important;
+}
+#gamesLibraryPanel .game-card > .game-bookmark-btn:hover,
+#gamesLibraryPanel .game-card > .game-bookmark-btn:focus-visible {
+  top:8px !important;
+  right:8px !important;
+  background:color-mix(in srgb,var(--panel) 68%,transparent) !important;
+  border-color:#fff !important;
+  transform:none !important;
+}
+#gamesLibraryPanel .game-card > .game-bookmark-btn.is-bookmarked {
+  color:#ffd56e !important;
+}
+
+
+/* Appearance background controls: let hidden rows stay hidden even though the
+   desktop layout normally forces these labels to use flex display. */
+body.settings-page .site-settings-panel .settings-background-field[hidden],
+body.settings-page .site-settings-panel .settings-background-picker[hidden],
+body.settings-page .site-settings-panel .settings-field[hidden] {
+  display:none !important;
+}
+
+/* The preset chooser is intentionally one native select, not a duplicate
+   custom trigger layered over the same select. */
+body.settings-page .site-settings-panel #backgroundPicker > #settingBackground {
+  display:block !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+}
+
+
+/* Mirrored Liquid Glass panorama loop.
+   The four-panel sequence is normal / mirrored / normal / mirrored.
+   Moving by 50% advances exactly two panels, so the loop reset repeats the
+   same orientation and avoids a jump or a cut-off at the far edge. */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+  display:flex !important;
+  position:absolute !important;
+  inset:0 auto auto 0 !important;
+  width:max-content !important;
+  height:max(100vh,28.125vw) !important;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassMirrorLoopV6 240s linear infinite !important;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  display:block !important;
+  position:relative !important;
+  flex:0 0 max(355.5556vh,100vw) !important;
+  width:max(355.5556vh,100vw) !important;
+  height:max(100vh,28.125vw) !important;
+  overflow:visible !important;
+  background:none !important;
+  -webkit-mask-image:none !important;
+  mask-image:none !important;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-artwork {
+  position:absolute !important;
+  inset:0 !important;
+  background-position:0 0 !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+  transform-origin:center center;
+  backface-visibility:hidden;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel:nth-child(even) .liquid-glass-artwork {
+  transform:scaleX(-1);
+}
+
+@keyframes hbLiquidGlassMirrorLoopV6 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
+
+
+/* Keep the Games search row aligned with the card grid instead of stretching
+   it across the wider page container. */
+#gamesLibraryPanel .games-library-topbar {
+  box-sizing:border-box;
+  width:min(1100px,calc(100% - 36px)) !important;
+  max-width:1100px !important;
+  margin:0 auto 16px !important;
+  grid-template-columns:minmax(0,1fr) auto !important;
+  gap:10px !important;
+}
+#gamesLibraryPanel .games-search-form {
+  min-width:0 !important;
+  width:100% !important;
+  max-width:none !important;
+}
+#gamesLibraryPanel .games-search-controls {
+  width:100% !important;
+  min-width:0 !important;
+}
+@media(max-width:980px) {
+  #gamesLibraryPanel .games-library-topbar {
+    grid-template-columns:minmax(0,1fr) !important;
+    width:calc(100% - 32px) !important;
+  }
+  #gamesLibraryPanel .games-search-form {
+    max-width:680px !important;
+    margin:0 auto !important;
+  }
+  #gamesLibraryPanel .games-search-side-actions {
+    width:min(100%,680px) !important;
+    margin:0 auto !important;
+  }
+}
+@media(max-width:560px) {
+  #gamesLibraryPanel .games-library-topbar {
+    width:calc(100% - 20px) !important;
+  }
+}
+
+
+/* Project covers share the game thumbnail frame; keep the fallback layered
+   behind the image and hide either element reliably when it is not needed. */
+.application-game-card .game-thumbnail-placeholder {
+  position:absolute;
+  inset:0;
+}
+.application-game-card .game-thumbnail-placeholder[hidden],
+.application-game-card img.game-thumbnail[hidden] {
+  display:none !important;
+}
+
+/* Game viewer download menu */
+.game-action-menu-wrap { position: relative; display: inline-flex; }
+.game-action-menu { position: absolute; z-index: 30; top: calc(100% + 2px); right: 0; display: block; min-width: 220px; margin: 0; padding: 2px 0; border: 1px solid #767676; border-radius: 0; background: #fff; color: #000; box-shadow: 2px 2px 4px rgba(0,0,0,.35); text-align: left; }
+.game-action-menu[hidden] { display: none !important; }
+#downloadGameMenu button { display: block !important; width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 5px 20px 5px 10px !important; border: 0 !important; border-radius: 0 !important; background: #fff !important; background-image: none !important; color: #000 !important; box-shadow: none !important; font: 13px/1.35 Arial, sans-serif !important; letter-spacing: normal !important; text-align: left !important; text-transform: none !important; transform: none !important; filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; opacity: 1 !important; }
+#downloadGameMenu button:hover:not(:disabled) { background: #e5f3ff !important; color: #000 !important; }
+#downloadGameMenu button:disabled { background: #fff !important; color: #888 !important; cursor: not-allowed !important; opacity: 1 !important; }
+#downloadGameMenu button[hidden] { display: none !important; }
+.game-action-menu-wrap > button[aria-expanded="true"] { border-color: var(--accent); }
+
+/* Small bottom-right offer for very slow devices. It never turns on by itself. */
+#slowDevicePrompt {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: var(--corner-radius, 10px);
+  background: rgba(14,22,30,.92);
+  color: #f3faf5;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35);
+  backdrop-filter: blur(var(--glass-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+}
+#slowDevicePrompt p { margin: 0; }
+#slowDevicePrompt .slow-device-prompt-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+#slowDevicePrompt button {
+  min-height: 32px;
+  padding: 7px 12px !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  border-radius: 8px !important;
+  background: rgba(255,255,255,.12) !important;
+  color: #f3faf5 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+#slowDevicePrompt button#slowDeviceEnable {
+  background: var(--accent, #a1fca7) !important;
+  border-color: transparent !important;
+  color: #0c1c12 !important;
+}
+#slowDevicePrompt button:hover { filter: brightness(1.08); }
+@media (max-width: 480px) {
+  #slowDevicePrompt { right: 10px; bottom: 10px; left: 10px; width: auto; }
+}

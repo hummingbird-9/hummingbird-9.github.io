@@ -1,0 +1,20 @@
+name = "hummingproxy-wisp-router"
+main = "router.js"
+account_id = "0d9d4d7ac23ec7333433fccc741c91d9"
+compatibility_date = "2026-12-17"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[services]]
+binding = "RELAY_ONE"
+service = "hummingproxy-wisp-1"
+
+[[services]]
+binding = "RELAY_TWO"
+service = "hummingproxy-wisp-2"
+
+[[services]]
+binding = "RELAY_THREE"
+service = "hummingproxy-wisp-3"

@@ -1,0 +1,43 @@
+/* Flat, paper, and plain background presets. */
+
+body.plain-background {
+  color-scheme: light;
+  --page-bg: #fff;
+  --page-text: #202124;
+  --page-muted: #5f6368;
+  --panel: #fff;
+  --panel-border: #e3e5e8;
+  --card-text: #202124;
+  --card-title: #202124;
+  background: #fff;
+  animation: none;
+}
+
+body.plain-background .brand-logo { filter: none; }
+
+body.background-style-flat {
+  background-color:var(--flat-page-background,#1a5d1a) !important;
+  background-image:none !important;
+  background-size:auto !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+
+body.background-paper:not(.background-style-liquid):not(.background-style-flat) {
+  --page-bg:linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da 100%);
+  --page-text:#292b27;
+  --page-muted:#666960;
+  --panel:rgba(255,255,255,.82);
+  --panel-border:rgba(40,42,39,.14);
+  --card-text:#292b27;
+  background-color:#f4f1e8 !important;
+  background-image:var(--page-bg) !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  color-scheme:light !important;
+  animation:none !important;
+}
+
+body.theme-dark.plain-background { background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--page-bg); }
+body.theme-light.plain-background { background-image:linear-gradient(rgba(255,255,255,.44),rgba(255,255,255,.44)),var(--page-bg); }

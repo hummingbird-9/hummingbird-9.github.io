@@ -1,0 +1,13 @@
+{
+  "id": "winter",
+  "name": "Winter",
+  "description": "Snowy overlay for the Snowing Lake background: interactive snow, the 3D snowman and snowballs.",
+  "folder": "winter",
+  "defaultEnabled": true,
+  "overlay": {
+    "script": "events/winter/logo-snow.js",
+    "stylesheet": "events/winter/winter.css",
+    "factory": "HBSnowingLakeLogoSnow",
+    "background": "snowing-lake"
+  }
+}

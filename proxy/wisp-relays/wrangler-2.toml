@@ -1,0 +1,8 @@
+name = "hummingproxy-wisp-2"
+main = "index.js"
+account_id = "0d9d4d7ac23ec7333433fccc741c91d9"
+compatibility_date = "2026-12-17"
+workers_dev = false
+
+[observability]
+enabled = true
