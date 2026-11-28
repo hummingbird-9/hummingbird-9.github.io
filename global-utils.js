@@ -635,20 +635,19 @@
       domain: 'classroom.google.com',
       faviconUrl: 'img/overlays/google-classroom-favicon.png?v=20261128'
     },
-    khan: { title: 'Home - Khan Academy', domain: 'khanacademy.org', faviconUrl: 'img/overlays/khan-academy-favicon.svg?v=20261128' },
+    khan: { title: 'Khan Academy', domain: 'khanacademy.org' },
     docs: {
       title: 'Google Docs',
       domain: 'docs.google.com',
       faviconUrl: 'img/humming.png'
     },
-    youtube: { title: 'Home - YouTube', domain: 'youtube.com', faviconUrl: 'img/overlays/youtube-favicon.svg?v=20261128' },
-    wikipedia: { title: 'Home - Wikipedia', domain: 'wikipedia.org', faviconUrl: 'img/overlays/wikipedia-favicon.svg?v=20261128' },
-    desmos: { title: 'Home - Desmos', domain: 'desmos.com', faviconUrl: 'img/overlays/desmos-favicon.svg?v=20261128' },
+    youtube: { title: 'YouTube', domain: 'youtube.com' },
+    wikipedia: { title: 'Wikipedia', domain: 'wikipedia.org' },
+    desmos: { title: 'Desmos', domain: 'desmos.com' },
     quizlet: { title: 'Quizlet', domain: 'quizlet.com' },
     gmail: {
-      title: 'Home - Gmail',
-      domain: 'mail.google.com',
-      faviconUrl: 'img/overlays/gmail-favicon.svg?v=20261128'
+      title: 'Gmail',
+      domain: 'mail.google.com'
     },
     drive: {
       title: 'Google Drive',
