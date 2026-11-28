@@ -1,4 +1,4 @@
-Emergency overlay images and favicons
+Emergency overlay images and favicon
 
 Overlay screenshots:
 - google-classroom.png
@@ -8,13 +8,9 @@ Overlay screenshots:
 - desmos.png
 - gmail.png
 
-Matching browser-tab favicons:
-- google-classroom-favicon.png (cropped from the supplied exact Classroom tab-icon reference)
-- khan-academy-favicon.svg
-- youtube-favicon.svg
-- wikipedia-favicon.svg
-- desmos-favicon.svg
-- gmail-favicon.svg
+Special browser-tab branding:
+- google-classroom-favicon.png (matches the supplied Google Classroom tab icon)
 
-Each emergency overlay sets its own matching favicon and a Home - [service] tab title.
-All favicons are stored locally; no external favicon service is required.
+Only the Google Classroom emergency overlay uses the custom "Home - Classroom" title and matching favicon. Other overlays keep their normal service titles and the site's default favicon.
+
+All assets are stored locally.
