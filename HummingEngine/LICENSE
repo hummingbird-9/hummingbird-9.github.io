@@ -1,0 +1,218 @@
+HUMMINGBIRDTECH RESTRICTED USE LICENSE
+(HRUL) — VERSION 1.0
+Effective date: 28 November 2026
+
+Copyright © 2026 humming[bird]Tech. All rights reserved in the Covered
+Material identified in the accompanying LICENSES.md files.
+
+IMPORTANT: This is a custom, source-visible, permission-required license.
+It is not an open-source license and is not an OSI-approved license.
+
+1. DEFINITIONS
+
+"Owner" means the person or entity that owns or is authorized to license
+the applicable Covered Material under the humming[bird]Tech name.
+
+"Covered Material" means only the original code, authored text, original
+visual design, original CSS, HTML, JavaScript, application structure,
+rendering and interface implementation, original graphics, and other
+original materials that the Owner owns and expressly identifies as covered
+in a repository's LICENSES.md file. Copies of those original materials in
+a build or deployment directory remain Covered Material to the same extent.
+
+"Third-Party Material" means any software, library, engine, dependency,
+game, media, image, logo, font, data, source file, or other content that
+the Owner does not own, or that is accompanied by its own license,
+copyright notice, attribution, or separate terms. Third-Party Material is
+not Covered Material merely because it appears in the same repository,
+application, webpage, or distribution.
+
+"Written Permission" means an express, prior written authorization issued
+by the Owner or an authorized representative. The authorization must
+identify the material and the allowed use with enough detail to determine
+its scope. Silence, public availability, a repository fork, a pull request,
+a message from an unauthorized person, or the display of attribution is
+not Written Permission.
+
+2. LIMITED PERMISSION TO VIEW
+
+You may access the official public website and view or read the source
+material made publicly visible by the Owner, for the purpose of viewing,
+studying, and evaluating it. You may use the official website as an ordinary
+end user through the Owner's own hosted service.
+
+This narrow permission does not grant permission to copy, extract, modify,
+run, host, deploy, republish, distribute, embed, or otherwise reuse the
+Covered Material. It does not grant permission to create a private copy or
+a modified version.
+
+Nothing in this section expands or removes rights that a hosting platform
+independently grants under its own terms of service. Those platform rights
+are limited to the platform and do not constitute Written Permission for
+off-platform use, deployment, redistribution, or commercial exploitation.
+
+3. USES THAT REQUIRE PRIOR WRITTEN PERMISSION
+
+Except for the limited viewing permission in Section 2 and rights that
+cannot lawfully be restricted, you must obtain Written Permission BEFORE
+doing any of the following with any Covered Material or a protected portion
+of it:
+
+(a) copying, reproducing, downloading, extracting, mirroring, or reusing it
+    in another project, website, application, game, service, repository,
+    product, or publication;
+
+(b) modifying, adapting, translating, refactoring, porting, improving,
+    extending, merging, or creating a derivative work, fork, remake, clone,
+    or modified version;
+
+(c) incorporating, embedding, linking as a hosted component, framing,
+    bundling, compiling, or distributing it as part of another product or
+    service;
+
+(d) hosting, self-hosting, deploying, running, or making it available on
+    infrastructure, a domain, or an account not controlled by the Owner,
+    whether the deployment is public or private;
+
+(e) using it for any commercial, revenue-generating, institutional,
+    business, school, district, client, or organizational purpose. This
+    includes advertising-supported services, sponsorships, paid access,
+    donations connected to the use, resale, and services provided in
+    exchange for payment or other consideration;
+
+(f) redistributing, sublicensing, selling, renting, lending, publishing,
+    sharing, or transferring copies or access to it;
+
+(g) removing, altering, obscuring, or bypassing copyright, ownership,
+    attribution, or license notices; or
+
+(h) using Covered Material as training, fine-tuning, evaluation, or
+    benchmarking data for a machine-learning or generative-AI system, or
+    using automated extraction to assemble a competing copy or substantial
+    reproduction.
+
+These restrictions apply whether the proposed use is free or paid, public
+or private, personal or organizational, and whether or not changes are
+made. Giving credit, linking to the Owner, changing names or colors, or
+rewriting only small parts does not replace the need for Written Permission
+where the use otherwise copies or adapts protected Covered Material.
+
+4. NO IMPLIED LICENSE; NO AUTOMATIC CONTRIBUTION RIGHTS
+
+No rights are granted by implication, estoppel, publication, access to the
+website, access to a public repository, review of a pull request, or
+acceptance of a suggestion. A feature request, bug report, suggestion, or
+pull request does not authorize its submitter to reuse Covered Material
+and does not automatically grant the submitter rights in the project.
+
+Do not submit code or other contributions on the assumption that they will
+be accepted or licensed for reuse. Contributions may be accepted only
+under a separate written agreement or other explicit Written Permission
+that identifies the contribution and the rights being granted.
+
+5. PERMISSION AND ATTRIBUTION CONDITIONS
+
+Written Permission may be limited by project, feature, files, location,
+duration, audience, purpose, modification rights, distribution method,
+and fees. Permission for one use does not authorize another use. Unless
+the written authorization expressly says otherwise, permission is
+non-exclusive, non-transferable, non-sublicensable, and limited to the
+stated purpose and period.
+
+Any permission to reproduce, deploy, distribute, or adapt Covered Material
+is conditioned on prominent attribution for as long as the material is
+used. Unless the Written Permission specifies a stricter requirement, the
+following credit must appear:
+
+"Contains material from humming[bird]Tech, used with written permission."
+
+The credit must:
+- appear on every user-facing application or website where the Covered
+  Material is used, in a persistent footer or an equally visible About or
+  Credits area;
+- include a working link to https://ghp.hummingbird.rf.gd/;
+- be readable, high-contrast, and at least as noticeable as ordinary
+  application credits;
+- be accessible without hovering, expanding a hidden menu, opening
+  developer tools, or searching through source files; and
+- remain visible for the entire period the Covered Material is used.
+
+A credit notice does NOT itself grant permission. Using Covered Material
+without Written Permission is unauthorized even if the required credit is
+displayed. No attribution requirement gives permission to use a trademark,
+logo, or Third-Party Material.
+
+6. OWNERSHIP AND RESERVED RIGHTS
+
+The Owner retains all rights, title, and interest in the Covered Material.
+This License does not transfer ownership and does not grant patent,
+trademark, publicity, privacy, or other rights. The names humming[bird]Tech
+and HummingEngine, and their logos and branding, may not be used to imply
+sponsorship, affiliation, or endorsement without separate Written
+Permission.
+
+No permission is granted to claim authorship of, ownership of, or
+affiliation with the Covered Material. No permission is granted to remove
+or replace the Owner's identity or provenance notices.
+
+7. THIRD-PARTY MATERIAL AND LEGAL LIMITS
+
+This License applies only to rights the Owner owns or is authorized to
+license. Third-Party Material is excluded and remains governed by its own
+licenses and terms. You are responsible for identifying and complying with
+those terms before using Third-Party Material.
+
+Nothing in this License claims copyright over ideas, procedures, processes,
+systems, methods of operation, concepts, facts, or functionality standing
+alone to the extent applicable law excludes them from copyright
+protection. Nothing in this License prohibits fair use, fair dealing, or
+another exception or limitation that applicable law does not permit the
+Owner to restrict. This License does not create rights in material the
+Owner does not own.
+
+8. TERMINATION
+
+Any permission granted under this License terminates automatically if you
+materially breach its conditions. After termination, you must stop the
+unauthorized activity and, to the extent legally required and within your
+control, stop distributing or making available the affected Covered
+Material. Rights may be reinstated only by express Written Permission.
+Termination does not limit any other rights or remedies available under
+applicable law.
+
+9. NO WARRANTY
+
+To the maximum extent permitted by applicable law, the Covered Material is
+provided "AS IS" and without warranties or conditions of any kind, whether
+express, implied, or statutory, including warranties of title,
+merchantability, fitness for a particular purpose, and non-infringement.
+The Owner does not promise support, updates, availability, or continued
+hosting.
+
+10. LIMITATION OF LIABILITY
+
+To the maximum extent permitted by applicable law, the Owner will not be
+liable for indirect, incidental, special, consequential, exemplary, or
+punitive damages, or for loss of data, profits, goodwill, business, or
+service interruption arising from access to or use of the Covered
+Material. Nothing in this License excludes liability that applicable law
+does not permit to be excluded.
+
+11. GENERAL TERMS
+
+If a provision is held unenforceable, it will be limited to the minimum
+extent necessary and the remaining provisions will continue to apply.
+Failure to enforce a provision is not a waiver. Any amendment or additional
+permission must be in writing and issued by the Owner or an authorized
+representative. This License does not create an agency, partnership,
+employment, or endorsement relationship.
+
+12. PRIOR RELEASES
+
+This version applies to Covered Material released under HRUL v1.0 on or
+after its effective date. It does not purport to revoke or retroactively
+alter rights already granted to recipients under a prior license for an
+earlier version. Earlier copies or releases may remain subject to the
+terms under which they were originally distributed.
+
+END OF LICENSE
