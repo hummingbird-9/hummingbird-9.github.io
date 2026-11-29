@@ -65,6 +65,29 @@
     chess: 'Chess'
   };
 
+  const HIGH_SCORE_STORAGE_KEY = 'hummingbird_logo_game_high_scores_v1';
+  const HIGH_SCORE_GAMES = new Set(['flappy', 'dino', 'snake', 'pong', 'tetris']);
+
+  function readHighScores() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HIGH_SCORE_STORAGE_KEY) || '{}');
+      const records = {};
+      HIGH_SCORE_GAMES.forEach(game => {
+        const value = Number(saved && saved[game]);
+        records[game] = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+      });
+      return records;
+    } catch (_) {
+      return { flappy: 0, dino: 0, snake: 0, pong: 0, tetris: 0 };
+    }
+  }
+
+  let highScores = readHighScores();
+
+  function getHighScore(game) {
+    return Math.max(0, Math.floor(Number(highScores[game]) || 0));
+  }
+
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
@@ -317,12 +340,30 @@
       cancelChessEngineSearch();
       state = createChessGame();
     }
+    if (state && HIGH_SCORE_GAMES.has(mode)) {
+      state.highScore = getHighScore(mode);
+      state.newHighScore = false;
+    }
     updateScore();
     draw();
   }
 
   function updateScore() {
-    // Score text is painted into the game canvas.
+    if (!state || !HIGH_SCORE_GAMES.has(mode)) return;
+    // Pong tracks the player's points in one match; the other games use their run score.
+    const current = Math.max(0, Math.floor(Number(mode === 'pong' ? state.player : state.score) || 0));
+    const previous = getHighScore(mode);
+    state.highScore = previous;
+    if (current <= previous) return;
+
+    highScores[mode] = current;
+    state.highScore = current;
+    state.newHighScore = true;
+    try {
+      localStorage.setItem(HIGH_SCORE_STORAGE_KEY, JSON.stringify(highScores));
+    } catch (_) {
+      // Keep this session's record visible even when browser storage is unavailable.
+    }
   }
 
   function gameOver(message) {
@@ -408,6 +449,7 @@
       state.lines += cleared;
       state.score += [0, 100, 300, 500, 800][cleared] * state.level;
       state.level = 1 + Math.floor(state.lines / 10);
+      updateScore();
     }
     state.active = null;
     spawnTetrisPiece();
@@ -415,8 +457,10 @@
 
   function softDropTetrisPiece() {
     if (!state || !state.active || state.over) return;
-    if (moveTetrisPiece(0, 1)) state.score += 1;
-    else lockTetrisPiece();
+    if (moveTetrisPiece(0, 1)) {
+      state.score += 1;
+      updateScore();
+    } else lockTetrisPiece();
   }
 
   function hardDropTetrisPiece() {
@@ -424,6 +468,7 @@
     let distance = 0;
     while (moveTetrisPiece(0, 1)) distance++;
     state.score += distance * 2;
+    updateScore();
     lockTetrisPiece();
   }
 
@@ -724,12 +769,19 @@
     }
     context.restore();
     context.fillStyle = '#ffffff'; context.font = 'bold 24px monospace'; context.fillText('FLAP', 28, 42);
-    context.font = '700 22px system-ui'; context.textAlign = 'right'; context.fillText(String(state.score), WIDTH - 88, 42); context.textAlign = 'left';
+    context.font = '700 22px system-ui'; context.textAlign = 'right';
+    context.fillText(String(state.score), WIDTH - 88, 42);
+    context.font = '16px monospace'; context.fillText('BEST ' + state.highScore, WIDTH - 88, 70);
+    context.textAlign = 'left';
   }
 
   function drawDino() {
     context.fillStyle = 'rgba(255,255,255,.68)'; context.font = '20px monospace';
-    context.fillText('HI ' + String(Math.floor(state.score)).padStart(5,'0'), WIDTH - 190, 46);
+    context.fillText('HI ' + String(state.highScore).padStart(5,'0'), WIDTH - 190, 46);
+    context.textAlign = 'right';
+    context.fillStyle = '#ffffff';
+    context.fillText(String(Math.floor(state.score)).padStart(5,'0'), WIDTH - 28, 46);
+    context.textAlign = 'left';
     context.strokeStyle = 'rgba(255,255,255,.5)'; context.lineWidth = 3;
     context.beginPath(); context.moveTo(0,FLOOR); context.lineTo(WIDTH,FLOOR); context.stroke();
     for (let i=0;i<6;i++) {
@@ -779,7 +831,10 @@
     context.fillStyle = '#e45b45';
     context.fillRect(state.food.x*24+4,state.food.y*24+36,16,16);
     context.fillStyle = '#ffffff'; context.font = 'bold 20px monospace'; context.fillText('SNAKE', 26, 28);
-    context.textAlign = 'right'; context.fillText('Score: ' + state.score, WIDTH - 88, 28); context.textAlign = 'left';
+    context.textAlign = 'right';
+    context.fillText('Score: ' + state.score, WIDTH - 88, 28);
+    context.font = '15px monospace'; context.fillText('Best: ' + state.highScore, WIDTH - 88, 52);
+    context.textAlign = 'left';
   }
 
   function drawPong() {
@@ -795,6 +850,7 @@
     context.fillStyle = '#ffffff'; context.font = 'bold 56px monospace'; context.textAlign = 'center';
     context.fillText(state.player,WIDTH/2-65,82); context.fillText(state.cpu,WIDTH/2+65,82);
     context.textAlign = 'left'; context.font = 'bold 20px monospace'; context.fillText('PONG',28,34);
+    context.font = '15px monospace'; context.fillText('BEST ' + state.highScore, 28, 58);
     context.font = 'bold 15px monospace';
     context.fillText('CLICK: LOCK MOUSE   WHEEL / DRAG: MOVE', 28, HEIGHT - 20);
   }
@@ -862,13 +918,17 @@
     context.font = 'bold 28px monospace';
     context.fillText(String(state.score), 120, 195);
     context.font = 'bold 20px monospace';
-    context.fillText('LINES', 120, 260);
+    context.fillText('BEST', 120, 250);
+    context.font = 'bold 24px monospace';
+    context.fillText(String(state.highScore), 120, 280);
+    context.font = 'bold 20px monospace';
+    context.fillText('LINES', 120, 330);
     context.font = 'bold 28px monospace';
-    context.fillText(String(state.lines), 120, 295);
+    context.fillText(String(state.lines), 120, 365);
     context.font = 'bold 20px monospace';
     context.fillText('LEVEL', 120, 360);
     context.font = 'bold 28px monospace';
-    context.fillText(String(state.level), 120, 395);
+    context.fillText(String(state.level), 120, 465);
 
     context.font = 'bold 20px monospace';
     context.fillText('NEXT', 650, 100);
@@ -1462,7 +1522,8 @@
   }
 
   function drawGameOver() {
-    const boxX = 260, boxY = 196, boxW = 440, boxH = 142;
+    const hasHighScore = HIGH_SCORE_GAMES.has(mode);
+    const boxX = 230, boxY = 184, boxW = 500, boxH = hasHighScore ? 172 : 142;
     context.fillStyle = 'rgba(12,20,12,.88)';
     context.fillRect(boxX, boxY, boxW, boxH);
     context.strokeStyle = '#ffffff';
@@ -1471,9 +1532,16 @@
     context.textAlign = 'center';
     context.fillStyle = '#ffffff';
     context.font = 'bold 40px monospace';
-    context.fillText('GAME OVER', WIDTH/2, boxY + 54);
-    context.font = 'bold 17px monospace';
-    context.fillText(mode === 'tetris' ? 'ARROWS / TAP TO RESTART' : 'PRESS KEY / TAP TO RETRY', WIDTH/2, boxY + 100);
+    context.fillText('GAME OVER', WIDTH/2, boxY + 50);
+    if (hasHighScore) {
+      context.font = 'bold 18px monospace';
+      context.fillText(state.newHighScore ? 'NEW HIGH SCORE: ' + state.highScore : 'HIGH SCORE: ' + state.highScore, WIDTH/2, boxY + 91);
+      context.font = 'bold 16px monospace';
+      context.fillText(mode === 'tetris' ? 'ARROWS / TAP TO RESTART' : 'PRESS KEY / TAP TO RETRY', WIDTH/2, boxY + 132);
+    } else {
+      context.font = 'bold 17px monospace';
+      context.fillText('PRESS KEY / TAP TO RETRY', WIDTH/2, boxY + 100);
+    }
     context.textAlign = 'left';
   }
 
