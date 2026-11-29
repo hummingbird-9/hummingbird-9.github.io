@@ -311,8 +311,8 @@
     footer.id = 'siteLegalFooter';
     footer.className = 'site-footer';
     footer.innerHTML = `
-      <p>Not Copyright © 2026 humming[bird]Tech. No rights reserved.</p>
-      <p>Licensed under the <a href="LICENSE">MIT License</a>.</p>`;
+      <p>Copyright © 2026 humming[bird]Tech. This site's original code is licensed under the GNU AGPL v3.0-only.</p>
+      <p><a href="https://github.com/hummingbird-9/hummingbird-9.github.io">Source code</a> · <a href="LICENSE">GNU AGPL v3.0</a> · You may copy, modify, and share it under the license terms. No warranty is provided.</p>`;
     document.body.appendChild(footer);
   }
 
