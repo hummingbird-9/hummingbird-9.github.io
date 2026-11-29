@@ -1,14 +1,36 @@
-# Licensing notes
+# Licensing and ownership
 
-The original website code and original materials created by humming[bird]Tech are licensed under the GNU Affero General Public License, version 3 only (GNU AGPL v3.0-only). The complete license text is in [LICENSE](LICENSE).
+The original website code and original materials created and owned by humming[bird]Tech are covered by the **HummingbirdTech Restricted Use License (HRUL) v1.0** in [LICENSE](LICENSE). This is a source-visible, permission-required license; it is not an open-source license.
 
-This top-level license does not relicense third-party software, engines, libraries, games, media, trademarks, logos, or other externally sourced content. Their existing copyright notices, licenses, attribution requirements, and terms continue to apply. Where a component has its own license or notice, follow that component's terms rather than assuming it is covered by the top-level AGPL license.
+## Covered original work
 
-Known separately licensed components include:
+Subject to third-party exclusions below, HRUL applies to original code and original expression authored by humming[bird]Tech in this repository, including the website's HTML, CSS, JavaScript, page structure, interface implementation, original visual design, original written content, and original humming[bird]Tech branding and artwork.
 
-- **Stockfish.js 19.0.1** — GNU GPL version 3. See [engine/stockfish/README.txt](engine/stockfish/README.txt) and [engine/stockfish/Copying.txt](engine/stockfish/Copying.txt).
-- **HummingEngine / Scramjet static bundle** — retains its upstream files, attribution, and separate license. See [HummingEngine/static/README.md](HummingEngine/static/README.md) and [HummingEngine/static/LICENSE](HummingEngine/static/LICENSE).
+The license also applies to the original HummingEngine interface and implementation included under `HummingEngine/`, as described in [HummingEngine/LICENSES.md](HummingEngine/LICENSES.md).
 
-Game content and other third-party assets remain subject to their respective rights and terms; this project license does not grant rights the project does not own.
+## Not covered by HRUL
 
-The website's footer links to this repository's source code and to the top-level license. Prior versions previously distributed under MIT remain subject to the rights already granted for those versions; this change applies to the new AGPL-licensed release.
+HRUL does not replace or override third-party licenses, rights, or notices. In particular:
+
+- `engine/stockfish/` contains Stockfish.js and related engine material under GNU GPL version 3. See its `README.txt` and `Copying.txt`.
+- `HummingEngine/static/` and `HummingEngine/public/static/` contain separately licensed upstream engine/transport material. Preserve their existing license files and notices.
+- HummingEngine dependencies and integrations such as Scramjet, BareMux, libcurl, Epoxy, Wisp, Fastify, and other npm/Python packages remain under their respective upstream licenses.
+- `GTA-San-Andreas/` and game files, game code, brands, artwork, audio, and other game content are not claimed as humming[bird]Tech property merely because they are hosted or linked here.
+- `img/overlays/` contains screenshots and branded interface imagery from third-party services. Their logos, product designs, trademarks, and underlying service content are not relicensed by HRUL.
+- Any other file or portion containing an independent copyright notice, third-party attribution, upstream license, or externally sourced content is excluded to that extent.
+
+Where original humming[bird]Tech code and third-party code are combined, HRUL covers only the original contribution owned by humming[bird]Tech. It does not cover or relicense the pre-existing third-party material.
+
+## Permission and attribution
+
+Viewing the public source is allowed. Copying, modifying, improving, incorporating, self-hosting, deploying, publishing, redistributing, or commercial use of covered material requires prior written permission. Giving credit alone is not permission.
+
+When written permission is granted, the required visible attribution is:
+
+> Contains material from humming[bird]Tech, used with written permission.
+
+The credit must be prominent and link to the official project at https://ghp.hummingbird.rf.gd/. See [LICENSE](LICENSE) for the full conditions.
+
+## Prior versions
+
+Earlier versions were previously published with MIT and, briefly, GNU AGPL notices. HRUL applies to the current version going forward; it does not claim to revoke rights already granted for copies of earlier releases under their original terms.
