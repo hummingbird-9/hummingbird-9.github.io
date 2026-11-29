@@ -312,7 +312,7 @@
     footer.className = 'site-footer';
     footer.innerHTML = `
       <p>Original works © 2026 humming[bird]Tech. All rights reserved.</p>
-      <p>Source-only forks and edits are permitted under <a href="LICENSE">HummingbirdTech Restricted Use License (HRUL) v1.1</a> with visible credit. Public deployment, packaged distribution, and commercial use require prior written permission.</p>`;
+      <p>Source-only forks and offline/local-use builds are permitted under <a href="LICENSE">HummingbirdTech Restricted Use License (HRUL) v1.2</a> with visible credit. Public web deployment, web-deployable bundles, and commercial use require prior written permission.</p>`;
     document.body.appendChild(footer);
   }
 
