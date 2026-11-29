@@ -1,6 +1,6 @@
 HUMMINGBIRDTECH RESTRICTED USE LICENSE
-(HRUL) — VERSION 1.0
-Effective date: 28 November 2026
+(HRUL) — VERSION 1.1
+Effective date: 29 November 2026
 
 Copyright © 2026 humming[bird]Tech. All rights reserved in the Covered
 Material identified in the accompanying LICENSES.md files.
@@ -34,113 +34,141 @@ its scope. Silence, public availability, a repository fork, a pull request,
 a message from an unauthorized person, or the display of attribution is
 not Written Permission.
 
-2. LIMITED PERMISSION TO VIEW
+2. PERMITTED SOURCE-ONLY USE AND PRIVATE MODIFICATION
 
-You may access the official public website and view or read the source
-material made publicly visible by the Owner, for the purpose of viewing,
-studying, and evaluating it. You may use the official website as an ordinary
-end user through the Owner's own hosted service.
+You may access, view, read, download, clone, and fork Covered Material.
+You may create and maintain modified versions, experiment, refactor, test,
+and improve Covered Material for personal, educational, or non-commercial
+development, subject to this License.
 
-This narrow permission does not grant permission to copy, extract, modify,
-run, host, deploy, republish, distribute, embed, or otherwise reuse the
-Covered Material. It does not grant permission to create a private copy or
-a modified version.
+You may keep original or modified copies in private repositories, local
+working directories, and private development or test environments.
 
-Nothing in this section expands or removes rights that a hosting platform
-independently grants under its own terms of service. Those platform rights
-are limited to the platform and do not constitute Written Permission for
-off-platform use, deployment, redistribution, or commercial exploitation.
+You may also publish or maintain a source-only repository containing
+Covered Material, including a public GitHub repository or public GitHub
+fork, provided that all of the following conditions are met:
+
+(a) the repository is for source-code viewing, development, collaboration,
+    and version history only;
+
+(b) it is not configured or used to publish, deploy, or operate a public
+    website, application, hosted demo, public service, or public endpoint
+    containing or based on Covered Material;
+
+(c) it does not distribute packaged application builds, compiled binaries,
+    installable apps, downloadable website bundles, container images,
+    releases, archives, or other ready-to-run copies for public use;
+
+(d) it retains this License and all applicable ownership and third-party
+    notices; and
+
+(e) its README or repository description displays clear attribution to
+    humming[bird]Tech and links to https://ghp.hummingbird.rf.gd/.
+
+For clarity, a public source-only fork or repository is permitted under
+this Section even though its source files are publicly viewable. A GitHub
+Pages deployment, or deployment to Netlify, Vercel, Cloudflare Pages,
+Render, another static host, web server, public cloud service, or other
+publicly reachable hosting platform is not a source-only repository and
+is not permitted without prior Written Permission.
+
+You may run and test your own modified copy locally or in a private
+environment not accessible to the general public. Private testing does not
+permit commercial use or operation as a service for customers, clients,
+an organization, school, or district.
+
+Nothing in this Section removes rights that a hosting platform independently
+grants under its own terms. Those platform rights do not authorize public
+deployment, packaged distribution, or other uses prohibited by this License.
 
 3. USES THAT REQUIRE PRIOR WRITTEN PERMISSION
 
-Except for the limited viewing permission in Section 2 and rights that
-cannot lawfully be restricted, you must obtain Written Permission BEFORE
-doing any of the following with any Covered Material or a protected portion
-of it:
+Except for the source-only and private-development permissions in Section 2
+and rights that cannot lawfully be restricted, you must obtain Written
+Permission BEFORE doing any of the following with Covered Material or a
+protected portion of it:
 
-(a) copying, reproducing, downloading, extracting, mirroring, or reusing it
-    in another project, website, application, game, service, repository,
-    product, or publication;
+(a) publishing, deploying, hosting, self-hosting, or making publicly
+    accessible any website, web application, mobile or desktop application,
+    hosted demo, game, service, API, endpoint, or other running product
+    that contains or is based on Covered Material;
 
-(b) modifying, adapting, translating, refactoring, porting, improving,
-    extending, merging, or creating a derivative work, fork, remake, clone,
-    or modified version;
+(b) using Covered Material in a commercial, revenue-generating,
+    institutional, business, school, district, client, or organizational
+    deployment or service, whether or not the service is publicly reachable;
 
-(c) incorporating, embedding, linking as a hosted component, framing,
-    bundling, compiling, or distributing it as part of another product or
-    service;
+(c) distributing or publishing packaged builds, compiled binaries,
+    executable files, installable applications, downloadable website
+    bundles, container images, release archives, templates, themes,
+    libraries, plug-ins, or other ready-to-run or ready-to-integrate copies;
 
-(d) hosting, self-hosting, deploying, running, or making it available on
-    infrastructure, a domain, or an account not controlled by the Owner,
-    whether the deployment is public or private;
+(d) selling, licensing, sublicensing, renting, or otherwise providing
+    Covered Material or a packaged or hosted version of it to another
+    person or organization;
 
-(e) using it for any commercial, revenue-generating, institutional,
-    business, school, district, client, or organizational purpose. This
-    includes advertising-supported services, sponsorships, paid access,
-    donations connected to the use, resale, and services provided in
-    exchange for payment or other consideration;
+(e) embedding or incorporating Covered Material into another publicly
+    deployed website, application, service, product, or publication;
 
-(f) redistributing, sublicensing, selling, renting, lending, publishing,
-    sharing, or transferring copies or access to it;
+(f) using Covered Material to provide a hosted service, managed service,
+    white-label product, or service for customers or third parties;
 
 (g) removing, altering, obscuring, or bypassing copyright, ownership,
     attribution, or license notices; or
 
 (h) using Covered Material as training, fine-tuning, evaluation, or
     benchmarking data for a machine-learning or generative-AI system, or
-    using automated extraction to assemble a competing copy or substantial
-    reproduction.
+    using automated extraction to assemble a competing packaged product
+    or substantial reproduction outside a permitted source-only repository.
 
-These restrictions apply whether the proposed use is free or paid, public
-or private, personal or organizational, and whether or not changes are
-made. Giving credit, linking to the Owner, changing names or colors, or
-rewriting only small parts does not replace the need for Written Permission
-where the use otherwise copies or adapts protected Covered Material.
+These restrictions apply regardless of whether a proposed deployment or
+distribution is free or paid. Giving credit, linking to the Owner, changing
+names or colors, or rewriting only small parts does not replace the need
+for Written Permission where the proposed use falls within this Section.
 
-4. NO IMPLIED LICENSE; NO AUTOMATIC CONTRIBUTION RIGHTS
+For avoidance of doubt, merely creating, maintaining, or contributing to
+a source-only repository or fork under Section 2 does not require separate
+Written Permission. Turning that repository into a public deployment or
+distributing a ready-to-run build does require Written Permission.
 
-No rights are granted by implication, estoppel, publication, access to the
-website, access to a public repository, review of a pull request, or
-acceptance of a suggestion. A feature request, bug report, suggestion, or
-pull request does not authorize its submitter to reuse Covered Material
-and does not automatically grant the submitter rights in the project.
+4. NO IMPLIED LICENSE; CONTRIBUTIONS
 
-Do not submit code or other contributions on the assumption that they will
-be accepted or licensed for reuse. Contributions may be accepted only
-under a separate written agreement or other explicit Written Permission
-that identifies the contribution and the rights being granted.
+No rights beyond those expressly granted in Section 2 are granted by
+implication, estoppel, publication, access to the website, or access to
+the public repository.
 
-5. PERMISSION AND ATTRIBUTION CONDITIONS
+You may make and maintain your own changes in your own source-only fork or
+repository as permitted by Section 2. You are not required to contribute
+changes back to the Owner. A pull request, issue, feature request, or
+suggestion does not automatically transfer ownership of your contribution
+or grant the Owner rights to use it. Any contribution intended for merging
+into the Owner's project may be subject to a separate written contribution
+agreement or explicit Written Permission.
 
-Written Permission may be limited by project, feature, files, location,
-duration, audience, purpose, modification rights, distribution method,
-and fees. Permission for one use does not authorize another use. Unless
-the written authorization expressly says otherwise, permission is
-non-exclusive, non-transferable, non-sublicensable, and limited to the
-stated purpose and period.
+5. ATTRIBUTION CONDITIONS
 
-Any permission to reproduce, deploy, distribute, or adapt Covered Material
-is conditioned on prominent attribution for as long as the material is
-used. Unless the Written Permission specifies a stricter requirement, the
-following credit must appear:
+Any public source-only repository or fork permitted by Section 2 must
+display clear attribution to the original project. The following credit
+must appear prominently in its README near the top, and the repository
+description should identify the original project when the platform allows:
 
-"Contains material from humming[bird]Tech, used with written permission."
+"Original project and source by humming[bird]Tech — used under HRUL v1.1."
 
-The credit must:
-- appear on every user-facing application or website where the Covered
-  Material is used, in a persistent footer or an equally visible About or
-  Credits area;
-- include a working link to https://ghp.hummingbird.rf.gd/;
-- be readable, high-contrast, and at least as noticeable as ordinary
-  application credits;
-- be accessible without hovering, expanding a hidden menu, opening
-  developer tools, or searching through source files; and
-- remain visible for the entire period the Covered Material is used.
+The credit must include a working link to
+https://ghp.hummingbird.rf.gd/. It must be readable and must not be hidden
+in source comments, commit history, collapsed sections, hover states, or
+an obscure credits document. Keep the LICENSE file and this attribution
+with the source repository.
 
-A credit notice does NOT itself grant permission. Using Covered Material
-without Written Permission is unauthorized even if the required credit is
-displayed. No attribution requirement gives permission to use a trademark,
-logo, or Third-Party Material.
+If Written Permission is granted for a public website, application, or
+service, the authorization may require a more prominent user-facing credit.
+Unless the written permission states otherwise, that credit must appear on
+each user-facing application or website in a persistent footer or equally
+visible About/Credits area, be readable and high-contrast, and link to the
+official project.
+
+Attribution does NOT itself grant permission for a public deployment,
+commercial use, or packaged distribution. No attribution requirement
+grants permission to use a trademark, logo, or Third-Party Material.
 
 6. OWNERSHIP AND RESERVED RIGHTS
 
@@ -209,10 +237,13 @@ employment, or endorsement relationship.
 
 12. PRIOR RELEASES
 
-This version applies to Covered Material released under HRUL v1.0 on or
-after its effective date. It does not purport to revoke or retroactively
+This version applies to Covered Material released under HRUL v1.1 on or
+after its effective date. It expressly permits source-only public forks and
+repositories under Section 2, while reserving public deployment and packaged
+distribution for Written Permission. It does not purport to revoke or retroactively
 alter rights already granted to recipients under a prior license for an
-earlier version. Earlier copies or releases may remain subject to the
-terms under which they were originally distributed.
+earlier version. Earlier copies or releases may remain subject to the terms under which they
+were originally distributed. This version does not retroactively change
+those earlier grants.
 
 END OF LICENSE
