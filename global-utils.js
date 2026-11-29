@@ -311,8 +311,8 @@
     footer.id = 'siteLegalFooter';
     footer.className = 'site-footer';
     footer.innerHTML = `
-      <p>Original works © 2026 humming[bird]Tech. All rights reserved.</p>
-      <p>Source forks and non-web local builds are allowed with credit under <a href="LICENSE">HRUL v1.2</a>. Web-ready bundles, public deployment, and commercial use require permission.</p>`;
+      <p>© 2026 humming[bird]Tech. All rights reserved.</p>
+      <p>Source forks and non-web local builds are allowed with credit under <a href="https://ghp.hummingbird.rf.gd/LICENSE">HRUL v1.2</a>. Web-ready bundles, public deployment, and commercial use require permission.</p>`;
     document.body.appendChild(footer);
   }
 
@@ -378,7 +378,7 @@
           <p class="settings-description">The selected game opens when you click the large logo in the middle of Home. Close it to return to the logo. The small top-left logo always goes Home.</p>
         </section>
 
-        <section class="settings-section"><h3>Emergency disguise</h3>
+        <section class="settings-section"><h3>Screen Overlay</h3>
           <p class="settings-description">Show a full-screen cover image and switch the browser tab to match. Press Escape or click the top-left hint to hide it.</p>
           <div class="settings-action-row"><button id="settingEmergencyKeyButton" type="button">Change shortcut (F9)</button><button id="resetEmergencyKey" type="button">Reset shortcut</button></div>
           <p id="emergencyKeyHelp" class="settings-description">Choose one key. Browser shortcuts and keys pressed while typing are left alone.</p>
@@ -390,9 +390,9 @@
             <summary>Further optimization</summary>
             <p class="settings-description">Classroom is displayed directly from <code>img/overlays/google-classroom.png</code>. To change its teacher name or profile circles, edit that PNG image.</p>
           </details>
-          <label class="settings-check"><input id="settingDisguiseOnLeave" type="checkbox"><span>Turn on the disguise when I leave this tab</span></label>
-          <label class="settings-check"><input id="settingStayDisguisedOnReturn" type="checkbox"><span>Keep the disguise on when I come back</span></label>
-          <div class="settings-action-row"><button id="previewEmergencyDisguise" type="button">Preview emergency screen</button></div>
+          <label class="settings-check"><input id="settingDisguiseOnLeave" type="checkbox"><span>Show the screen overlay when I leave this tab</span></label>
+          <label class="settings-check"><input id="settingStayDisguisedOnReturn" type="checkbox"><span>Keep the screen overlay on when I come back</span></label>
+          <div class="settings-action-row"><button id="previewEmergencyDisguise" type="button">Preview screen overlay</button></div>
         </section>
 
         <section class="settings-section"><h3>Game browsing</h3>
