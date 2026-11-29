@@ -1,6 +1,6 @@
 # HummingEngine licensing and ownership
 
-Original HummingEngine application code and original interface materials created by humming[bird]Tech are covered by the **HummingbirdTech Restricted Use License (HRUL) v1.2** in [LICENSE](LICENSE). This is not an open-source license. Source may be downloaded, forked, edited, improved, and privately tested. Public source-only repositories are allowed with prominent credit. Public deployment, packaged distribution, and commercial or organizational use require prior written permission.
+Original HummingEngine application code and original interface materials created by humming[bird]Tech are covered by the **HummingbirdTech Restricted Use License (HRUL) v1.2** in [LICENSE](LICENSE). This is not an open-source license. Source may be downloaded, forked, edited, improved, and privately tested. Public source-only repositories are allowed with prominent credit. Public deployment and Web-Deployable Artifacts require prior written permission. Qualifying offline/local-use builds, installers, executables, and binaries may be distributed with this license and prominent credit if they cannot be deployed as a website or public service as distributed. Commercial or organizational use still requires prior written permission.
 
 ## Covered original HummingEngine work
 
