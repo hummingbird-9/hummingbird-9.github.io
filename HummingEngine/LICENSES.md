@@ -26,7 +26,7 @@ In particular, preserve `static/LICENSE` and `static/README.md`. The existence o
 
 ## Credit and permission
 
-Any public source-only fork must carry prominent credit near the top of its README. Any public deployment authorized in writing must carry a prominent, readable credit on each user-facing page or screen containing the authorized material:
+Any public source-only fork must carry prominent credit near the top of its README. Any permitted offline/local-use build must include the license and third-party notices and show prominent attribution in its About/Credits screen or, if none exists, in first-launch information or documentation supplied with the download. Any public deployment authorized in writing must carry a prominent, readable credit on each user-facing page or screen containing the authorized material:
 
 > Contains material from HummingEngine by humming[bird]Tech, used with written permission.
 
