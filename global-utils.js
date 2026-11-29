@@ -633,7 +633,7 @@
     classroom: {
       title: 'Home - Classroom',
       domain: 'classroom.google.com',
-      faviconUrl: 'img/overlays/google-classroom-favicon.png?v=20261129-5'
+      faviconUrl: 'https://classroom.google.com/favicon.ico'
     },
     khan: { title: 'Khan Academy', domain: 'khanacademy.org' },
     docs: {
