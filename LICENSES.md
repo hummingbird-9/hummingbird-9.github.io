@@ -1,6 +1,6 @@
 # Licensing and ownership
 
-The original website code and original materials created and owned by humming[bird]Tech are covered by the **HummingbirdTech Restricted Use License (HRUL) v1.1** in [LICENSE](LICENSE). This is a source-visible, permission-required license; it is not an open-source license.
+The original website code and original materials created and owned by humming[bird]Tech are covered by the **HummingbirdTech Restricted Use License (HRUL) v1.2** in [LICENSE](LICENSE). This is a source-visible, permission-required license; it is not an open-source license.
 
 ## Covered original work
 
@@ -23,7 +23,7 @@ Where original humming[bird]Tech code and third-party code are combined, HRUL co
 
 ## Permission and attribution
 
-Viewing, downloading, cloning, forking, editing, improving, and privately testing the source are allowed. Public source-only repositories and forks are also allowed if they retain prominent attribution, the license, and third-party notices. Public website or service deployment, packaged distribution, and commercial or organizational deployment require prior written permission. Giving credit alone is not permission.
+Viewing, downloading, cloning, forking, editing, improving, and privately testing the source are allowed. Public source-only repositories and forks are also allowed if they retain prominent attribution, the license, and third-party notices. Public website or service deployment, Web-Deployable Artifacts, and commercial or organizational deployment require prior written permission. Qualifying offline/local-use installers, executables, and binaries may be distributed with the license and visible credit when they cannot be deployed as a website or public service as distributed. Giving credit alone is not permission.
 
 When written permission is granted, the required visible attribution is:
 
@@ -33,4 +33,4 @@ The credit must be prominent and link to the official project at https://ghp.hum
 
 ## Prior versions
 
-Earlier versions were previously published with MIT and, briefly, GNU AGPL notices, followed by HRUL v1.0. HRUL v1.1 applies to the current version going forward; it does not claim to revoke rights already granted for copies of earlier releases under their original terms.
+Earlier versions were previously published with MIT and, briefly, GNU AGPL notices, followed by HRUL v1.0. HRUL v1.2 applies to the current version going forward; it does not claim to revoke rights already granted for copies of earlier releases under their original terms.
