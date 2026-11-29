@@ -33,4 +33,4 @@ The credit must be prominent and link to the official project at https://ghp.hum
 
 ## Prior versions
 
-Earlier versions were previously published with MIT and, briefly, GNU AGPL notices, followed by HRUL v1.0. HRUL v1.2 applies to the current version going forward; it does not claim to revoke rights already granted for copies of earlier releases under their original terms.
+Earlier versions were previously published with MIT and, briefly, GNU AGPL notices, followed by HRUL v1.2. HRUL v1.2 applies to the current version going forward; it does not claim to revoke rights already granted for copies of earlier releases under their original terms.
