@@ -25,7 +25,7 @@
     compactCards: false,
     showRecentlyPlayed: false,
     hideGameThumbnails: false,
-    logoClickGame: 'pong',
+    logoClickGame: 'tetris',
     pastAccentColors: [],
     disguiseTitle: '',
     disguiseFaviconUrl: '',
@@ -56,13 +56,19 @@
 
     // Settings from the prior v1 UI used different property names and hex accents.
     const source = { ...legacy, ...stored };
-    // The former built-in default was Flappy Bird; switch that old default to Pong once.
+    // Move users who received the previous automatic Pong default to Tetris once.
+    // An explicit non-default game selection is left unchanged.
     try {
-      const migrationKey = 'hummingbird_logo_game_default_pong_v1';
+      const migrationKey = 'hummingbird_logo_game_default_tetris_v2';
       if (!localStorage.getItem(migrationKey)) {
-        if (!source.logoClickGame || source.logoClickGame === 'flappy') {
-          source.logoClickGame = 'pong';
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, logoClickGame: 'pong' }));
+        const previousDefaultKey = 'hummingbird_logo_game_default_pong_v1';
+        const hadPreviousAutomaticDefault = Boolean(localStorage.getItem(previousDefaultKey));
+        if (hadPreviousAutomaticDefault && source.logoClickGame === 'pong') {
+          source.logoClickGame = 'tetris';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, logoClickGame: 'tetris' }));
+        } else if (!source.logoClickGame || source.logoClickGame === 'flappy') {
+          source.logoClickGame = 'tetris';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, logoClickGame: 'tetris' }));
         }
         localStorage.setItem(migrationKey, '1');
       }
