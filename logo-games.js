@@ -926,7 +926,7 @@
     context.font = 'bold 28px monospace';
     context.fillText(String(state.lines), 120, 365);
     context.font = 'bold 20px monospace';
-    context.fillText('LEVEL', 120, 360);
+    context.fillText('LEVEL', 120, 420);
     context.font = 'bold 28px monospace';
     context.fillText(String(state.level), 120, 465);
 
