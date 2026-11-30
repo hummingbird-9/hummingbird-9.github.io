@@ -10,7 +10,6 @@
     .feedback-embed-frame {
       display: block;
       width: 100%;
-      min-height: 900px;
       border: 0;
       border-radius: 9px;
       background: transparent;
@@ -39,23 +38,24 @@
         </div>
         <div class="submission-mode-buttons submission-request-types">
           <a id="reportProblemMode" class="utility-btn" href="#feedbackFormView"
-             data-form-url="https://forms.gle/CUCkv81pcHF97E3d6"
+             data-form-url="https://docs.google.com/forms/d/e/1FAIpQLSfUHDYDKOKt7mPLvSacKh3KiqEyqcE5oWCcgfQEcfLl249Rng/viewform?embedded=true"
+             data-form-height="586"
              data-form-title="Report a game problem">Report a game problem</a>
           <a id="suggestGameMode" class="utility-btn" href="#feedbackFormView"
-             data-form-url="https://forms.gle/dR171f8NJEn8LChEA"
+             data-form-url="https://docs.google.com/forms/d/e/1FAIpQLSdl8i1AxLPtBbzyIAlaK6klNNAsnnI3i_zxkRpMgqGNsLvx7g/viewform?embedded=true"
+             data-form-height="452"
              data-form-title="Suggest a game">Suggest a game</a>
         </div>
       </div>
 
       <div id="feedbackFormView" hidden>
         <div class="feedback-embed-actions">
-          <h2 id="feedbackFormTitle">Game feedback</h2>
+          <h2 id="feedbackFormTitle" tabindex="-1">Game feedback</h2>
           <a id="chooseAnotherForm" class="utility-btn" href="#gamesSubmitPanel">Choose another form</a>
         </div>
         <iframe id="feedbackFormFrame" class="feedback-embed-frame"
                 title="Game feedback form" loading="lazy"
-                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen></iframe>
+                frameborder="0" marginheight="0" marginwidth="0"></iframe>
       </div>
     </section>
   </main>
@@ -74,9 +74,10 @@
           formTitle.textContent = button.dataset.formTitle;
           formFrame.title = button.dataset.formTitle;
           formFrame.src = button.dataset.formUrl;
+          formFrame.height = button.dataset.formHeight;
           chooser.hidden = true;
           formView.hidden = false;
-          formTitle.focus?.();
+          formTitle.focus();
         });
       });
 
