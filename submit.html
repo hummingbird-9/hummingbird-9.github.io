@@ -6,23 +6,87 @@
   <title>Game Feedback — humming[bird]Tech</title>
   <link rel="stylesheet" href="style.css?v=20261128-default-accent-a1fca7-1">
   <link rel="shortcut icon" href="img/humming.png">
+  <style>
+    .feedback-embed-frame {
+      display: block;
+      width: 100%;
+      min-height: 900px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+    }
+    .feedback-embed-actions {
+      margin-bottom: 1rem;
+    }
+    .feedback-embed-actions .utility-btn {
+      cursor: pointer;
+    }
+    #feedbackFormView[hidden],
+    #feedbackFormChooser[hidden] {
+      display: none !important;
+    }
+  </style>
 </head>
 <body class="gallery-body">
   <main class="home-page-main submit-page-main">
     <h1>Game feedback</h1>
     <p class="content">Report something that is not working or suggest another game for the library.</p>
     <section id="gamesSubmitPanel" class="games-submit-panel">
-      <div class="games-submit-intro">
-        <h2>What would you like to send?</h2>
-        <p>Choose the form that matches your feedback.</p>
+      <div id="feedbackFormChooser">
+        <div class="games-submit-intro">
+          <h2>What would you like to send?</h2>
+          <p>Choose the form that matches your feedback.</p>
+        </div>
+        <div class="submission-mode-buttons submission-request-types">
+          <a id="reportProblemMode" class="utility-btn" href="#feedbackFormView"
+             data-form-url="https://forms.gle/CUCkv81pcHF97E3d6"
+             data-form-title="Report a game problem">Report a game problem</a>
+          <a id="suggestGameMode" class="utility-btn" href="#feedbackFormView"
+             data-form-url="https://forms.gle/dR171f8NJEn8LChEA"
+             data-form-title="Suggest a game">Suggest a game</a>
+        </div>
       </div>
-      <div class="submission-mode-buttons submission-request-types">
-        <a id="reportProblemMode" class="utility-btn" href="https://forms.gle/CUCkv81pcHF97E3d6">Report a game problem</a>
-        <a id="suggestGameMode" class="utility-btn" href="https://forms.gle/dR171f8NJEn8LChEA">Suggest a game</a>
+
+      <div id="feedbackFormView" hidden>
+        <div class="feedback-embed-actions">
+          <h2 id="feedbackFormTitle">Game feedback</h2>
+          <a id="chooseAnotherForm" class="utility-btn" href="#gamesSubmitPanel">Choose another form</a>
+        </div>
+        <iframe id="feedbackFormFrame" class="feedback-embed-frame"
+                title="Game feedback form" loading="lazy"
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
       </div>
     </section>
   </main>
 
   <script src="global-utils.js?v=20261129-logo-default-tetris"></script>
+  <script>
+    (() => {
+      const chooser = document.getElementById('feedbackFormChooser');
+      const formView = document.getElementById('feedbackFormView');
+      const formFrame = document.getElementById('feedbackFormFrame');
+      const formTitle = document.getElementById('feedbackFormTitle');
+
+      document.querySelectorAll('[data-form-url]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault();
+          formTitle.textContent = button.dataset.formTitle;
+          formFrame.title = button.dataset.formTitle;
+          formFrame.src = button.dataset.formUrl;
+          chooser.hidden = true;
+          formView.hidden = false;
+          formTitle.focus?.();
+        });
+      });
+
+      document.getElementById('chooseAnotherForm').addEventListener('click', (event) => {
+        event.preventDefault();
+        formFrame.src = 'about:blank';
+        formView.hidden = true;
+        chooser.hidden = false;
+      });
+    })();
+  </script>
 </body>
 </html>
