@@ -3,6 +3,8 @@
 
   // Keep the preference key used by the latest published site version so existing settings migrate cleanly.
   const SETTINGS_KEY = 'hummingbird_site_preferences_v1';
+  const SITE_APPEARANCE_CHANNEL = 'hummingbird-site-appearance-v1';
+  let siteAppearanceChannel = null;
   const LEGACY_SETTINGS_KEY = 'hummingbird-site-settings-v2';
   const LOGO_URL = 'img/humminglogo.png';
   const TAB_PRESETS_KEY = 'hummingbird_tab_disguise_presets_v1';
@@ -167,6 +169,12 @@
       window.dispatchEvent(new CustomEvent('hummingbird-settings-updated', {
         detail: { ...settings }
       }));
+      try {
+        if ('BroadcastChannel' in window) {
+          siteAppearanceChannel ||= new BroadcastChannel(SITE_APPEARANCE_CHANNEL);
+          siteAppearanceChannel.postMessage({ type: 'settings-updated' });
+        }
+      } catch (_) {}
     } catch (error) {
       console.warn('Could not save Hummingbird settings:', error);
     }
