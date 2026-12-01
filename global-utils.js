@@ -16,6 +16,7 @@
     glassOpacity: 0,
     glassBlur: 10,
     liquidGlass: true,
+    autoAccent: true,
     accent: 'green',
     customAccent: '#A1FCA7',
     fontScale: 100,
@@ -93,18 +94,20 @@
     const backgroundOptions = ['gradient', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
 
+    const autoAccent = source.autoAccent === undefined ? true : source.autoAccent === true;
     let accent = source.accent ?? DEFAULTS.accent;
     let customAccent = source.customAccent || DEFAULTS.customAccent;
     if (typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent)) {
       customAccent = accent;
       accent = 'custom';
     }
-    if (!['green', 'blue', 'violet', 'amber', 'slate', 'custom', 'auto'].includes(accent)) accent = DEFAULTS.accent;
+    if (accent === 'auto' || !['green', 'blue', 'violet', 'amber', 'slate', 'custom'].includes(accent)) accent = DEFAULTS.accent;
 
     return {
       ...DEFAULTS,
       brightness: 'normal',
       background,
+      autoAccent,
       surfaceStyle: ['glass', 'solid', 'minimal', 'flat'].includes(source.surfaceStyle)
         ? source.surfaceStyle
         : (source.liquidGlass === false || source.glass === false ? 'solid' : DEFAULTS.surfaceStyle),
@@ -146,7 +149,8 @@
         ...settings,
         theme: settings.brightness,
         background: settings.background === 'gradient' ? 'original' : settings.background,
-        accent: settings.accent === 'custom' ? settings.customAccent : settings.accent,
+        // Keep the legacy accent field compatible with older cached site scripts.
+        accent: settings.autoAccent ? 'auto' : (settings.accent === 'custom' ? settings.customAccent : settings.accent),
         fontScale: String(settings.fontScale),
         compact: Boolean(settings.compactCards),
         motion: Boolean(settings.reducedMotion),
@@ -282,7 +286,7 @@
     // --panel is defined on :root, so opacity must live there as well.
     document.documentElement.style.setProperty('--glass-opacity', `${clamp(settings.glassOpacity, 0, 90) / 100}`);
     body.style.setProperty('--glass-blur', `${clamp(settings.glassBlur, 0, 24)}px`);
-    const activeAccent = accentColor(settings.accent);
+    const activeAccent = settings.autoAccent ? automaticAccentColor() : accentColor(settings.accent);
     document.documentElement.style.setProperty('--accent', activeAccent);
     body.style.setProperty('--accent', activeAccent);
     body.style.setProperty('--custom-page-background', settings.customBackground);
@@ -291,6 +295,7 @@
     if (browserThemeColor) browserThemeColor.content = backgroundSampleColor();
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));
     updateHeaderLabels();
+    updateAccentControls();
     applyTabDisguise();
   }
 
@@ -448,7 +453,9 @@
             <option value="solid-black">Black</option><option value="solid-dark-gray">Dark gray</option><option value="solid-gray">Gray</option><option value="solid-red">Red</option><option value="solid-orange">Orange</option><option value="solid-yellow">Yellow</option><option value="solid-green">Green</option><option value="solid-blue">Blue</option><option value="solid-purple">Purple</option><option value="solid-pink">Pink</option>
             <option value="custom">Custom color</option></select></label>
           <label class="settings-field"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
-          <label class="settings-field"><span>Accent color</span><select id="settingAccent"><option value="auto">Automatic (based on background)</option><option value="green">Green</option><option value="blue">Muted teal</option><option value="violet">Plum</option><option value="amber">Warm</option><option value="slate">Graphite</option><option value="custom">Custom</option></select></label>
+          <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
+          <p class="settings-description">When enabled, the accent follows the selected background. Turn it off to choose a preset or custom color.</p>
+          <label class="settings-field"><span>Accent color</span><select id="settingAccent"><option value="green">Green</option><option value="blue">Muted teal</option><option value="violet">Plum</option><option value="amber">Warm</option><option value="slate">Graphite</option><option value="custom">Custom</option></select></label>
           <label class="settings-field"><span>Pick a custom accent</span><input id="settingCustomAccent" type="color" aria-label="Custom accent color"></label>
           <div class="settings-past-colors"><span>Past colors</span><div id="pastAccentColors" class="past-accent-swatches" aria-label="Previously used accent colors"></div></div>
           <label class="settings-field"><span>Text size</span><select id="settingFontScale"><option value="90">Small</option><option value="100">Default</option><option value="110">Large</option><option value="120">Extra large</option><option value="130">Huge</option></select></label>
@@ -483,6 +490,29 @@
           <label class="settings-check"><input id="settingDisguiseOnLeave" type="checkbox"><span>Show the screen overlay when I leave this tab</span></label>
           <label class="settings-check"><input id="settingStayDisguisedOnReturn" type="checkbox"><span>Keep the screen overlay on when I come back</span></label>
           <div class="settings-action-row"><button id="previewEmergencyDisguise" type="button">Preview screen overlay</button></div>
+          <div class="settings-subsection" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--panel-border)">
+            <h4 style="margin:0 0 12px;font-size:.9rem;letter-spacing:.045em;text-transform:uppercase;color:var(--page-text)">Tab disguise</h4>
+            <label class="settings-field"><span>Tab title</span><input id="settingDisguiseTitle" type="text" maxlength="100" placeholder="Title shown in the browser tab"></label>
+            <label class="settings-field"><span>Favicon URL (optional)</span><input id="settingDisguiseFaviconUrl" type="url" placeholder="https://example.com/favicon.ico"></label>
+            <label class="settings-field"><span>Upload a favicon</span><input id="settingDisguiseFaviconFile" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"></label>
+            <div class="settings-preset-grid" aria-label="Built-in tab disguises">
+              <button type="button" data-tab-preset="classroom">🏫 Google Classroom</button>
+              <button type="button" data-tab-preset="khan">📚 Khan Academy</button>
+              <button type="button" data-tab-preset="docs">📄 Google Docs</button>
+              <button type="button" data-tab-preset="youtube">▶️ YouTube</button>
+              <button type="button" data-tab-preset="wikipedia">📖 Wikipedia</button>
+              <button type="button" data-tab-preset="desmos">📐 Desmos</button>
+              <button type="button" data-tab-preset="quizlet">🗂️ Quizlet</button>
+              <button type="button" data-tab-preset="gmail">✉️ Gmail</button>
+              <button type="button" data-tab-preset="drive">📁 Google Drive</button>
+              <button type="button" data-tab-preset="canvas">🎓 Canvas</button>
+            </div>
+            <div class="settings-preset-manager">
+              <label class="settings-field"><span>My presets</span><select id="myTabPresets"><option value="">No saved presets</option></select></label>
+              <div class="settings-action-row"><button id="saveTabPreset" type="button">Save current as preset</button><button id="applyTabPreset" type="button">Apply saved preset</button></div>
+            </div>
+            <div class="settings-action-row"><button id="applyTabDisguise" type="button">Apply tab disguise</button><button id="clearTabDisguise" type="button">Clear disguise</button></div>
+          </div>
         </section>
 
         <section class="settings-section"><h3>Game browsing</h3>
@@ -503,28 +533,7 @@
           <label class="settings-check"><input id="settingContextMenu" type="checkbox"><span>Use the custom right-click menu</span></label>
         </section>
 
-        <section class="settings-section"><h3>Tab disguise</h3>
-          <label class="settings-field"><span>Tab title</span><input id="settingDisguiseTitle" type="text" maxlength="100" placeholder="Title shown in the browser tab"></label>
-          <label class="settings-field"><span>Favicon URL (optional)</span><input id="settingDisguiseFaviconUrl" type="url" placeholder="https://example.com/favicon.ico"></label>
-          <label class="settings-field"><span>Upload a favicon</span><input id="settingDisguiseFaviconFile" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"></label>
-          <div class="settings-preset-grid" aria-label="Built-in tab disguises">
-            <button type="button" data-tab-preset="classroom">🏫 Google Classroom</button>
-            <button type="button" data-tab-preset="khan">📚 Khan Academy</button>
-            <button type="button" data-tab-preset="docs">📄 Google Docs</button>
-            <button type="button" data-tab-preset="youtube">▶️ YouTube</button>
-            <button type="button" data-tab-preset="wikipedia">📖 Wikipedia</button>
-            <button type="button" data-tab-preset="desmos">📐 Desmos</button>
-            <button type="button" data-tab-preset="quizlet">🗂️ Quizlet</button>
-            <button type="button" data-tab-preset="gmail">✉️ Gmail</button>
-            <button type="button" data-tab-preset="drive">📁 Google Drive</button>
-            <button type="button" data-tab-preset="canvas">🎓 Canvas</button>
-          </div>
-          <div class="settings-preset-manager">
-            <label class="settings-field"><span>My presets</span><select id="myTabPresets"><option value="">No saved presets</option></select></label>
-            <div class="settings-action-row"><button id="saveTabPreset" type="button">Save current as preset</button><button id="applyTabPreset" type="button">Apply saved preset</button></div>
-          </div>
-          <div class="settings-action-row"><button id="applyTabDisguise" type="button">Apply tab disguise</button><button id="clearTabDisguise" type="button">Clear disguise</button></div>
-        </section>
+  
       </div>
       <div class="settings-footer">
         <button class="settings-reset" id="settingsReset" type="button">Reset preferences</button>
@@ -546,7 +555,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBackground: 'background', settingAccent: 'accent',
+      settingBackground: 'background', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -690,6 +699,19 @@
     settings.pastAccentColors = [color, ...(settings.pastAccentColors || []).filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 10);
   }
 
+  function updateAccentControls() {
+    const disabled = settings.autoAccent === true;
+    ['settingAccent', 'settingCustomAccent'].forEach(id => {
+      const control = document.getElementById(id);
+      if (control) control.disabled = disabled;
+    });
+    const container = document.getElementById('pastAccentColors');
+    if (container) {
+      container.setAttribute('aria-disabled', String(disabled));
+      container.querySelectorAll('button').forEach(button => { button.disabled = disabled; });
+    }
+  }
+
   function renderPastAccentColors() {
     const container = document.getElementById('pastAccentColors');
     if (!container) return;
@@ -717,6 +739,7 @@
       empty.textContent = 'Your recent custom colors will appear here.';
       container.appendChild(empty);
     }
+    updateAccentControls();
   }
 
   const BUILT_IN_TAB_PRESETS = {
@@ -1071,7 +1094,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur, settingSurfaceStyle: settings.surfaceStyle,
