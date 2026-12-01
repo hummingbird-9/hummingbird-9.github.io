@@ -3344,7 +3344,7 @@ body.lightweight-mode .liquid-glass-backdrop svg {
 
 
 
-/* Restore the original translucent top-tab styling from the earlier site CSS. */
+/* Exact pre-glass navigation tabs: transparent at rest, panel surface on hover/selection. */
 #siteHeader .site-header-actions .site-tab {
   display:inline-flex !important;
   align-items:center !important;
@@ -3354,8 +3354,7 @@ body.lightweight-mode .liquid-glass-backdrop svg {
   padding:9px 13px !important;
   border:0 !important;
   border-radius:8px !important;
-  border-bottom:0 !important;
-  background:rgba(0,0,0,.10) !important;
+  background:transparent !important;
   color:var(--page-muted) !important;
   box-shadow:none !important;
   backdrop-filter:none !important;
@@ -3369,7 +3368,7 @@ body.lightweight-mode .liquid-glass-backdrop svg {
   filter:none !important;
   transform:none !important;
   text-shadow:none !important;
-  transition:background .16s ease,color .16s ease,box-shadow .16s ease !important;
+  transition:background .16s ease,color .16s ease !important;
 }
 #siteHeader .site-header-actions .site-tab::before,
 #siteHeader .site-header-actions .site-tab::after {
@@ -3380,9 +3379,10 @@ body.lightweight-mode .liquid-glass-backdrop svg {
 #siteHeader .site-header-actions .site-tab:hover,
 #siteHeader .site-header-actions .site-tab.is-current,
 #siteHeader .site-header-actions .site-settings-tab[aria-expanded="true"] {
-  background:rgba(0,0,0,.23) !important;
+  background:var(--panel) !important;
   color:var(--page-text) !important;
   transform:none !important;
+  box-shadow:none !important;
 }
 #siteHeader .site-header-actions .site-tab.is-current {
   box-shadow:inset 0 -2px 0 var(--accent) !important;
