@@ -3344,55 +3344,59 @@ body.lightweight-mode .liquid-glass-backdrop svg {
 
 
 
-/* Classic navigation: faint white surface, square edges, and a gentle hover lift. */
-body.theme-normal #siteHeader .site-header-actions .site-tab {
-  min-height:38px !important;
-  margin:0 !important;
-  padding:8px 12px !important;
-  border:0 !important;
+/* Header motion from the uploaded archive. */
+#siteHeader .site-tab {
+  position:relative !important;
+  transform:translateY(0) !important;
+  transition:
+    transform .2s cubic-bezier(.2,.8,.2,1),
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease !important;
+  will-change:transform;
+}
+#siteHeader .site-tab:hover,
+#siteHeader .site-settings-tab[aria-expanded="true"] {
+  transform:translateY(-2px) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.16) !important;
+}
+#siteHeader .site-tab:active {
+  transform:translateY(0) scale(.98) !important;
+}
+
+/* Exact Classic/Normal tab treatment from the uploaded repository ZIP. */
+body.theme-normal #siteHeader .site-tab {
+  min-height:42px !important;
+  padding:5px 10px 7px !important;
+  border:2px solid transparent !important;
+  border-bottom:3px solid transparent !important;
   border-radius:0 !important;
-  outline:0 !important;
-  background:rgba(255,255,255,.055) !important;
-  color:var(--page-text) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 7px rgba(0,0,0,.10) !important;
-  backdrop-filter:blur(var(--glass-blur)) saturate(130%) !important;
-  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(130%) !important;
-  font:inherit !important;
-  font-size:12px !important;
-  font-weight:600 !important;
-  line-height:1.2 !important;
-  text-decoration:none !important;
-  white-space:nowrap !important;
-  transform:translateY(0) !important;
-  text-shadow:none !important;
-  transition:transform .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease !important;
+  background:transparent !important;
+  color:#fff !important;
+  opacity:.72 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  font-weight:700 !important;
 }
-body.theme-normal #siteHeader .site-header-actions .site-tab:hover,
-body.theme-normal #siteHeader .site-header-actions .site-settings-tab[aria-expanded="true"] {
-  border:0 !important;
-  outline:0 !important;
-  background:rgba(255,255,255,.10) !important;
-  color:var(--page-text) !important;
+body.theme-normal #siteHeader .site-tab:hover {
+  opacity:1 !important;
+  border-color:transparent !important;
+  border-bottom-color:transparent !important;
+  background:rgba(0,0,0,.28) !important;
+  color:#fff !important;
   transform:translateY(-2px) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.19),0 6px 14px rgba(0,0,0,.17) !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.2) !important;
 }
-body.theme-normal #siteHeader .site-header-actions .site-tab.is-current {
-  border:0 !important;
-  background:rgba(255,255,255,.07) !important;
-  box-shadow:inset 0 -2px 0 var(--accent),inset 0 1px 0 rgba(255,255,255,.13),0 2px 7px rgba(0,0,0,.10) !important;
+body.theme-normal #siteHeader .site-tab.is-current {
+  opacity:1 !important;
+  color:var(--accent) !important;
+  border-color:transparent !important;
+  border-bottom:3px solid var(--accent) !important;
+  background:transparent !important;
+  box-shadow:none !important;
 }
-body.theme-normal #siteHeader .site-header-actions .site-tab.is-current:hover {
-  transform:translateY(-2px) !important;
-  background:rgba(255,255,255,.11) !important;
-  box-shadow:inset 0 -2px 0 var(--accent),inset 0 1px 0 rgba(255,255,255,.20),0 6px 14px rgba(0,0,0,.17) !important;
-}
-body.theme-normal #siteHeader .site-header-actions .site-tab:active {
-  transform:translateY(0) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 3px rgba(0,0,0,.10) !important;
-}
-@media(max-width:760px) {
-  body.theme-normal #siteHeader .site-header-actions .site-tab {
-    white-space:nowrap !important;
-    padding:8px 10px !important;
-  }
+body.theme-normal #siteHeader .site-tab.is-current:hover {
+  background:rgba(0,0,0,.22) !important;
 }
