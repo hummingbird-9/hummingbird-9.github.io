@@ -3333,11 +3333,10 @@ body.reduced-motion.liquid-glass-controls :is(.search-bar,input[type="search"],.
   from { transform:scale(1.015) translate3d(-.35%,.15%,0); }
   to { transform:scale(1.04) translate3d(.35%,-.15%,0); }
 }
-body.reduced-motion .liquid-glass-backdrop svg,
+body.reduced-motion .liquid-glass-backdrop svg { animation:none !important; }
 @media(prefers-reduced-motion:reduce) {
   .liquid-glass-backdrop svg { animation:none !important; }
 }
-body.lightweight-mode.liquid-glass-backdrop,
 body.lightweight-mode .liquid-glass-backdrop svg {
   animation:none !important;
 }
