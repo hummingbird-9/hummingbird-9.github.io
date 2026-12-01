@@ -686,6 +686,7 @@
       grid.appendChild(category);
     }
 
+    grid.classList.add('settings-category-content');
     grid.dataset.organized = 'true';
     const layout = document.createElement('div');
     layout.className = 'settings-layout';
