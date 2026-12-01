@@ -4,8 +4,8 @@
   --hb-text: #f2fff5;
   --hb-muted: rgba(226, 245, 232, .72);
   --hb-border: rgba(222, 255, 232, .2);
-  --hb-accent: #76e6a0;
-  --hb-accent-contrast: #092012;
+  --hb-accent: var(--accent, #A1FCA7);
+  --hb-accent-contrast: var(--page-text, #092012);
   --hb-shadow: 0 18px 55px rgba(0, 0, 0, .2);
   --hb-font-scale: 1;
 }
@@ -63,7 +63,7 @@ button:hover, .open-page-btn:hover, .utility-btn:hover {
 }
 .game-card h3 { color: var(--hb-accent); }
 .game-card p, .content { color: var(--hb-muted); }
-body.light-theme-profile .game-card h3 { color: #176b36; }
+body.light-theme-profile .game-card h3 { color: var(--accent, var(--hb-accent)); }
 body[data-compact="true"] .gallery-container { gap: 12px; }
 body[data-compact="true"] .game-card { padding: 9px !important; }
 body[data-glass="false"] button,
