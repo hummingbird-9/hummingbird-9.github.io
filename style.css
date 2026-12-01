@@ -2480,3 +2480,102 @@ body.theme-normal .site-header .site-tab.is-current {
   border-bottom-color:var(--accent) !important;
   color:var(--accent) !important;
 }
+
+
+/* Organized settings navigation and manual accent overrides. */
+body.settings-page .settings-layout {
+  display:grid !important;
+  grid-template-columns:190px minmax(0,1fr);
+  align-items:start;
+  gap:36px;
+  width:100%;
+}
+body.settings-page .settings-category-nav {
+  position:sticky;
+  top:82px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+body.settings-page .settings-category-button {
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:11px 13px !important;
+  border:1px solid transparent !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  color:var(--page-muted) !important;
+  box-shadow:none !important;
+  text-align:left !important;
+  font-size:.86rem !important;
+  font-weight:600 !important;
+  cursor:pointer;
+}
+body.settings-page .settings-category-button:hover {
+  transform:none !important;
+  border-color:var(--panel-border) !important;
+  background:color-mix(in srgb,var(--panel) 70%,transparent) !important;
+  color:var(--page-text) !important;
+}
+body.settings-page .settings-category-button[aria-pressed="true"] {
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--panel-border)) !important;
+  background:color-mix(in srgb,var(--accent) 13%,transparent) !important;
+  color:var(--page-text) !important;
+}
+body.settings-page .settings-category-button[hidden],
+body.settings-page .settings-category-panel[hidden] {
+  display:none !important;
+}
+body.settings-page .settings-category-content {
+  min-width:0;
+}
+body.settings-page .settings-category-panel {
+  min-width:0;
+}
+body.settings-page .settings-category-panel > .settings-section:first-child {
+  padding-top:0 !important;
+}
+body.settings-page .settings-accent-controls {
+  margin:14px 0 4px;
+  padding:13px 15px;
+  border:1px solid var(--panel-border);
+  border-radius:10px;
+  background:color-mix(in srgb,var(--panel) 48%,transparent);
+}
+body.settings-page .settings-accent-controls .settings-check {
+  margin-top:0;
+}
+body.settings-page .settings-accent-controls .settings-description {
+  margin:5px 0 12px 28px;
+}
+body.settings-page .settings-accent-manual {
+  padding-top:9px;
+  border-top:1px solid var(--panel-border);
+}
+body.settings-page .settings-accent-manual .settings-field:first-child {
+  margin-top:8px;
+}
+body.settings-page .settings-accent-controls[data-mode="automatic"] .settings-accent-manual {
+  opacity:.9;
+}
+@media(max-width:760px) {
+  body.settings-page .settings-layout {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  body.settings-page .settings-category-nav {
+    position:static;
+    flex-direction:row;
+    gap:5px;
+    overflow-x:auto;
+    padding:2px 0 7px;
+    scrollbar-width:thin;
+  }
+  body.settings-page .settings-category-button {
+    flex:0 0 auto;
+    width:auto !important;
+    white-space:nowrap;
+  }
+}
