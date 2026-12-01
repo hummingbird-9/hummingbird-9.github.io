@@ -615,6 +615,28 @@
 
       if (!forceRefresh && cached && Array.isArray(cached.games) && Date.now() - cached.savedAt < CACHE_TTL) {
         games = cached.games;
+        // Refresh the small cover manifest even when the larger game catalog is cached.
+        // This lets browsers pick up newly indexed covers without waiting for catalog expiry.
+        try {
+          const manifestResponse = await fetch(COVER_MANIFEST_URL, { headers: { Accept: 'application/json' } });
+          if (manifestResponse.ok) {
+            const manifestData = await manifestResponse.json();
+            if (manifestData && manifestData.covers && typeof manifestData.covers === 'object') {
+              const covers = manifestData.covers;
+              const manifestComplete = manifestData.complete === true;
+              games = games.map(game => ({
+                ...game,
+                coverPath: typeof covers[game.folder] === 'string' ? covers[game.folder] : '',
+                coverManifestKnown: Boolean(covers[game.folder]) || manifestComplete
+              }));
+              const compactGames = games.map(({ files, ...game }) => game);
+              try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: cached.savedAt, games: compactGames })); }
+              catch (cacheError) { console.warn('Could not update the cached cover manifest:', cacheError); }
+            }
+          }
+        } catch (manifestError) {
+          console.warn('Could not refresh the saved cover manifest:', manifestError);
+        }
         applySearch();
         setStatus('Loaded the saved game list. Game files load from ' + gameSourceLabel() + '.');
         openGameFromAddress();
