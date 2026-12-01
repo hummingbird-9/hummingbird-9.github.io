@@ -120,3 +120,14 @@ body.theme-normal #siteHeader .site-header-actions a.site-tab:active {
     will-change:auto !important;
   }
 }
+
+
+
+/* The idle tabs have no bottom rule; only the selected tab receives an underline. */
+body.theme-normal #siteHeader .site-header-actions a.site-tab:not(.is-current) {
+  border-bottom:0 !important;
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab:not(.is-current):hover,
+body.theme-normal #siteHeader .site-header-actions a.site-settings-tab:not(.is-current)[aria-expanded="true"] {
+  border-bottom:0 !important;
+}
