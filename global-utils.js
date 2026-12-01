@@ -543,6 +543,10 @@
     // complementary hue (which turned the original green into pink/purple).
     if (settings.background === 'gradient') return '#A1FCA7';
 
+    // Charcoal uses a neutral, readable charcoal-gray accent rather than
+    // deriving a blue cast from the dark background sample.
+    if (settings.background === 'charcoal') return '#A7ADB2';
+
     const sample = backgroundSampleColor();
     const [r, g, b] = hexToRgb(sample).map(value => value / 255);
     const max = Math.max(r, g, b), min = Math.min(r, g, b), chroma = max - min;
