@@ -275,7 +275,7 @@ body.compact-cards .game-card > .game-thumbnail { height: 92px; margin-bottom: 7
 .game-about-dialog::backdrop { background: rgba(0,0,0,.78); }
 .game-about-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .game-about-header h2 { margin: 0; }
-.game-about-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow: auto; font: .95rem/1.55 'Segoe UI',sans-serif; color: #e5f2e5; }
+.game-about-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow: auto; font: .95rem/1.55 'Segoe UI',sans-serif; color: #edf0f4; }
 
 /* Settings panel */
 .site-settings-dialog { width: min(620px,calc(100vw - 28px)); max-width: 620px; max-height: min(88vh,850px); padding: 0; overflow: auto; border: 1px solid var(--panel-border); border-radius: calc(var(--corner-radius) + 4px); background: #14171b; color: #f4faf6; box-shadow: 0 24px 90px rgba(0,0,0,.48); }
@@ -1693,14 +1693,14 @@ body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(
 body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab):hover {
   border-color:rgba(255,255,255,.62) !important;
   background:color-mix(in srgb,var(--panel) 78%,var(--accent) 22%) !important;
-  color:#fff !important;
+  color:var(--page-text) !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 9px 22px rgba(0,0,0,.2) !important;
   transform:translateY(-2px);
   filter:none !important;
 }
 body.theme-normal :is(button,.open-page-btn,.utility-btn,.site-control-btn):not(.site-tab):active {
   transform:translateY(0) scale(.985);
-  background:rgba(5,35,17,.82) !important;
+  background:color-mix(in srgb,var(--panel) 72%,var(--accent) 28%) !important;
 }
 body.theme-normal .search-bar,
 body.theme-normal input[type="search"],
