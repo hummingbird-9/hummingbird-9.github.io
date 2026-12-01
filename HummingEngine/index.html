@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a2e0a">
+  <meta name="theme-color" content="#30363b">
   <meta name="app-base" content="/HummingEngine/">
   <meta name="app-host" content="github-pages">
   <base href="/HummingEngine/">
   <title>HummingProxy</title>
-  <link rel="stylesheet" href="style.css?v=20261201-baseline-linked-theme-1">
-  <script src="app.js?v=20261201-baseline-linked-theme-1" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261201-charcoal-scramjet-2-1-0">
+  <script src="app.js?v=20261201-charcoal-scramjet-2-1-0" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -91,7 +91,7 @@
       <label class="field">Browser tab title<input id="customTabTitle" type="text" maxlength="80" placeholder="HummingProxy"></label>
       <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="../img/humming.png"></label>
       <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
-      <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (Pages default; experimental)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
+      <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.1.0 (stable)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
       <label class="toggle"><span>Automatically fall back to the other Scramjet version if the selected one fails<small>Turn off to show the startup error without switching engines</small></span><input id="autoFallback" type="checkbox" checked></label>
       <label class="field">Transport<select id="transport"><option value="epoxy">Epoxy (lighter; recommended)</option><option value="libcurl">libcurl (compatibility)</option></select><small>Epoxy is lighter on slower devices. Switch to libcurl if a site has compatibility problems.</small></label>
       <label class="toggle"><span>Enable adblock<small>Basic page-element hiding only</small></span><input id="adblock" type="checkbox"></label>
@@ -99,7 +99,7 @@
       <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
       <details class="appearance-options" open><summary>Appearance and customization</summary>
         <label class="toggle"><span>Match Hummingbird website colors<small>Use the website's current background and accent automatically.</small></span><input id="followWebsiteColors" type="checkbox" checked></label>
-        <label class="field">Color preset<select id="theme"><option value="classic">Classic HummingProxy</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
+        <label class="field">Color preset<select id="theme"><option value="charcoal">Charcoal</option><option value="classic">Classic (green)</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
         <div class="color-options"><label>Background A<input id="colorA" type="color"></label><label>Background B<input id="colorB" type="color"></label><label>Accent<input id="accent" type="color"></label></div>
         <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
         <label class="field">Home background image URL<input id="pageBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
