@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const defaults = {engine:'google',transport:'epoxy',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',followWebsiteColors:true,newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'epoxy',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'charcoal',colorA:'#252a2f',colorB:'#30363b',accent:'#A7ADB2',followWebsiteColors:true,newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
@@ -11,7 +11,7 @@ if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcu
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
 const WEBSITE_APPEARANCE_KEY='hummingbird_site_appearance_runtime_v1';
 const WEBSITE_APPEARANCE_CHANNEL='hummingbird-site-appearance-v1';
-const WEBSITE_COLOR_CHOICE_KEY='hummingproxy-site-colors-choice-v2';
+const WEBSITE_COLOR_CHOICE_KEY='hummingproxy-site-colors-choice-v3';
 if(read(WEBSITE_COLOR_CHOICE_KEY,null)===null){
   settings.followWebsiteColors=true;
   try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'true');}catch{}
@@ -72,14 +72,61 @@ const relativeLuminance=hex=>{
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
 };
 function getWebsitePalette(){
-  const appearance=read(WEBSITE_APPEARANCE_KEY,null);
-  if(!appearance||!validHex(appearance.baseColor)||!validHex(appearance.accent))return null;
+  let appearance=read(WEBSITE_APPEARANCE_KEY,null);
+  // The first HummingEngine visit may happen before the main site's runtime
+  // publisher has run in this browser tab. Reconstruct its saved background.
+  if(!appearance||!validHex(appearance.baseColor)||!validHex(appearance.accent)){
+    const prefs=read('hummingbird_site_preferences_v1',null)||read('hummingbird-site-settings-v2',null);
+    const backgroundRaw=prefs?.background||'charcoal';
+    const background=backgroundRaw==='original'||backgroundRaw==='gradient'?'classic':backgroundRaw;
+    const samples={
+      classic:'#1a5d1a',forest:'#164b2a',midnight:'#243954',slate:'#354655',
+      sunrise:'#9b5941',ocean:'#164b58',charcoal:'#30363b',lavender:'#6b5f80',
+      sand:'#e3d2b2',paper:'#f4f1e8',plain:'#ffffff',
+      'solid-black':'#000000','solid-dark-gray':'#303030','solid-gray':'#808080',
+      'solid-red':'#c62828','solid-orange':'#d96b19','solid-yellow':'#f2c94c',
+      'solid-green':'#1f7a3c','solid-blue':'#2463a6','solid-purple':'#6b43a0','solid-pink':'#b83280'
+    };
+    const baseColor=background==='custom'&&validHex(prefs?.customBackground)
+      ?prefs.customBackground:(samples[background]||'#30363b');
+    const manualAccent={
+      green:'#A1FCA7',blue:'#718b91',violet:'#897d91',amber:'#b58b53',slate:'#A1ACA4'
+    };
+    const accent=prefs?.autoAccent===false
+      ?(validHex(prefs?.customAccent)?prefs.customAccent:(manualAccent[prefs?.accent]||'#A1FCA7'))
+      :(background==='classic'?'#A1FCA7':mixHexColors(baseColor,'#ffffff',relativeLuminance(baseColor)>.18?.55:.68));
+    const gradients={
+      classic:'linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a)',
+      forest:'radial-gradient(ellipse at 50% 0%,#164b2a,#092515 58%,#04130b)',
+      midnight:'radial-gradient(ellipse at 50% 0%,#17243a,#080d18 55%,#03050a)',
+      slate:'linear-gradient(145deg,#202a35,#101820 55%,#090e13)',
+      sunrise:'linear-gradient(135deg,#3b2630,#75412f 48%,#192a2d)',
+      ocean:'linear-gradient(145deg,#0b2830,#164b58 55%,#08232a)',
+      charcoal:'linear-gradient(145deg,#30363b,#20272d 58%,#151a1f)',
+      lavender:'linear-gradient(145deg,#343044,#514766 55%,#292638)',
+      sand:'linear-gradient(135deg,#5e503d,#887557 52%,#493f32)',
+      paper:'linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da)'
+    };
+    appearance={
+      baseColor,accent,background,
+      backgroundStyle:prefs?.backgroundStyle||'gradient',
+      pageBackground:gradients[background]||baseColor
+    };
+  }
+  if(!validHex(appearance.baseColor)||!validHex(appearance.accent))return null;
   const light=relativeLuminance(appearance.baseColor)>.18;
+  const gradientBackground=appearance.backgroundStyle==='gradient'
+    &&typeof appearance.pageBackground==='string'
+    &&/^(linear|radial)-gradient\(/i.test(appearance.pageBackground.trim())
+    ?appearance.pageBackground
+    :appearance.baseColor;
   return {
     baseColor:appearance.baseColor,
     colorA:mixHexColors(appearance.baseColor,'#000000',light?.68:.34),
     colorB:mixHexColors(appearance.baseColor,'#000000',light?.50:.12),
-    accent:appearance.accent
+    accent:appearance.accent,
+    pageBackground:gradientBackground,
+    backgroundStyle:appearance.backgroundStyle||'gradient'
   };
 }
 function applyAppearance(){
@@ -100,6 +147,8 @@ function applyAppearance(){
   root.style.setProperty('--color-b',activePalette.colorB);
   root.style.setProperty('--accent',activePalette.accent);
   root.style.setProperty('--site-theme-base',websitePalette?.baseColor||activePalette.colorB);
+  root.style.setProperty('--site-page-background',websitePalette?.pageBackground||`linear-gradient(135deg,${activePalette.colorA},${activePalette.colorB},${activePalette.colorA},${activePalette.colorB})`);
+  root.dataset.siteBackgroundStyle=websitePalette?.backgroundStyle||'gradient';
   root.dataset.appearanceSource=websitePalette?'website':'custom';
   root.style.setProperty('--rounding',Math.max(0,Math.min(30,Number(settings.rounding)||0))+'px');
   root.style.setProperty('--wallpaper-dim',Math.max(0,Math.min(90,Number(settings.wallpaperDim)||0))/100);
@@ -113,7 +162,7 @@ function applyAppearance(){
   root.classList.toggle('no-button-hover',settings.buttonHover===false);
   root.classList.toggle('no-motion',settings.motion===false);
 }
-const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
+const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],charcoal:['#252a2f','#30363b','#A7ADB2'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
 function syncAppearanceControls(){
   const linked=settings.followWebsiteColors!==false?getWebsitePalette():null;
   const appearance=linked||settings;
@@ -669,7 +718,7 @@ function isMissingStore(error){return /object store|NotFoundError|transaction.*I
 async function initializeV2(){
       status('Loading Scramjet 2…');
       if(isPagesHost&&!settings.tor)await loadStaticWisp();
-      for(const src of [appPath('/v2-scram/scramjet.js'),appPath('/v2-controller/controller.api.js'),appPath('/v2-utils/scramjet-utils.js')]){
+      for(const src of ['https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.api.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-utils@0.0.3/dist/scramjet-utils.js']){
         await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=src;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+src));document.head.append(tag);});
       }
       const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js'),{scope:appPath('/v2/'),updateViaCache:'none'});
@@ -680,8 +729,8 @@ async function initializeV2(){
       v2Controller=new window.$scramjetController.Controller({
         serviceworker:activatedWorker,
         transport:new Transport({wisp:initialRoute.url}),
-        config:{prefix:appPath('/v2/p/'),scramjetPath:appPath('/v2-scram/scramjet.js'),wasmPath:appPath('/v2-scram/scramjet.wasm'),injectPath:appPath('/v2-controller/controller.inject.js')},
-        scramjetConfig:{files:{wasm:appPath('/v2-scram/scramjet.wasm')}}
+        config:{prefix:appPath('/v2/p/'),scramjetPath:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js',wasmPath:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.wasm',injectPath:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.inject.js'},
+        scramjetConfig:{files:{wasm:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.wasm'}}
       });
       await v2Controller.wait();
       activeTransport=initialRoute.name+'|'+initialRoute.url;
