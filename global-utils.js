@@ -54,6 +54,13 @@
     'solid-purple': '#6b43a0',
     'solid-pink': '#b83280'
   };
+  const GRADIENT_BACKGROUND_PRESETS = [
+    'gradient', 'forest', 'midnight', 'slate', 'sunrise',
+    'ocean', 'charcoal', 'lavender', 'sand'
+  ];
+  const FLAT_BACKGROUND_PRESETS = [
+    'paper', 'plain', 'custom', ...Object.keys(SOLID_BACKGROUND_COLORS)
+  ];
 
   let settings = readSettings();
   let contextMenuElement = null;
@@ -282,6 +289,17 @@
     }
   }
 
+  function normalizeBackgroundForStyle(style) {
+    const allowed = style === 'gradient'
+      ? GRADIENT_BACKGROUND_PRESETS
+      : style === 'flat'
+        ? FLAT_BACKGROUND_PRESETS
+        : null;
+    if (!allowed || allowed.includes(settings.background)) return false;
+    settings.background = style === 'gradient' ? 'gradient' : 'plain';
+    return true;
+  }
+
   function applySettings() {
     const body = document.body;
     body.classList.remove(
@@ -302,6 +320,7 @@
     const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
+    if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
     body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
@@ -646,7 +665,7 @@
               </select>
             </div>
           </div>
-          <label class="settings-field"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
+          <label class="settings-field" id="customBackgroundField"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
           <div class="settings-accent-controls">
             <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
             <p id="settingAccentModeHelp" class="settings-description">Automatic accent is on. Choose a preset or custom color below to switch to manual mode.</p>
@@ -781,6 +800,7 @@
         const nextStyle = button.dataset.backgroundStyle;
         if (!['gradient', 'flat', 'liquid'].includes(nextStyle)) return;
         settings.backgroundStyle = nextStyle;
+        normalizeBackgroundForStyle(nextStyle);
         saveSettings();
         applySettings();
         syncSettingsControls();
@@ -839,6 +859,7 @@
     [...select.querySelectorAll('optgroup')].forEach(group => {
       const groupElement = document.createElement('div');
       groupElement.className = 'settings-background-group';
+      groupElement.dataset.backgroundGroup = group.label.toLowerCase().includes('gradient') ? 'gradient' : 'flat';
       groupElement.setAttribute('role', 'group');
       groupElement.setAttribute('aria-label', group.label);
       const heading = document.createElement('div');
@@ -916,6 +937,20 @@
     const picker = document.getElementById('backgroundPicker');
     const select = document.getElementById('settingBackground');
     if (!picker || !select) return;
+    const mode = settings.backgroundStyle;
+    const visibleGroup = mode === 'gradient' ? 'gradient' : mode === 'flat' ? 'flat' : 'all';
+
+    picker.querySelectorAll('.settings-background-group').forEach(group => {
+      group.hidden = visibleGroup !== 'all' && group.dataset.backgroundGroup !== visibleGroup;
+    });
+    select.querySelectorAll('optgroup').forEach(group => {
+      const groupType = group.label.toLowerCase().includes('gradient') ? 'gradient' : 'flat';
+      group.hidden = visibleGroup !== 'all' && groupType !== visibleGroup;
+    });
+
+    const customField = document.getElementById('customBackgroundField');
+    if (customField) customField.hidden = mode !== 'flat' && settings.background !== 'custom';
+
     const trigger = picker.querySelector('#settingBackgroundTrigger');
     const label = trigger?.querySelector('.settings-background-trigger-label');
     const selected = select.selectedOptions?.[0];
@@ -1564,6 +1599,7 @@
     }
     saveSettings();
     applySettings();
+    updateBackgroundPicker();
     updateRangeOutputs();
     renderPastAccentColors();
     if (key === 'emergencyTemplate' && emergencyOverlayActive) enterEmergencyDisguise(emergencyPreviewActive);
