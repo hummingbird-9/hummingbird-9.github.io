@@ -88,9 +88,10 @@
     // Cloudflare remains the default. The GitHub option uses a GitHub-backed renderer
     // because raw.githubusercontent.com serves HTML as text/plain rather than executable HTML.
     const GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
+    const COVER_MANIFEST_URL = GAME_FILES_ROOT + '.cdn/cover-manifest.json';
     const GITHUB_RENDER_ROOT = 'https://raw.githack.com/';
     const FILE_SOURCE_KEY = 'hummingbird-games-file-source-v1';
-    const CACHE_KEY = 'hummingbird-games-folder-catalog-v7-cloudflare-gta';
+    const CACHE_KEY = 'hummingbird-games-folder-catalog-v8-cover-manifest';
     const PAGE_SIZE = 100;
     const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
     const RECENT_KEY = 'hummingbird-games-recent-v1';
@@ -367,30 +368,39 @@
         thumbnail.prepend(fallback);
       };
 
-      // The root API response lists directories only, so probe only explicitly named
-      // cover files in the game folder. Never use random in-game screenshots as covers.
-      const coverExtensions = ['webp', 'avif', 'png', 'jpg', 'jpeg', 'gif', 'bmp'];
-      const coverCandidates = game.coverPath
-        ? [game.coverPath.startsWith(game.folder + '/') ? game.coverPath.slice(game.folder.length + 1) : game.coverPath]
-        : coverExtensions.map(extension => `cover.${extension}`);
+      // Prefer the exact cover path from the repository manifest. This avoids
+      // serial 404 probes for formats the game does not actually have.
+      const coverExtensions = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp'];
+      const manifestCover = game.coverPath
+        ? (game.coverPath.startsWith(game.folder + '/') ? game.coverPath.slice(game.folder.length + 1) : game.coverPath)
+        : '';
+      const coverCandidates = manifestCover
+        ? [manifestCover]
+        : game.coverManifestKnown
+          ? []
+          : coverExtensions.map(extension => `cover.${extension}`);
 
-      const img = document.createElement('img');
-      img.className = 'game-thumbnail';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.alt = game.title + ' cover';
-      let coverIndex = 0;
-      img.onerror = () => {
-        coverIndex += 1;
-        if (coverIndex < coverCandidates.length) {
-          img.src = gameAssetUrl(game, coverCandidates[coverIndex]);
-          return;
-        }
-        img.remove();
+      if (!coverCandidates.length) {
         addCoverPlaceholder();
-      };
-      thumbnail.appendChild(img);
-      img.src = gameAssetUrl(game, coverCandidates[0]);
+      } else {
+        const img = document.createElement('img');
+        img.className = 'game-thumbnail';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = game.title + ' cover';
+        let coverIndex = 0;
+        img.onerror = () => {
+          coverIndex += 1;
+          if (coverIndex < coverCandidates.length) {
+            img.src = gameAssetUrl(game, coverCandidates[coverIndex]);
+            return;
+          }
+          img.remove();
+          addCoverPlaceholder();
+        };
+        thumbnail.appendChild(img);
+        img.src = gameAssetUrl(game, coverCandidates[0]);
+      }
 
       const bookmarkButton = document.createElement('button');
       bookmarkButton.type = 'button';
@@ -615,7 +625,13 @@
       setStatus('Fetching the game catalog…');
       totalEl.textContent = 'Loading…';
       try {
-        const response = await fetch(ROOT_API, { headers: { Accept: 'application/vnd.github+json' } });
+        const [response, coverManifestResponse] = await Promise.all([
+          fetch(ROOT_API, { headers: { Accept: 'application/vnd.github+json' } }),
+          fetch(COVER_MANIFEST_URL, { headers: { Accept: 'application/json' } }).catch(error => {
+            console.warn('Could not load the cover manifest; using the fallback cover lookup:', error);
+            return null;
+          })
+        ]);
         if (!response.ok) {
           if (response.status === 403) throw new Error('GitHub API rate limit reached. Try Refresh again later.');
           if (response.status === 404) throw new Error('The games repository or main branch could not be found.');
@@ -624,7 +640,25 @@
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error('GitHub returned an unexpected repository directory listing.');
 
-        games = makeCatalog(data);
+        let coverManifest = {};
+        let coverManifestComplete = false;
+        if (coverManifestResponse && coverManifestResponse.ok) {
+          try {
+            const manifestData = await coverManifestResponse.json();
+            if (manifestData && manifestData.covers && typeof manifestData.covers === 'object') {
+              coverManifest = manifestData.covers;
+              coverManifestComplete = manifestData.complete === true;
+            }
+          } catch (manifestError) {
+            console.warn('The cover manifest could not be parsed; using the fallback cover lookup:', manifestError);
+          }
+        }
+
+        games = makeCatalog(data).map(game => ({
+          ...game,
+          coverPath: typeof coverManifest[game.folder] === 'string' ? coverManifest[game.folder] : '',
+          coverManifestKnown: Boolean(coverManifest[game.folder]) || coverManifestComplete
+        }));
         const compactGames = games.map(({ files, ...game }) => game);
         try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), games: compactGames })); }
         catch (cacheError) { console.warn('Game list loaded, but could not cache it:', cacheError); }
