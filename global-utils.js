@@ -453,11 +453,15 @@
             <option value="solid-black">Black</option><option value="solid-dark-gray">Dark gray</option><option value="solid-gray">Gray</option><option value="solid-red">Red</option><option value="solid-orange">Orange</option><option value="solid-yellow">Yellow</option><option value="solid-green">Green</option><option value="solid-blue">Blue</option><option value="solid-purple">Purple</option><option value="solid-pink">Pink</option>
             <option value="custom">Custom color</option></select></label>
           <label class="settings-field"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
-          <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
-          <p class="settings-description">When enabled, the accent follows the selected background. Turn it off to choose a preset or custom color.</p>
-          <label class="settings-field"><span>Accent color</span><select id="settingAccent"><option value="green">Green</option><option value="blue">Muted teal</option><option value="violet">Plum</option><option value="amber">Warm</option><option value="slate">Graphite</option><option value="custom">Custom</option></select></label>
-          <label class="settings-field"><span>Pick a custom accent</span><input id="settingCustomAccent" type="color" aria-label="Custom accent color"></label>
-          <div class="settings-past-colors"><span>Past colors</span><div id="pastAccentColors" class="past-accent-swatches" aria-label="Previously used accent colors"></div></div>
+          <div class="settings-accent-controls">
+            <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
+            <p id="settingAccentModeHelp" class="settings-description">Automatic accent is on. Choose a preset or custom color below to switch to manual mode.</p>
+            <div class="settings-accent-manual">
+              <label class="settings-field"><span>Accent color</span><select id="settingAccent"><option value="green">Green</option><option value="blue">Muted teal</option><option value="violet">Plum</option><option value="amber">Warm</option><option value="slate">Graphite</option><option value="custom">Custom</option></select></label>
+              <label class="settings-field"><span>Pick a custom accent</span><input id="settingCustomAccent" type="color" aria-label="Custom accent color"></label>
+              <div class="settings-past-colors"><span>Past colors</span><div id="pastAccentColors" class="past-accent-swatches" aria-label="Previously used accent colors"></div></div>
+            </div>
+          </div>
           <label class="settings-field"><span>Text size</span><select id="settingFontScale"><option value="90">Small</option><option value="100">Default</option><option value="110">Large</option><option value="120">Extra large</option><option value="130">Huge</option></select></label>
         </section>
 
@@ -543,6 +547,7 @@
     document.body.classList.add('settings-page');
     document.title = 'Settings (Beta test) | humming[bird]Tech';
     header.insertAdjacentElement('afterend', panel);
+    organizeSettingsSections(panel);
     document.getElementById('settingsExport').addEventListener('click', exportSiteData);
     document.getElementById('settingsImport').addEventListener('click', () => document.getElementById('settingsImportFile').click());
     document.getElementById('settingsImportFile').addEventListener('change', importSiteDataFile);
@@ -612,18 +617,112 @@
     location.assign(settingsUrl.href);
   }
 
+  function organizeSettingsSections(panel) {
+    const grid = panel.querySelector('.settings-panel-grid');
+    if (!grid || grid.dataset.organized === 'true') return;
+    const definitions = [
+      { id: 'appearance', label: 'Appearance', headings: ['Appearance', 'Interface'] },
+      { id: 'games', label: 'Games', headings: ['Display', 'Home logo game', 'Game browsing'] },
+      { id: 'overlay', label: 'Screen overlay', headings: ['Screen Overlay'] },
+      { id: 'performance', label: 'Performance', headings: ['Performance & controls'] },
+      { id: 'data', label: 'Data & backup', headings: ['Backup & restore'] }
+    ];
+    const sections = [...grid.querySelectorAll(':scope > .settings-section')];
+    const nav = document.createElement('nav');
+    nav.className = 'settings-category-nav';
+    nav.setAttribute('aria-label', 'Settings categories');
+    const remaining = new Set(sections);
+
+    definitions.forEach(definition => {
+      const category = document.createElement('div');
+      category.className = 'settings-category-panel';
+      category.dataset.settingsCategory = definition.id;
+      const matches = sections.filter(section => {
+        const heading = section.querySelector('h3')?.textContent.trim() || '';
+        return definition.headings.includes(heading);
+      });
+      matches.forEach(section => {
+        category.appendChild(section);
+        remaining.delete(section);
+      });
+      if (!matches.length) return;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'settings-category-button';
+      button.dataset.settingsCategory = definition.id;
+      button.textContent = definition.label;
+      button.setAttribute('aria-controls', `settings-category-${definition.id}`);
+      button.addEventListener('click', () => {
+        const search = panel.querySelector('#settingsSearch');
+        if (search) search.value = '';
+        panel.dataset.activeCategory = definition.id;
+        filterSettingsSections('');
+      });
+      category.id = `settings-category-${definition.id}`;
+      nav.appendChild(button);
+      grid.appendChild(category);
+    });
+
+    if (remaining.size) {
+      const category = document.createElement('div');
+      category.className = 'settings-category-panel';
+      category.dataset.settingsCategory = 'other';
+      category.id = 'settings-category-other';
+      remaining.forEach(section => category.appendChild(section));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'settings-category-button';
+      button.dataset.settingsCategory = 'other';
+      button.textContent = 'Other';
+      button.setAttribute('aria-controls', category.id);
+      button.addEventListener('click', () => {
+        const search = panel.querySelector('#settingsSearch');
+        if (search) search.value = '';
+        panel.dataset.activeCategory = 'other';
+        filterSettingsSections('');
+      });
+      nav.appendChild(button);
+      grid.appendChild(category);
+    }
+
+    grid.dataset.organized = 'true';
+    const layout = document.createElement('div');
+    layout.className = 'settings-layout';
+    grid.parentNode.insertBefore(layout, grid);
+    layout.append(nav, grid);
+    panel.dataset.activeCategory = 'appearance';
+    filterSettingsSections('');
+  }
+
   function filterSettingsSections(query) {
     const panel = document.getElementById('siteSettingsPanel');
     if (!panel) return;
     const needle = String(query || '').trim().toLowerCase();
-    panel.querySelectorAll('.settings-section').forEach(section => {
-      let visible = 0;
-      section.querySelectorAll('.settings-field, .settings-range, .settings-check, .settings-action-row, .settings-description, .settings-preset-grid, .settings-past-colors, .settings-preset-manager').forEach(row => {
-        const match = !needle || row.textContent.toLowerCase().includes(needle);
-        row.hidden = !match;
-        if (match) visible++;
+    const searching = needle.length > 0;
+    const activeCategory = panel.dataset.activeCategory || 'appearance';
+    const categoryPanels = [...panel.querySelectorAll('.settings-category-panel')];
+
+    categoryPanels.forEach(category => {
+      let categoryVisible = false;
+      category.querySelectorAll('.settings-section').forEach(section => {
+        const heading = section.querySelector('h3')?.textContent.toLowerCase() || '';
+        const headingMatches = !searching || heading.includes(needle);
+        let visible = 0;
+        section.querySelectorAll('.settings-field, .settings-range, .settings-check, .settings-action-row, .settings-description, .settings-preset-grid, .settings-past-colors, .settings-preset-manager').forEach(row => {
+          const match = !searching || headingMatches || row.textContent.toLowerCase().includes(needle);
+          row.hidden = !match;
+          if (match) visible++;
+        });
+        section.hidden = visible === 0;
+        if (visible) categoryVisible = true;
       });
-      section.hidden = visible === 0;
+      category.hidden = searching ? !categoryVisible : category.dataset.settingsCategory !== activeCategory;
+      const button = panel.querySelector(`.settings-category-button[data-settings-category="${category.dataset.settingsCategory}"]`);
+      if (button) {
+        button.hidden = searching && !categoryVisible;
+        button.setAttribute('aria-pressed', String(!searching && category.dataset.settingsCategory === activeCategory));
+      }
     });
   }
 
@@ -700,16 +799,15 @@
   }
 
   function updateAccentControls() {
-    const disabled = settings.autoAccent === true;
-    ['settingAccent', 'settingCustomAccent'].forEach(id => {
-      const control = document.getElementById(id);
-      if (control) control.disabled = disabled;
-    });
-    const container = document.getElementById('pastAccentColors');
-    if (container) {
-      container.setAttribute('aria-disabled', String(disabled));
-      container.querySelectorAll('button').forEach(button => { button.disabled = disabled; });
+    const automatic = settings.autoAccent === true;
+    const help = document.getElementById('settingAccentModeHelp');
+    if (help) {
+      help.textContent = automatic
+        ? 'Automatic accent is on. Choose a preset or custom color below to switch to manual mode.'
+        : 'Manual accent is on. Turn automatic mode back on to match the selected background.';
     }
+    const controls = document.querySelector('.settings-accent-controls');
+    if (controls) controls.dataset.mode = automatic ? 'automatic' : 'manual';
   }
 
   function renderPastAccentColors() {
@@ -726,6 +824,7 @@
       button.addEventListener('click', () => {
         settings.customAccent = color;
         settings.accent = 'custom';
+        settings.autoAccent = false;
         recordPastAccentColor(color);
         saveSettings();
         applySettings();
@@ -1063,6 +1162,9 @@
       settings.background = 'custom';
       const backgroundSelect = document.getElementById('settingBackground');
       if (backgroundSelect) backgroundSelect.value = 'custom';
+    }
+    if (key === 'accent' || key === 'customAccent') {
+      settings.autoAccent = false;
     }
     if (key === 'customAccent') {
       settings.accent = 'custom';
