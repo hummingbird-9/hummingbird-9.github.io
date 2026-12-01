@@ -264,7 +264,7 @@
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
       'background-sand', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
       'background-style-gradient', 'background-style-flat', 'background-style-liquid',
-      'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
+      'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
     const theme = ['normal', 'dark', 'light', 'contrast'].includes(settings.brightness)
@@ -276,7 +276,7 @@
     const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
-    body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`);
+    body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
     body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
     else if (['forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
@@ -292,13 +292,21 @@
     if (settings.hideGameThumbnails) body.classList.add('hide-game-thumbnails');
 
     const liquidBase = backgroundSampleColor();
+    const liquidPalette = {
+      highlight: mixHexColors(liquidBase, '#ffffff', 0.90),
+      light: mixHexColors(liquidBase, '#ffffff', 0.72),
+      mid: mixHexColors(liquidBase, '#ffffff', 0.42),
+      deep: mixHexColors(liquidBase, '#000000', 0.18),
+      shadow: mixHexColors(liquidBase, '#000000', 0.43),
+      sceneTop: mixHexColors(liquidBase, '#ffffff', 0.96),
+      sceneMid: mixHexColors(liquidBase, '#ffffff', 0.86),
+      sceneBottom: mixHexColors(liquidBase, '#ffffff', 0.72)
+    };
     body.style.setProperty('--flat-page-background', liquidBase);
     body.style.setProperty('--liquid-base', liquidBase);
-    body.style.setProperty('--liquid-highlight', `color-mix(in srgb, ${liquidBase} 8%, #ffffff)`);
-    body.style.setProperty('--liquid-light', `color-mix(in srgb, ${liquidBase} 18%, #f5f8ef)`);
-    body.style.setProperty('--liquid-mid', `color-mix(in srgb, ${liquidBase} 34%, #d9e7ce)`);
-    body.style.setProperty('--liquid-deep', `color-mix(in srgb, ${liquidBase} 48%, #a6bd91)`);
-    body.style.setProperty('--liquid-shadow', `color-mix(in srgb, ${liquidBase} 42%, #536b45)`);
+    Object.entries(liquidPalette).forEach(([key, value]) => {
+      body.style.setProperty(`--liquid-${key}`, value);
+    });
     syncLiquidGlassBackdrop(body);
     body.style.setProperty('--corner-radius', `${clamp(settings.cornerRadius, 0, 32)}px`);
     // --panel is defined on :root, so opacity must live there as well.
@@ -318,6 +326,15 @@
     updateAccentControls();
     updateBackgroundPicker();
     applyTabDisguise();
+  }
+
+  function mixHexColors(fromHex, toHex, amount) {
+    const from = hexToRgb(fromHex);
+    const to = hexToRgb(toHex);
+    const ratio = Math.max(0, Math.min(1, Number(amount)));
+    return '#' + from.map((channel, index) =>
+      Math.round(channel + (to[index] - channel) * ratio).toString(16).padStart(2, '0')
+    ).join('');
   }
 
   function syncLiquidGlassBackdrop(body) {
@@ -346,12 +363,19 @@
               <stop offset=".52" stop-color="#ffffff" stop-opacity=".32"/>
               <stop offset="1" style="stop-color:var(--liquid-shadow)" stop-opacity=".68"/>
             </linearGradient>
-            <filter id="hbLiquidGlassRefraction" color-interpolation-filters="sRGB" x="-8%" y="-12%" width="116%" height="124%">
-              <feTurbulence type="fractalNoise" baseFrequency=".012 .026" numOctaves="2" seed="9" result="glassMap"/>
-              <feDisplacementMap in="SourceGraphic" in2="glassMap" scale="10" xChannelSelector="R" yChannelSelector="G" result="warpedGlass"/>
-              <feGaussianBlur in="warpedGlass" stdDeviation=".38" result="softGlass"/>
-              <feSpecularLighting in="glassMap" surfaceScale="2.1" specularConstant=".42" specularExponent="22" lighting-color="#ffffff" result="glassSpecular">
-                <feDistantLight azimuth="228" elevation="56"/>
+            <filter id="hbLiquidGlassRefraction" color-interpolation-filters="sRGB" x="-12%" y="-16%" width="124%" height="132%">
+              <feTurbulence type="fractalNoise" baseFrequency=".008 .021" numOctaves="2" seed="12" result="glassMap"/>
+              <feDisplacementMap in="SourceGraphic" in2="glassMap" scale="-17" xChannelSelector="R" yChannelSelector="G" result="redWarp"/>
+              <feColorMatrix in="redWarp" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="redGlass"/>
+              <feDisplacementMap in="SourceGraphic" in2="glassMap" scale="-21" xChannelSelector="R" yChannelSelector="G" result="greenWarp"/>
+              <feColorMatrix in="greenWarp" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="greenGlass"/>
+              <feDisplacementMap in="SourceGraphic" in2="glassMap" scale="-25" xChannelSelector="R" yChannelSelector="G" result="blueWarp"/>
+              <feColorMatrix in="blueWarp" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="blueGlass"/>
+              <feBlend in="redGlass" in2="greenGlass" mode="screen" result="redGreen"/>
+              <feBlend in="redGreen" in2="blueGlass" mode="screen" result="refractedGlass"/>
+              <feGaussianBlur in="refractedGlass" stdDeviation=".34" result="softGlass"/>
+              <feSpecularLighting in="glassMap" surfaceScale="3.1" specularConstant=".58" specularExponent="26" lighting-color="#ffffff" result="glassSpecular">
+                <feDistantLight azimuth="228" elevation="58"/>
               </feSpecularLighting>
               <feComposite in="glassSpecular" in2="SourceAlpha" operator="in" result="glassHighlights"/>
               <feBlend in="softGlass" in2="glassHighlights" mode="screen"/>
@@ -361,20 +385,17 @@
             </filter>
           </defs>
 
-          <path d="M-150 132 C110 18 316 26 504 158 C698 294 837 425 1040 384 C1255 340 1402 162 1745 128 L1745 360 C1452 405 1316 582 1088 628 C844 677 671 533 466 392 C238 235 70 270 -150 445Z"
-            style="fill:var(--liquid-shadow)" opacity=".18" filter="url(#hbGlassSoftShadow)"/>
-          <path d="M-150 72 C118 -30 337 16 526 161 C708 301 848 418 1048 370 C1272 315 1418 114 1745 90 L1745 310 C1461 358 1320 529 1098 574 C847 624 681 490 475 350 C244 193 76 211 -150 385Z"
-            fill="url(#hbGlassRibbonA)" filter="url(#hbLiquidGlassRefraction)"/>
-          <path d="M-150 72 C118 -30 337 16 526 161 C708 301 848 418 1048 370 C1272 315 1418 114 1745 90"
-            fill="none" stroke="url(#hbGlassEdge)" stroke-width="7" opacity=".92"/>
-          <path d="M-140 394 C143 263 342 287 530 421 C740 570 916 686 1120 614 C1322 541 1472 392 1740 392 L1740 572 C1463 603 1324 764 1104 816 C853 875 674 731 468 590 C235 431 74 449 -140 614Z"
-            fill="url(#hbGlassRibbonB)" opacity=".78" filter="url(#hbLiquidGlassRefraction)"/>
-          <path d="M-140 394 C143 263 342 287 530 421 C740 570 916 686 1120 614 C1322 541 1472 392 1740 392"
-            fill="none" stroke="#ffffff" stroke-width="4" opacity=".74"/>
-          <path d="M-120 1014 C122 827 343 697 592 693 C833 688 1017 817 1222 800 C1420 784 1540 665 1740 648"
-            fill="none" stroke="url(#hbGlassEdge)" stroke-width="5" opacity=".7"/>
-          <path d="M-100 135 C182 55 361 105 550 247 C722 376 871 470 1056 426"
-            fill="none" stroke="#ffffff" stroke-width="2" opacity=".42"/>
+          <!-- Broad diagonal waves based on the supplied MacBook wallpaper composition. -->
+          <path d="M-120 530 C92 485 180 298 390 286 C576 275 670 452 835 455 C1044 459 1187 230 1410 142 C1516 100 1623 88 1730 96 L1730 365 C1515 410 1382 560 1170 608 C920 665 762 534 575 478 C338 407 185 634 -120 692Z"
+            fill="url(#hbGlassRibbonB)" opacity=".82" filter="url(#hbLiquidGlassRefraction)"/>
+          <path d="M-120 530 C92 485 180 298 390 286 C576 275 670 452 835 455 C1044 459 1187 230 1410 142 C1516 100 1623 88 1730 96"
+            fill="none" stroke="url(#hbGlassEdge)" stroke-width="6" opacity=".82"/>
+          <path d="M-120 640 C112 579 250 386 466 390 C667 394 752 594 934 599 C1117 604 1298 388 1494 313 C1590 276 1667 278 1730 300 L1730 498 C1515 522 1340 708 1127 748 C871 796 702 644 508 580 C289 508 136 754 -120 808Z"
+            fill="url(#hbGlassRibbonA)" opacity=".74" filter="url(#hbLiquidGlassRefraction)"/>
+          <path d="M-120 640 C112 579 250 386 466 390 C667 394 752 594 934 599 C1117 604 1298 388 1494 313 C1590 276 1667 278 1730 300"
+            fill="none" stroke="#ffffff" stroke-width="3.5" opacity=".7"/>
+          <path d="M-90 190 C160 106 333 130 512 256 C673 369 793 445 976 404"
+            fill="none" stroke="url(#hbGlassEdge)" stroke-width="3" opacity=".46"/>
         </svg>`;
       body.prepend(backdrop);
     }
