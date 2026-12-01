@@ -1,5 +1,5 @@
 importScripts('https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.sw.js');
-const proxyPrefix=new URL('p/',self.registration.scope).pathname;
+const proxyPrefix=new URL('v2/p/',self.registration.scope).pathname;
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(proxyPrefix))return;
