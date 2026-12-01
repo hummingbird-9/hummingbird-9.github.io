@@ -1,6 +1,8 @@
 Scramjet core: @mercuryworkshop/scramjet 2.1.0
 Scramjet controller: @mercuryworkshop/scramjet-controller 0.1.0
 Scramjet utilities: @mercuryworkshop/scramjet-utils 0.1.0
-Source release: https://github.com/MercuryWorkshop/scramjet/releases/tag/v2.1.0
-Runtime scripts and worker are pinned to exact jsDelivr package versions in app.js and sw-v2.js.
-Transport implementations remain self-hosted in v2-epoxy/ and v2-libcurl/.
+Epoxy transport: @mercuryworkshop/epoxy-transport 3.0.2
+Libcurl transport: @mercuryworkshop/libcurl-transport 2.0.6
+Default Wisp endpoint: wss://wisp.mercurywork.shop/
+Scramjet core, controller, utilities, and transport scripts are pinned to exact jsDelivr package versions in app.js and sw-v2.js.
+The previous narrower /v2/ service-worker registration is removed and replaced with one shared /HummingEngine/ scope so the parent controller can receive worker messages.
