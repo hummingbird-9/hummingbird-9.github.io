@@ -3344,16 +3344,17 @@ body.lightweight-mode .liquid-glass-backdrop svg {
 
 
 
-/* Restore the earlier Classic header-tab surface; retain square corners. */
+/* Classic navigation: faint white surface, square edges, and a gentle hover lift. */
 body.theme-normal #siteHeader .site-header-actions .site-tab {
   min-height:38px !important;
   margin:0 !important;
   padding:8px 12px !important;
-  border:1px solid var(--panel-border) !important;
+  border:0 !important;
   border-radius:0 !important;
-  background:var(--panel) !important;
+  outline:0 !important;
+  background:rgba(255,255,255,.055) !important;
   color:var(--page-text) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.08) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 7px rgba(0,0,0,.10) !important;
   backdrop-filter:blur(var(--glass-blur)) saturate(130%) !important;
   -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(130%) !important;
   font:inherit !important;
@@ -3362,20 +3363,32 @@ body.theme-normal #siteHeader .site-header-actions .site-tab {
   line-height:1.2 !important;
   text-decoration:none !important;
   white-space:nowrap !important;
-  transform:none !important;
+  transform:translateY(0) !important;
   text-shadow:none !important;
-  transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease !important;
+  transition:transform .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease !important;
 }
 body.theme-normal #siteHeader .site-header-actions .site-tab:hover,
 body.theme-normal #siteHeader .site-header-actions .site-settings-tab[aria-expanded="true"] {
-  transform:none !important;
-  border-color:var(--accent) !important;
-  background:color-mix(in srgb,var(--panel) 78%,var(--accent) 22%) !important;
+  border:0 !important;
+  outline:0 !important;
+  background:rgba(255,255,255,.10) !important;
   color:var(--page-text) !important;
+  transform:translateY(-2px) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.19),0 6px 14px rgba(0,0,0,.17) !important;
 }
 body.theme-normal #siteHeader .site-header-actions .site-tab.is-current {
-  border-color:var(--accent) !important;
-  box-shadow:inset 0 -2px 0 var(--accent),0 2px 8px rgba(0,0,0,.08) !important;
+  border:0 !important;
+  background:rgba(255,255,255,.07) !important;
+  box-shadow:inset 0 -2px 0 var(--accent),inset 0 1px 0 rgba(255,255,255,.13),0 2px 7px rgba(0,0,0,.10) !important;
+}
+body.theme-normal #siteHeader .site-header-actions .site-tab.is-current:hover {
+  transform:translateY(-2px) !important;
+  background:rgba(255,255,255,.11) !important;
+  box-shadow:inset 0 -2px 0 var(--accent),inset 0 1px 0 rgba(255,255,255,.20),0 6px 14px rgba(0,0,0,.17) !important;
+}
+body.theme-normal #siteHeader .site-header-actions .site-tab:active {
+  transform:translateY(0) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 1px 3px rgba(0,0,0,.10) !important;
 }
 @media(max-width:760px) {
   body.theme-normal #siteHeader .site-header-actions .site-tab {
