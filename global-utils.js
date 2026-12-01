@@ -309,6 +309,7 @@
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));
     updateHeaderLabels();
     updateAccentControls();
+    updateBackgroundPicker();
     applyTabDisguise();
   }
 
@@ -477,10 +478,20 @@
               <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
             </div>
           </div>
-          <label class="settings-field"><span>Background</span><select id="settingBackground">
-            <option value="gradient">Original gradient</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option><option value="paper">Paper</option><option value="plain">Plain white</option>
-            <option value="solid-black">Black</option><option value="solid-dark-gray">Dark gray</option><option value="solid-gray">Gray</option><option value="solid-red">Red</option><option value="solid-orange">Orange</option><option value="solid-yellow">Yellow</option><option value="solid-green">Green</option><option value="solid-blue">Blue</option><option value="solid-purple">Purple</option><option value="solid-pink">Pink</option>
-            <option value="custom">Custom color</option></select></label>
+          <div class="settings-field settings-background-field"><span>Background</span>
+            <div class="settings-background-picker" id="backgroundPicker">
+              <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
+                <optgroup label="Gradient presets">
+                  <option value="gradient">Original gradient</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option>
+                </optgroup>
+                <optgroup label="Flat colors">
+                  <option value="paper">Paper</option><option value="plain">Plain white</option>
+                  <option value="solid-black">Black</option><option value="solid-dark-gray">Dark gray</option><option value="solid-gray">Gray</option><option value="solid-red">Red</option><option value="solid-orange">Orange</option><option value="solid-yellow">Yellow</option><option value="solid-green">Green</option><option value="solid-blue">Blue</option><option value="solid-purple">Purple</option><option value="solid-pink">Pink</option>
+                  <option value="custom">Custom color</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
           <label class="settings-field"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
           <div class="settings-accent-controls">
             <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
@@ -577,6 +588,7 @@
     document.title = 'Settings (Beta test) | humming[bird]Tech';
     header.insertAdjacentElement('afterend', panel);
     organizeSettingsSections(panel);
+    initializeBackgroundPicker(panel);
     document.getElementById('settingsExport').addEventListener('click', exportSiteData);
     document.getElementById('settingsImport').addEventListener('click', () => document.getElementById('settingsImportFile').click());
     document.getElementById('settingsImportFile').addEventListener('change', importSiteDataFile);
@@ -603,8 +615,12 @@
     Object.entries(bindings).forEach(([id, key]) => {
       const control = document.getElementById(id);
       if (!control) return;
-      control.addEventListener('input', () => updateSettingFromControl(control, key));
-      control.addEventListener('change', () => updateSettingFromControl(control, key));
+      if (control.tagName === 'SELECT') {
+        control.addEventListener('change', () => updateSettingFromControl(control, key));
+      } else {
+        control.addEventListener('input', () => updateSettingFromControl(control, key));
+        control.addEventListener('change', () => updateSettingFromControl(control, key));
+      }
     });
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
@@ -642,6 +658,120 @@
 
     renderTabPresetOptions();
     syncSettingsControls();
+  }
+
+  function initializeBackgroundPicker(panel) {
+    const picker = panel.querySelector('#backgroundPicker');
+    const select = panel.querySelector('#settingBackground');
+    if (!picker || !select || picker.dataset.initialized === 'true') return;
+    picker.dataset.initialized = 'true';
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = 'settingBackgroundTrigger';
+    trigger.className = 'settings-background-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', 'settingBackgroundMenu');
+    trigger.innerHTML = '<span class="settings-background-trigger-label"></span><span class="settings-background-chevron" aria-hidden="true">⌄</span>';
+
+    const menu = document.createElement('div');
+    menu.id = 'settingBackgroundMenu';
+    menu.className = 'settings-background-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', 'Choose a background');
+    menu.hidden = true;
+
+    [...select.querySelectorAll('optgroup')].forEach(group => {
+      const groupElement = document.createElement('div');
+      groupElement.className = 'settings-background-group';
+      groupElement.setAttribute('role', 'group');
+      groupElement.setAttribute('aria-label', group.label);
+      const heading = document.createElement('div');
+      heading.className = 'settings-background-group-heading';
+      heading.textContent = group.label;
+      groupElement.appendChild(heading);
+
+      [...group.querySelectorAll('option')].forEach(option => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'settings-background-option';
+        item.dataset.backgroundValue = option.value;
+        item.textContent = option.textContent;
+        item.setAttribute('role', 'option');
+        item.tabIndex = -1;
+        item.addEventListener('click', () => {
+          select.value = option.value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          closeMenu(true);
+        });
+        groupElement.appendChild(item);
+      });
+      menu.appendChild(groupElement);
+    });
+
+    function closeMenu(returnFocus = false) {
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (returnFocus) trigger.focus();
+    }
+    function openMenu(focusSelected = false) {
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      if (focusSelected) {
+        const selected = menu.querySelector('.settings-background-option[aria-selected="true"]');
+        (selected || menu.querySelector('.settings-background-option'))?.focus();
+      }
+    }
+    trigger.addEventListener('click', () => {
+      if (menu.hidden) openMenu(false);
+      else closeMenu(false);
+    });
+    trigger.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        openMenu(true);
+      } else if (event.key === 'Escape') closeMenu(false);
+    });
+    menu.addEventListener('keydown', event => {
+      const items = [...menu.querySelectorAll('.settings-background-option')];
+      const index = items.indexOf(document.activeElement);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu(true);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const next = (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
+      } else if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        (event.key === 'Home' ? items[0] : items[items.length - 1])?.focus();
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!picker.contains(event.target)) closeMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !menu.hidden) closeMenu(false);
+    });
+    picker.append(trigger, menu);
+    updateBackgroundPicker();
+  }
+
+  function updateBackgroundPicker() {
+    const picker = document.getElementById('backgroundPicker');
+    const select = document.getElementById('settingBackground');
+    if (!picker || !select) return;
+    const trigger = picker.querySelector('#settingBackgroundTrigger');
+    const label = trigger?.querySelector('.settings-background-trigger-label');
+    const selected = select.selectedOptions?.[0];
+    if (label) label.textContent = selected?.textContent || 'Choose a background';
+    if (trigger) trigger.setAttribute('aria-label', `Background: ${selected?.textContent || 'Choose a background'}`);
+    picker.querySelectorAll('.settings-background-option').forEach(item => {
+      const isSelected = item.dataset.backgroundValue === select.value;
+      item.setAttribute('aria-selected', String(isSelected));
+      item.classList.toggle('is-selected', isSelected);
+    });
   }
 
   function openSettings() {
@@ -1317,6 +1447,7 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.backgroundStyle === settings.backgroundStyle));
     });
+    updateBackgroundPicker();
     updateRangeOutputs();
     updateHeaderLabels();
     renderPastAccentColors();
