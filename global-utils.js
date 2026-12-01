@@ -10,6 +10,7 @@
   const DEFAULTS = {
     brightness: 'normal',
     background: 'gradient',
+    backgroundStyle: 'gradient',
     surfaceStyle: 'glass',
     customBackground: '#ffffff',
     cornerRadius: 9,
@@ -93,6 +94,9 @@
     if (background === 'original') background = 'gradient';
     const backgroundOptions = ['gradient', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
+    const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(source.backgroundStyle)
+      ? source.backgroundStyle
+      : DEFAULTS.backgroundStyle;
 
     const autoAccent = source.autoAccent === undefined ? true : source.autoAccent === true;
     let accent = source.accent ?? DEFAULTS.accent;
@@ -107,6 +111,7 @@
       ...DEFAULTS,
       brightness: 'normal',
       background,
+      backgroundStyle,
       autoAccent,
       surfaceStyle: ['glass', 'solid', 'minimal', 'flat'].includes(source.surfaceStyle)
         ? source.surfaceStyle
@@ -258,6 +263,7 @@
       'plain-background', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
       'background-sand', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
+      'background-style-gradient', 'background-style-flat', 'background-style-liquid',
       'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
@@ -267,7 +273,10 @@
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
-    body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`);
+    const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(settings.backgroundStyle)
+      ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
+    settings.backgroundStyle = backgroundStyle;
+    body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`);
     body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
     else if (['forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
@@ -282,6 +291,8 @@
     if (settings.compactCards) body.classList.add('compact-cards');
     if (settings.hideGameThumbnails) body.classList.add('hide-game-thumbnails');
 
+    body.style.setProperty('--flat-page-background', backgroundSampleColor());
+    body.style.setProperty('--liquid-base', backgroundSampleColor());
     body.style.setProperty('--corner-radius', `${clamp(settings.cornerRadius, 0, 32)}px`);
     // --panel is defined on :root, so opacity must live there as well.
     document.documentElement.style.setProperty('--glass-opacity', `${clamp(settings.glassOpacity, 0, 90) / 100}`);
@@ -292,7 +303,9 @@
     body.style.setProperty('--custom-page-background', settings.customBackground);
     applyBackgroundReadability(body);
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
-    if (browserThemeColor) browserThemeColor.content = backgroundSampleColor();
+    if (browserThemeColor) browserThemeColor.content = settings.backgroundStyle === 'liquid'
+      ? '#e7eee0'
+      : backgroundSampleColor();
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));
     updateHeaderLabels();
     updateAccentControls();
@@ -308,7 +321,7 @@
     const samples = {
       gradient: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
-      sand: '#b49a6e', paper: '#e9e7df', plain: '#ffffff'
+      sand: '#e3d2b2', paper: '#f4f1e8', plain: '#ffffff'
     };
     if (settings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(settings.customBackground)) return settings.customBackground;
     return SOLID_BACKGROUND_COLORS[settings.background] || samples[settings.background] || '#1a5d1a';
@@ -346,23 +359,31 @@
   }
 
   function automaticAccentColor() {
-    const [r, g, b] = hexToRgb(backgroundSampleColor()).map(value => value / 255);
+    // Preserve the site's established green default rather than choosing its
+    // complementary hue (which turned the original green into pink/purple).
+    if (settings.background === 'gradient') return '#A1FCA7';
+
+    const sample = backgroundSampleColor();
+    const [r, g, b] = hexToRgb(sample).map(value => value / 255);
     const max = Math.max(r, g, b), min = Math.min(r, g, b), chroma = max - min;
-    let hue = 205;
+    let hue = 135;
     if (chroma > 0.05) {
       if (max === r) hue = ((g - b) / chroma) % 6 * 60;
       else if (max === g) hue = ((b - r) / chroma + 2) * 60;
       else hue = ((r - g) / chroma + 4) * 60;
-      hue = (hue + 180 + 360) % 360;
+      hue = (hue + 360) % 360;
     }
     const sourceSaturation = max === 0 ? 0 : chroma / max;
-    const saturation = chroma < 0.05 ? 0.76 : Math.max(0.56, Math.min(0.82, sourceSaturation * 0.82 + 0.18));
-    const lightness = relativeLuminance(backgroundSampleColor()) > 0.18 ? 0.36 : 0.72;
+    const saturation = chroma < 0.05
+      ? 0.24
+      : Math.max(0.28, Math.min(0.62, sourceSaturation * 0.62 + 0.08));
+    const lightness = relativeLuminance(sample) > 0.35 ? 0.42 : 0.72;
     return hslToHex(hue, saturation, lightness);
   }
 
   function applyBackgroundReadability(body) {
-    const isLight = relativeLuminance(backgroundSampleColor()) > 0.18;
+    // The liquid-glass treatment is intentionally a light, frosted backdrop.
+    const isLight = settings.backgroundStyle === 'liquid' || relativeLuminance(backgroundSampleColor()) > 0.18;
     body.classList.toggle('light-background', isLight);
     body.style.setProperty('--page-text', isLight ? '#202124' : '#f3faf5');
     body.style.setProperty('--page-muted', isLight ? 'rgba(32,33,36,.72)' : 'rgba(243,250,245,.72)');
@@ -379,7 +400,7 @@
       blue: '#718b91',
       violet: '#897d91',
       amber: '#b58b53',
-      slate: '#68746d'
+      slate: '#A1ACA4'
     })[name] || (name === 'custom' && /^#[0-9a-f]{6}$/i.test(settings.customAccent) ? settings.customAccent : '#A1FCA7');
   }
 
@@ -448,6 +469,14 @@
       <label class="settings-search"><span>Find a setting</span><input id="settingsSearch" type="search" placeholder="Search settings…" autocomplete="off"></label>
       <div class="settings-panel-grid">
         <section class="settings-section"><h3>Appearance</h3>
+          <div class="settings-background-style">
+            <span class="settings-background-style-label">Background style</span>
+            <div class="settings-background-style-options" role="group" aria-label="Background style">
+              <button class="settings-background-style-option" type="button" data-background-style="gradient" aria-pressed="true">Gradient</button>
+              <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
+              <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
+            </div>
+          </div>
           <label class="settings-field"><span>Background</span><select id="settingBackground">
             <option value="gradient">Original gradient</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option><option value="paper">Paper</option><option value="plain">Plain white</option>
             <option value="solid-black">Black</option><option value="solid-dark-gray">Dark gray</option><option value="solid-gray">Gray</option><option value="solid-red">Red</option><option value="solid-orange">Orange</option><option value="solid-yellow">Yellow</option><option value="solid-green">Green</option><option value="solid-blue">Blue</option><option value="solid-purple">Purple</option><option value="solid-pink">Pink</option>
@@ -576,6 +605,16 @@
       if (!control) return;
       control.addEventListener('input', () => updateSettingFromControl(control, key));
       control.addEventListener('change', () => updateSettingFromControl(control, key));
+    });
+    document.querySelectorAll('[data-background-style]').forEach(button => {
+      button.addEventListener('click', () => {
+        const nextStyle = button.dataset.backgroundStyle;
+        if (!['gradient', 'flat', 'liquid'].includes(nextStyle)) return;
+        settings.backgroundStyle = nextStyle;
+        saveSettings();
+        applySettings();
+        syncSettingsControls();
+      });
     });
 
     document.getElementById('settingEmergencyKeyButton').addEventListener('click', beginEmergencyKeyCapture);
@@ -1214,6 +1253,9 @@
       if (!control) return;
       if (control.type === 'checkbox') control.checked = Boolean(value);
       else control.value = String(value);
+    });
+    document.querySelectorAll('[data-background-style]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.backgroundStyle === settings.backgroundStyle));
     });
     updateRangeOutputs();
     updateHeaderLabels();
