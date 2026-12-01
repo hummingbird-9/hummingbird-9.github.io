@@ -3545,3 +3545,26 @@ body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.sit
   background:none !important;
   filter:none !important;
 }
+
+
+/* Section labels scroll normally; spacing keeps them clear of the viewport edge. */
+body.settings-page .site-settings-panel .settings-section h3 {
+  position:static !important;
+  top:auto !important;
+  z-index:auto !important;
+  padding:0 !important;
+  margin:0 0 15px !important;
+  background:transparent !important;
+  line-height:1.4 !important;
+}
+body.settings-page.light-background .site-settings-panel .settings-section h3,
+body.light-background.settings-page .site-settings-panel .settings-section h3 {
+  background:transparent !important;
+}
+body.settings-page .settings-category-panel {
+  scroll-margin-block-start:30px !important;
+}
+body.settings-page .site-settings-panel .settings-section {
+  scroll-margin-block-start:30px !important;
+  padding-top:22px !important;
+}
