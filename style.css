@@ -3432,3 +3432,116 @@ body.background-style-liquid {
     background-size:cover !important;
   }
 }
+
+
+
+/* Settings section clarity: restore breathing room before each section label. */
+body.settings-page .settings-category-panel,
+body.settings-page .settings-category-content,
+body.settings-page .site-settings-panel .settings-section {
+  min-width:0 !important;
+  max-width:100% !important;
+}
+body.settings-page .settings-category-panel {
+  scroll-margin-block-start:24px;
+}
+body.settings-page .settings-category-panel > .settings-section:first-child {
+  padding-top:22px !important;
+}
+body.settings-page .site-settings-panel .settings-section {
+  scroll-margin-block-start:24px;
+  padding-top:22px !important;
+}
+body.settings-page .site-settings-panel .settings-section h3 {
+  display:block;
+  position:sticky;
+  top:8px;
+  z-index:5;
+  margin:0 0 15px !important;
+  padding:7px 0 9px;
+  line-height:1.35;
+  background:rgba(33,48,58,.96);
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+}
+body.settings-page.light-background .site-settings-panel .settings-section h3,
+body.light-background.settings-page .site-settings-panel .settings-section h3 {
+  background:rgba(245,248,243,.97);
+}
+body.settings-page .site-settings-panel .settings-description,
+body.settings-page .site-settings-panel .settings-field,
+body.settings-page .site-settings-panel .settings-check,
+body.settings-page .site-settings-panel .settings-section p {
+  min-width:0;
+  max-width:100%;
+  white-space:normal !important;
+  overflow-wrap:anywhere;
+}
+body.settings-page .settings-layout,
+body.settings-page .settings-category-content,
+body.settings-page .settings-category-panel,
+body.settings-page .settings-section {
+  box-sizing:border-box;
+}
+@media(max-width:1000px) {
+  body.settings-page .settings-layout {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:12px !important;
+  }
+  body.settings-page .settings-category-nav {
+    position:sticky !important;
+    top:6px !important;
+    z-index:20;
+    display:flex !important;
+    flex-direction:row !important;
+    gap:5px !important;
+    min-width:0 !important;
+    width:100%;
+    padding:5px 0 8px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    background:rgba(33,48,58,.94);
+  }
+  body.settings-page.light-background .settings-category-nav,
+  body.light-background.settings-page .settings-category-nav {
+    background:rgba(245,248,243,.96);
+  }
+  body.settings-page .settings-category-button {
+    flex:0 0 auto !important;
+    width:auto !important;
+    max-width:100%;
+    white-space:nowrap;
+  }
+  body.settings-page .settings-category-content,
+  body.settings-page .settings-category-panel,
+  body.settings-page .site-settings-panel .settings-section {
+    width:100%;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  body.settings-page .site-settings-panel .settings-field {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:7px !important;
+  }
+}
+@media(max-width:540px) {
+  body.settings-page #siteSettingsPanel {
+    width:calc(100% - 24px) !important;
+  }
+  body.settings-page .site-settings-panel .settings-section h3 {
+    top:4px;
+  }
+}
+
+/* Remove moving glass reflections from buttons; keep their static surfaces and shadows. */
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint)::before,
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint)::before,
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint):hover::before,
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.settings-category-button):not(.context-item,.emergency-overlay-hint):hover::before {
+  content:none !important;
+  display:none !important;
+  animation:none !important;
+  background:none !important;
+  filter:none !important;
+}
