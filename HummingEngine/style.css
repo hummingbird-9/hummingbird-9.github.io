@@ -334,3 +334,19 @@ html[data-appearance-source="website"] .diagnostics-panel pre {
 html[data-appearance-source="website"] .empty-tab-content h2 {
   text-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent) !important;
 }
+
+
+/* Charcoal is also the pre-JavaScript fallback palette, avoiding a green flash. */
+:root {
+  --color-a:#252a2f;
+  --color-b:#30363b;
+  --accent:#A7ADB2;
+  --site-theme-base:#30363b;
+  --site-page-background:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f);
+}
+body {
+  background-color:var(--site-theme-base,var(--color-a));
+}
+.empty-tab {
+  background-image:linear-gradient(135deg,var(--color-a),var(--color-b),var(--color-a));
+}
