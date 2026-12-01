@@ -37,6 +37,19 @@
     stayDisguisedOnReturn: false
   };
 
+  const SOLID_BACKGROUND_COLORS = {
+    'solid-black': '#000000',
+    'solid-dark-gray': '#303030',
+    'solid-gray': '#808080',
+    'solid-red': '#c62828',
+    'solid-orange': '#d96b19',
+    'solid-yellow': '#f2c94c',
+    'solid-green': '#1f7a3c',
+    'solid-blue': '#2463a6',
+    'solid-purple': '#6b43a0',
+    'solid-pink': '#b83280'
+  };
+
   let settings = readSettings();
   let contextMenuElement = null;
   let contextImage = null;
@@ -73,10 +86,12 @@
         localStorage.setItem(migrationKey, '1');
       }
     } catch (_) {}
-    const brightness = source.brightness || source.theme || localStorage.getItem('system_theme_mode') || DEFAULTS.brightness;
+    // Appearance is controlled by the selected background now; old theme values are ignored.
+    const brightness = 'normal';
     let background = source.background || DEFAULTS.background;
     if (background === 'original') background = 'gradient';
-    if (!['gradient', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain'].includes(background)) background = DEFAULTS.background;
+    const backgroundOptions = ['gradient', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
+    if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
 
     let accent = source.accent ?? DEFAULTS.accent;
     let customAccent = source.customAccent || DEFAULTS.customAccent;
@@ -84,11 +99,11 @@
       customAccent = accent;
       accent = 'custom';
     }
-    if (!['green', 'blue', 'violet', 'amber', 'slate', 'custom'].includes(accent)) accent = DEFAULTS.accent;
+    if (!['green', 'blue', 'violet', 'amber', 'slate', 'custom', 'auto'].includes(accent)) accent = DEFAULTS.accent;
 
     return {
       ...DEFAULTS,
-      brightness: ['normal', 'dark', 'light', 'contrast'].includes(brightness) ? brightness : DEFAULTS.brightness,
+      brightness: 'normal',
       background,
       surfaceStyle: ['glass', 'solid', 'minimal', 'flat'].includes(source.surfaceStyle)
         ? source.surfaceStyle
@@ -238,7 +253,7 @@
       'theme-normal', 'theme-dark', 'theme-light', 'theme-contrast',
       'plain-background', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
-      'background-sand', 'background-paper', 'custom-background', 'lightweight-mode',
+      'background-sand', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
       'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
@@ -249,9 +264,13 @@
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
     body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`);
+    body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
     else if (['forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
       body.classList.add(`background-${settings.background}`);
+    } else if (Object.prototype.hasOwnProperty.call(SOLID_BACKGROUND_COLORS, settings.background)) {
+      body.classList.add('solid-background');
+      body.style.setProperty('--solid-page-background', SOLID_BACKGROUND_COLORS[settings.background]);
     } else if (settings.background === 'custom') body.classList.add('custom-background');
     if (settings.lightweight) body.classList.add('lightweight-mode');
     if (surfaceStyle !== 'glass') body.classList.add('no-glass');
@@ -263,8 +282,13 @@
     // --panel is defined on :root, so opacity must live there as well.
     document.documentElement.style.setProperty('--glass-opacity', `${clamp(settings.glassOpacity, 0, 90) / 100}`);
     body.style.setProperty('--glass-blur', `${clamp(settings.glassBlur, 0, 24)}px`);
-    body.style.setProperty('--accent', accentColor(settings.accent));
+    const activeAccent = accentColor(settings.accent);
+    document.documentElement.style.setProperty('--accent', activeAccent);
+    body.style.setProperty('--accent', activeAccent);
     body.style.setProperty('--custom-page-background', settings.customBackground);
+    applyBackgroundReadability(body);
+    const browserThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (browserThemeColor) browserThemeColor.content = backgroundSampleColor();
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));
     updateHeaderLabels();
     applyTabDisguise();
@@ -275,7 +299,76 @@
     return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : min;
   }
 
+  function backgroundSampleColor() {
+    const samples = {
+      gradient: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
+      sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
+      sand: '#b49a6e', paper: '#e9e7df', plain: '#ffffff'
+    };
+    if (settings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(settings.customBackground)) return settings.customBackground;
+    return SOLID_BACKGROUND_COLORS[settings.background] || samples[settings.background] || '#1a5d1a';
+  }
+
+  function hexToRgb(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return [26, 93, 26];
+    return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+  }
+
+  function relativeLuminance(hex) {
+    const rgb = hexToRgb(hex).map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+
+  function hslToHex(hue, saturation, lightness) {
+    const h = ((hue % 360) + 360) % 360 / 360;
+    const s = Math.max(0, Math.min(1, saturation));
+    const l = Math.max(0, Math.min(1, lightness));
+    const hueToRgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const rgb = s === 0 ? [l, l, l] : [hueToRgb(p, q, h + 1 / 3), hueToRgb(p, q, h), hueToRgb(p, q, h - 1 / 3)];
+    return '#' + rgb.map(value => Math.round(value * 255).toString(16).padStart(2, '0')).join('');
+  }
+
+  function automaticAccentColor() {
+    const [r, g, b] = hexToRgb(backgroundSampleColor()).map(value => value / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), chroma = max - min;
+    let hue = 205;
+    if (chroma > 0.05) {
+      if (max === r) hue = ((g - b) / chroma) % 6 * 60;
+      else if (max === g) hue = ((b - r) / chroma + 2) * 60;
+      else hue = ((r - g) / chroma + 4) * 60;
+      hue = (hue + 180 + 360) % 360;
+    }
+    const sourceSaturation = max === 0 ? 0 : chroma / max;
+    const saturation = chroma < 0.05 ? 0.76 : Math.max(0.56, Math.min(0.82, sourceSaturation * 0.82 + 0.18));
+    const lightness = relativeLuminance(backgroundSampleColor()) > 0.18 ? 0.36 : 0.72;
+    return hslToHex(hue, saturation, lightness);
+  }
+
+  function applyBackgroundReadability(body) {
+    const isLight = relativeLuminance(backgroundSampleColor()) > 0.18;
+    body.classList.toggle('light-background', isLight);
+    body.style.setProperty('--page-text', isLight ? '#202124' : '#f3faf5');
+    body.style.setProperty('--page-muted', isLight ? 'rgba(32,33,36,.72)' : 'rgba(243,250,245,.72)');
+    body.style.setProperty('--card-text', isLight ? '#202124' : '#f3faf5');
+    body.style.setProperty('--card-title', 'var(--accent)');
+    body.style.setProperty('--panel-border', isLight ? 'rgba(32,33,36,.2)' : 'rgba(255,255,255,.22)');
+    body.style.setProperty('color-scheme', isLight ? 'light' : 'dark');
+  }
+
   function accentColor(name) {
+    if (name === 'auto') return automaticAccentColor();
     return ({
       green: '#A1FCA7',
       blue: '#718b91',
@@ -323,23 +416,12 @@
   }
 
   function updateHeaderLabels() {
-    const theme = document.getElementById('settingBrightness');
     const lightweight = document.getElementById('settingLightweight');
-    if (theme) theme.value = settings.brightness;
     if (lightweight) lightweight.checked = Boolean(settings.lightweight);
   }
 
   function capitalize(value) {
     return String(value).charAt(0).toUpperCase() + String(value).slice(1);
-  }
-
-  function cycleBrightness() {
-    const modes = ['normal', 'dark', 'light'];
-    const current = modes.indexOf(settings.brightness);
-    settings.brightness = modes[(current + 1) % modes.length];
-    saveSettings();
-    applySettings();
-    syncSettingsControls();
   }
 
   function toggleLightweightEngine() {
@@ -361,10 +443,12 @@
       <label class="settings-search"><span>Find a setting</span><input id="settingsSearch" type="search" placeholder="Search settings…" autocomplete="off"></label>
       <div class="settings-panel-grid">
         <section class="settings-section"><h3>Appearance</h3>
-          <label class="settings-field"><span>Theme</span><select id="settingBrightness"><option value="normal">Automatic style</option><option value="dark">Dark mode</option><option value="light">Light mode</option><option value="contrast">High contrast</option></select></label>
-          <label class="settings-field"><span>Background</span><select id="settingBackground"><option value="gradient">Original</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option><option value="paper">Paper</option><option value="plain">Plain white</option><option value="custom">Custom color</option></select></label>
+          <label class="settings-field"><span>Background</span><select id="settingBackground">
+            <option value="gradient">Original gradient</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option><option value="paper">Paper</option><option value="plain">Plain white</option>
+            <option value="solid-black">Black</option><option value="solid-dark-gray">Dark gray</option><option value="solid-gray">Gray</option><option value="solid-red">Red</option><option value="solid-orange">Orange</option><option value="solid-yellow">Yellow</option><option value="solid-green">Green</option><option value="solid-blue">Blue</option><option value="solid-purple">Purple</option><option value="solid-pink">Pink</option>
+            <option value="custom">Custom color</option></select></label>
           <label class="settings-field"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
-          <label class="settings-field"><span>Accent color</span><select id="settingAccent"><option value="green">Green</option><option value="blue">Muted teal</option><option value="violet">Plum</option><option value="amber">Warm</option><option value="slate">Graphite</option><option value="custom">Custom</option></select></label>
+          <label class="settings-field"><span>Accent color</span><select id="settingAccent"><option value="auto">Automatic (based on background)</option><option value="green">Green</option><option value="blue">Muted teal</option><option value="violet">Plum</option><option value="amber">Warm</option><option value="slate">Graphite</option><option value="custom">Custom</option></select></label>
           <label class="settings-field"><span>Pick a custom accent</span><input id="settingCustomAccent" type="color" aria-label="Custom accent color"></label>
           <div class="settings-past-colors"><span>Past colors</span><div id="pastAccentColors" class="past-accent-swatches" aria-label="Previously used accent colors"></div></div>
           <label class="settings-field"><span>Text size</span><select id="settingFontScale"><option value="90">Small</option><option value="100">Default</option><option value="110">Large</option><option value="120">Extra large</option><option value="130">Huge</option></select></label>
@@ -462,7 +546,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBrightness: 'brightness', settingBackground: 'background', settingAccent: 'accent',
+      settingBackground: 'background', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -987,8 +1071,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBrightness: settings.brightness, settingBackground: settings.background,
-      settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur, settingSurfaceStyle: settings.surfaceStyle,
@@ -1238,7 +1321,6 @@
 
   // Keep these functions available to any existing page markup while moving
   // the controls into the shared site header.
-  window.toggleTheme = cycleBrightness;
   window.toggleLightweightEngine = toggleLightweightEngine;
   window.openHummingbirdSettings = openSettings;
 
