@@ -9,15 +9,15 @@ if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engin
 if (!['1','2','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
-const WEBSITE_COLOR_LINK_CHOICE_KEY='hummingproxy-follow-website-colors-choice-v1';
-// Older HummingProxy theme selections disabled website sync before the sync toggle existed.
-// Treat those old values as unintentional; preserve only a choice made with the new toggle.
-if(read(WEBSITE_COLOR_LINK_CHOICE_KEY,null)===null){
+const WEBSITE_APPEARANCE_KEY='hummingbird_site_appearance_runtime_v1';
+const WEBSITE_APPEARANCE_CHANNEL='hummingbird-site-appearance-v1';
+const WEBSITE_COLOR_CHOICE_KEY='hummingproxy-site-colors-choice-v2';
+if(read(WEBSITE_COLOR_CHOICE_KEY,null)===null){
   settings.followWebsiteColors=true;
-  try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'true');}catch{}
+  try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'true');}catch{}
   persist();
 }else{
-  settings.followWebsiteColors=read(WEBSITE_COLOR_LINK_CHOICE_KEY,true)===true;
+  settings.followWebsiteColors=read(WEBSITE_COLOR_CHOICE_KEY,true)===true;
 }
 const APP_BASE = (() => {
   const raw=document.querySelector('meta[name="app-base"]')?.content?.trim();
@@ -58,44 +58,6 @@ let fallbackV2=false, fallbackV1=false, fallbackStatic=false, fallbackReason='',
 let staticWisp='wss://anura.pro/wisp/';
 const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
-function applyAppearance(){
-  const root=document.documentElement;
-  root.classList.toggle('proxy-only',proxyOnlyMode());
-  document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
-  let favicon=document.querySelector('link[data-custom-favicon]');
-  if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
-  const iconUrl=safeImage(settings.customFavicon);
-  favicon.href=(iconUrl||appPath('/img/humming.png'));
-  const linkedPalette=settings.followWebsiteColors!==false?getWebsitePalette():null;
-  const activePalette=linkedPalette||{
-    colorA:hexColor(settings.colorA,'#0a2e0a'),
-    colorB:hexColor(settings.colorB,'#1a5d1a'),
-    accent:hexColor(settings.accent,'#90e4c1')
-  };
-  const activeButtonColor=linkedPalette?mixHexColors(activePalette.accent,activePalette.colorA,.55):hexColor(settings.buttonColor,'#205b35');
-  const activeButtonText=linkedPalette?(relativeLuminance(activeButtonColor)>.38?'#152019':'#f4faf6'):hexColor(settings.buttonTextColor,'#e0f7e0');
-  root.style.setProperty('--color-a',activePalette.colorA);
-  root.style.setProperty('--color-b',activePalette.colorB);
-  root.style.setProperty('--accent',activePalette.accent);
-  root.style.setProperty('--proxy-button-color',activeButtonColor);
-  root.style.setProperty('--proxy-button-text',activeButtonText);
-  root.dataset.appearanceSource=linkedPalette?'website':'custom';
-  const browserThemeColor=document.querySelector('meta[name="theme-color"]');
-  if(browserThemeColor)browserThemeColor.content=activePalette.colorB;
-  root.style.setProperty('--rounding',Math.max(0,Math.min(30,Number(settings.rounding)||0))+'px');
-  root.style.setProperty('--wallpaper-dim',Math.max(0,Math.min(90,Number(settings.wallpaperDim)||0))/100);
-  root.style.setProperty('--home-image',safeImage(settings.pageBackground)?`url("${safeImage(settings.pageBackground).replaceAll('"','%22')}")`:'none');
-  root.style.setProperty('--tab-image',safeImage(settings.newTabBackground)?`url("${safeImage(settings.newTabBackground).replaceAll('"','%22')}")`:'none');
-  root.style.setProperty('--app-font',({ 'Segoe UI':'"Segoe UI",Tahoma,sans-serif',Arial:'Arial,sans-serif',Verdana:'Verdana,sans-serif',Georgia:'Georgia,serif',Monospace:'ui-monospace,monospace'})[settings.font]||'"Segoe UI",Tahoma,sans-serif');
-  root.style.setProperty('--button-color',activeButtonColor);
-  root.style.setProperty('--button-text',activeButtonText);
-  root.style.setProperty('--button-scale',({compact:.82,normal:1,large:1.18})[settings.buttonSize]||1);
-  root.dataset.buttonStyle=['glass','solid','outline'].includes(settings.buttonStyle)?settings.buttonStyle:'glass';
-  root.classList.toggle('no-button-hover',settings.buttonHover===false);
-  root.classList.toggle('no-motion',settings.motion===false);
-}
-const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
-const SITE_APPEARANCE_KEY='hummingbird_site_preferences_v1';
 const validHex=value=>/^#[0-9a-f]{6}$/i.test(value||'');
 const mixHexColors=(from,to,amount)=>{
   if(!validHex(from)||!validHex(to))return validHex(from)?from:(validHex(to)?to:'#0a2e0a');
@@ -109,74 +71,49 @@ const relativeLuminance=hex=>{
   const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
 };
-const hslToHex=(hue,saturation,lightness)=>{
-  const h=((hue%360)+360)%360/360,s=Math.max(0,Math.min(1,saturation)),l=Math.max(0,Math.min(1,lightness));
-  const hueToRgb=(p,q,t)=>{if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;};
-  const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
-  const rgb=s===0?[l,l,l]:[hueToRgb(p,q,h+1/3),hueToRgb(p,q,h),hueToRgb(p,q,h-1/3)];
-  return '#'+rgb.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
-};
 function getWebsitePalette(){
-  const site=read(SITE_APPEARANCE_KEY,null);
-  if(!site||typeof site!=='object')return null;
-  let background=site.background||'gradient';
-  if(background==='original')background='gradient';
-  const palette={
-    gradient:['#0a2e0a','#1a5d1a'],
-    forest:['#04130b','#164b2a'],
-    midnight:['#03050a','#17243a'],
-    slate:['#090e13','#202a35'],
-    sunrise:['#192a2d','#75412f'],
-    ocean:['#08232a','#164b58'],
-    charcoal:['#101112','#252729'],
-    lavender:['#292638','#514766'],
-    sand:['#493f32','#6c5b43'],
-    paper:['#252522','#45433b'],
-    plain:['#262626','#414141']
+  const appearance=read(WEBSITE_APPEARANCE_KEY,null);
+  if(!appearance||!validHex(appearance.baseColor)||!validHex(appearance.accent))return null;
+  const light=relativeLuminance(appearance.baseColor)>.18;
+  return {
+    baseColor:appearance.baseColor,
+    colorA:mixHexColors(appearance.baseColor,'#000000',light?.68:.34),
+    colorB:mixHexColors(appearance.baseColor,'#000000',light?.50:.12),
+    accent:appearance.accent
   };
-  const solid={
-    'solid-black':'#000000','solid-dark-gray':'#303030','solid-gray':'#808080',
-    'solid-red':'#c62828','solid-orange':'#d96b19','solid-yellow':'#f2c94c',
-    'solid-green':'#1f7a3c','solid-blue':'#2463a6','solid-purple':'#6b43a0','solid-pink':'#b83280'
-  };
-  const sampleMap={gradient:'#1a5d1a',forest:'#164b2a',midnight:'#243954',slate:'#354655',sunrise:'#9b5941',ocean:'#164b58',charcoal:'#30363b',lavender:'#6b5f80',sand:'#e3d2b2',paper:'#f4f1e8',plain:'#ffffff'};
-  let colorA,colorB,sample;
-  if(background==='custom'&&validHex(site.customBackground)){
-    sample=site.customBackground;
-    colorA=mixHexColors(sample,'#000000',.72);
-    colorB=mixHexColors(sample,'#000000',.58);
-  }else if(solid[background]){
-    sample=solid[background];
-    colorA=mixHexColors(sample,'#000000',.70);
-    colorB=mixHexColors(sample,'#000000',.52);
-  }else{
-    [colorA,colorB]=palette[background]||palette.gradient;
-    sample=sampleMap[background]||'#1a5d1a';
-  }
-  let accent;
-  const accentSetting=site.accent;
-  const autoAccent=site.autoAccent===true||accentSetting==='auto'||(site.autoAccent===undefined&&!accentSetting);
-  if(autoAccent){
-    if(background==='gradient')accent='#A1FCA7';
-    else{
-      const rgb=[1,3,5].map(i=>parseInt(sample.slice(i,i+2),16)/255);
-      const max=Math.max(...rgb),min=Math.min(...rgb),chroma=max-min;
-      let hue=135;
-      if(chroma>.05){
-        if(max===rgb[0])hue=((rgb[1]-rgb[2])/chroma)%6*60;
-        else if(max===rgb[1])hue=((rgb[2]-rgb[0])/chroma+2)*60;
-        else hue=((rgb[0]-rgb[1])/chroma+4)*60;
-        hue=(hue+360)%360;
-      }
-      const sourceSaturation=max===0?0:chroma/max;
-      const saturation=chroma<.05?.24:Math.max(.28,Math.min(.62,sourceSaturation*.62+.08));
-      accent=hslToHex(hue,saturation,relativeLuminance(sample)>.35?.42:.72);
-    }
-  }else if(validHex(accentSetting))accent=accentSetting;
-  else if(accentSetting==='custom'&&validHex(site.customAccent))accent=site.customAccent;
-  else accent=({green:'#A1FCA7',blue:'#718b91',violet:'#897d91',amber:'#b58b53',slate:'#A1ACA4'})[accentSetting]||'#A1FCA7';
-  return {colorA,colorB,accent};
 }
+function applyAppearance(){
+  const root=document.documentElement;
+  root.classList.toggle('proxy-only',proxyOnlyMode());
+  document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
+  let favicon=document.querySelector('link[data-custom-favicon]');
+  if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
+  const iconUrl=safeImage(settings.customFavicon);
+  favicon.href=(iconUrl||appPath('/img/humming.png'));
+  const websitePalette=settings.followWebsiteColors!==false?getWebsitePalette():null;
+  const activePalette=websitePalette||{
+    colorA:hexColor(settings.colorA,'#0a2e0a'),
+    colorB:hexColor(settings.colorB,'#1a5d1a'),
+    accent:hexColor(settings.accent,'#90e4c1')
+  };
+  root.style.setProperty('--color-a',activePalette.colorA);
+  root.style.setProperty('--color-b',activePalette.colorB);
+  root.style.setProperty('--accent',activePalette.accent);
+  root.style.setProperty('--site-theme-base',websitePalette?.baseColor||activePalette.colorB);
+  root.dataset.appearanceSource=websitePalette?'website':'custom';
+  root.style.setProperty('--rounding',Math.max(0,Math.min(30,Number(settings.rounding)||0))+'px');
+  root.style.setProperty('--wallpaper-dim',Math.max(0,Math.min(90,Number(settings.wallpaperDim)||0))/100);
+  root.style.setProperty('--home-image',safeImage(settings.pageBackground)?`url("${safeImage(settings.pageBackground).replaceAll('"','%22')}")`:'none');
+  root.style.setProperty('--tab-image',safeImage(settings.newTabBackground)?`url("${safeImage(settings.newTabBackground).replaceAll('"','%22')}")`:'none');
+  root.style.setProperty('--app-font',({ 'Segoe UI':'"Segoe UI",Tahoma,sans-serif',Arial:'Arial,sans-serif',Verdana:'Verdana,sans-serif',Georgia:'Georgia,serif',Monospace:'ui-monospace,monospace'})[settings.font]||'"Segoe UI",Tahoma,sans-serif');
+  root.style.setProperty('--button-color',websitePalette?mixHexColors(activePalette.accent,activePalette.colorA,.55):hexColor(settings.buttonColor,'#205b35'));
+  root.style.setProperty('--button-text',websitePalette?'#f4faf6':hexColor(settings.buttonTextColor,'#e0f7e0'));
+  root.style.setProperty('--button-scale',({compact:.82,normal:1,large:1.18})[settings.buttonSize]||1);
+  root.dataset.buttonStyle=['glass','solid','outline'].includes(settings.buttonStyle)?settings.buttonStyle:'glass';
+  root.classList.toggle('no-button-hover',settings.buttonHover===false);
+  root.classList.toggle('no-motion',settings.motion===false);
+}
+const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
 function syncAppearanceControls(){
   const linked=settings.followWebsiteColors!==false?getWebsitePalette():null;
   const appearance=linked||settings;
@@ -185,7 +122,7 @@ function syncAppearanceControls(){
   if($('colorB'))$('colorB').value=appearance.colorB;
   if($('accent'))$('accent').value=appearance.accent;
   if($('buttonColor'))$('buttonColor').value=linked?mixHexColors(appearance.accent,appearance.colorA,.55):settings.buttonColor;
-  if($('buttonTextColor'))$('buttonTextColor').value=linked?(relativeLuminance(mixHexColors(appearance.accent,appearance.colorA,.55))>.38?'#152019':'#f4faf6'):settings.buttonTextColor;
+  if($('buttonTextColor'))$('buttonTextColor').value=linked?'#f4faf6':settings.buttonTextColor;
   if($('followWebsiteColors'))$('followWebsiteColors').checked=settings.followWebsiteColors!==false;
   for(const id of ['theme','colorA','colorB','accent','buttonColor','buttonTextColor'])if($(id))$(id).disabled=settings.followWebsiteColors!==false;
   $('motion').checked=settings.motion!==false;
@@ -193,6 +130,32 @@ function syncAppearanceControls(){
 }
 applyAppearance();
 syncAppearanceControls();
+let lastWebsiteAppearanceRaw=(()=>{try{return localStorage.getItem(WEBSITE_APPEARANCE_KEY)||'';}catch{return '';}})();
+function refreshWebsiteAppearance(force=false){
+  if(settings.followWebsiteColors===false)return;
+  let current='';
+  try{current=localStorage.getItem(WEBSITE_APPEARANCE_KEY)||'';}catch{return;}
+  if(!force&&current===lastWebsiteAppearanceRaw)return;
+  lastWebsiteAppearanceRaw=current;
+  applyAppearance();
+  syncAppearanceControls();
+}
+window.addEventListener('storage',event=>{
+  if(event.key===WEBSITE_APPEARANCE_KEY||event.key===null){
+    lastWebsiteAppearanceRaw=event.newValue||'';
+    refreshWebsiteAppearance(true);
+  }
+});
+window.addEventListener('focus',()=>refreshWebsiteAppearance(true));
+window.addEventListener('pageshow',()=>refreshWebsiteAppearance(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWebsiteAppearance(true);});
+try{
+  if('BroadcastChannel' in window){
+    const appearanceChannel=new BroadcastChannel(WEBSITE_APPEARANCE_CHANNEL);
+    appearanceChannel.addEventListener('message',()=>refreshWebsiteAppearance(true));
+  }
+}catch{}
+setInterval(refreshWebsiteAppearance,1000);
 const diagnosticEvents=[];
 const logDiagnostic=(kind,detail='')=>{diagnosticEvents.push({time:new Date().toISOString(),kind,detail:String(detail).slice(0,250)});if(diagnosticEvents.length>35)diagnosticEvents.shift();};
 window.addEventListener('error',event=>logDiagnostic('page error',event.message||'unknown'));
@@ -909,49 +872,28 @@ $('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEa
 $('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
 $('followWebsiteColors').onchange=e=>{
   settings.followWebsiteColors=e.target.checked;
-  try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,JSON.stringify(settings.followWebsiteColors));}catch{}
+  try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,JSON.stringify(settings.followWebsiteColors));}catch{}
   persist();applyAppearance();syncAppearanceControls();
 };
 $('theme').onchange=e=>{
   const palette=themes[e.target.value];if(!palette)return;
   settings.followWebsiteColors=false;
-  try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'false');}catch{}
+  try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'false');}catch{}
   settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;
   persist();applyAppearance();syncAppearanceControls();
 };
-for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id)){settings.theme='custom';settings.followWebsiteColors=false;try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'false');}catch{}}persist();applyAppearance();if(id==='theme'||['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id))syncAppearanceControls();});
-let lastWebsiteAppearanceRaw=(()=>{try{return localStorage.getItem(SITE_APPEARANCE_KEY)||'';}catch{return '';}})();
-function refreshWebsiteAppearance(force=false){
-  if(settings.followWebsiteColors===false)return;
-  let current='';
-  try{current=localStorage.getItem(SITE_APPEARANCE_KEY)||'';}catch{return;}
-  if(!force&&current===lastWebsiteAppearanceRaw)return;
-  lastWebsiteAppearanceRaw=current;
-  applyAppearance();
-  syncAppearanceControls();
-}
-window.addEventListener('storage',event=>{
-  if(event.key===SITE_APPEARANCE_KEY||event.key===null){
-    lastWebsiteAppearanceRaw=event.newValue||'';
-    refreshWebsiteAppearance(true);
+for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{
+  settings[id]=e.target.value;
+  if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id)){
+    settings.theme='custom';settings.followWebsiteColors=false;
+    try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'false');}catch{}
   }
+  persist();applyAppearance();
+  if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id))syncAppearanceControls();
 });
-window.addEventListener('hummingbird-settings-updated',()=>refreshWebsiteAppearance(true));
-window.addEventListener('focus',()=>refreshWebsiteAppearance(true));
-window.addEventListener('pageshow',()=>refreshWebsiteAppearance(true));
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden)refreshWebsiteAppearance(true);
-});
-try{
-  if('BroadcastChannel' in window){
-    const appearanceChannel=new BroadcastChannel('hummingbird-site-appearance-v1');
-    appearanceChannel.addEventListener('message',()=>refreshWebsiteAppearance(true));
-  }
-}catch{}
-setInterval(refreshWebsiteAppearance,1200);
 $('motion').onchange=e=>{settings.motion=e.target.checked;persist();applyAppearance();};
 $('buttonHover').onchange=e=>{settings.buttonHover=e.target.checked;persist();applyAppearance();};
-$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','followWebsiteColors','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'true');}catch{}persist();applyAppearance();syncAppearanceControls();};
+$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','followWebsiteColors','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'true');}catch{}persist();applyAppearance();syncAppearanceControls();};
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{
