@@ -193,7 +193,7 @@
     function chooseCover(folder, imagePaths) {
       // Only use an explicitly named cover image in the game's own folder.
       // Random screenshots, logos, sprites, and images in asset subfolders are not covers.
-      const extensionPriority = ['webp', 'avif', 'png', 'jpg', 'jpeg', 'gif', 'bmp'];
+      const extensionPriority = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp'];
       const rootCovers = imagePaths.filter(path => {
         const relativePath = path.slice(folder.length + 1);
         return !relativePath.includes('/') && /^cover\.(png|jpe?g|avif|webp|gif|bmp)$/i.test(relativePath);
