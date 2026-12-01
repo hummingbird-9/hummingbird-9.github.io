@@ -108,7 +108,13 @@
       ? source.backgroundStyle
       : DEFAULTS.backgroundStyle;
 
-    const autoAccent = source.autoAccent === undefined ? true : source.autoAccent === true;
+    // The legacy-compatible "auto" accent value is authoritative when old and new
+    // preference fields disagree. New installs default to automatic accent as well.
+    const autoAccent = source.accent === 'auto'
+      ? true
+      : source.autoAccent === undefined
+        ? DEFAULTS.autoAccent
+        : source.autoAccent === true;
     let accent = source.accent ?? DEFAULTS.accent;
     let customAccent = source.customAccent || DEFAULTS.customAccent;
     if (typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent)) {
@@ -1575,12 +1581,20 @@
   }
 
   function updateSettingFromControl(control, key) {
+    const automaticAccentBeforeChange = settings.autoAccent === true;
     const isCheckbox = control.type === 'checkbox';
     settings[key] = isCheckbox ? control.checked : (control.type === 'range' || control.type === 'number' ? Number(control.value) : control.value);
     if (key === 'customBackground') {
       settings.background = 'custom';
       const backgroundSelect = document.getElementById('settingBackground');
       if (backgroundSelect) backgroundSelect.value = 'custom';
+    }
+    // Changing the background must not switch an existing automatic accent
+    // preference into manual mode. Only deliberate accent edits do that.
+    if (key === 'background' || key === 'customBackground') {
+      settings.autoAccent = automaticAccentBeforeChange;
+      const automaticControl = document.getElementById('settingAutoAccent');
+      if (automaticControl) automaticControl.checked = automaticAccentBeforeChange;
     }
     if (key === 'accent' || key === 'customAccent') {
       settings.autoAccent = false;
@@ -1600,6 +1614,11 @@
     saveSettings();
     applySettings();
     updateBackgroundPicker();
+    if (key === 'background' || key === 'customBackground' || key === 'autoAccent') {
+      const automaticControl = document.getElementById('settingAutoAccent');
+      if (automaticControl) automaticControl.checked = settings.autoAccent === true;
+      updateAccentControls();
+    }
     updateRangeOutputs();
     renderPastAccentColors();
     if (key === 'emergencyTemplate' && emergencyOverlayActive) enterEmergencyDisguise(emergencyPreviewActive);
