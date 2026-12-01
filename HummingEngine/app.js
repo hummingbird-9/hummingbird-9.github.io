@@ -126,7 +126,11 @@ function getWebsitePalette(){
     colorB:mixHexColors(appearance.baseColor,'#000000',light?.50:.12),
     accent:appearance.accent,
     pageBackground:gradientBackground,
-    backgroundStyle:appearance.backgroundStyle||'gradient'
+    backgroundStyle:appearance.backgroundStyle||'gradient',
+    theme:({
+      classic:'classic',charcoal:'charcoal',forest:'forest',ocean:'ocean',
+      sunrise:'sunset',midnight:'midnight',lavender:'purple'
+    })[appearance.background]||'custom'
   };
 }
 function applyAppearance(){
@@ -166,7 +170,7 @@ const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],charcoal:['#252a2f','#3036
 function syncAppearanceControls(){
   const linked=settings.followWebsiteColors!==false?getWebsitePalette():null;
   const appearance=linked||settings;
-  for(const id of ['theme','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonSize','buttonStyle'])if($(id))$(id).value=settings[id];
+  for(const id of ['theme','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonSize','buttonStyle'])if($(id))$(id).value=id==='theme'&&linked?(linked.theme||'custom'):settings[id];
   if($('colorA'))$('colorA').value=appearance.colorA;
   if($('colorB'))$('colorB').value=appearance.colorB;
   if($('accent'))$('accent').value=appearance.accent;
