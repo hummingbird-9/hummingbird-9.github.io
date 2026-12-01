@@ -259,3 +259,78 @@ button:hover { background:color-mix(in srgb,var(--proxy-panel-raised) 78%,transp
 .recovery-actions button { background:color-mix(in srgb,var(--color-b) 75%,#000); color:#fff; border-color:var(--accent); }
 .recovery-actions a { color:var(--accent); }
 .storage-reset { border-top-color:var(--proxy-border); }
+
+
+/* The proxy's linked canvas follows the main site's selected page background. */
+html[data-appearance-source="website"] {
+  --proxy-text-muted:color-mix(in srgb,var(--accent) 34%,#ffffff);
+}
+html[data-appearance-source="website"]:not(.proxy-only) body {
+  background-color:var(--site-theme-base,var(--color-a)) !important;
+  background-image:var(--site-page-background) !important;
+  background-repeat:no-repeat !important;
+  background-position:0% 50% !important;
+  background-size:400% 400% !important;
+}
+html[data-appearance-source="website"][data-site-background-style="gradient"]:not(.no-motion):not(.proxy-only) body {
+  animation:gradientBG 42s ease-in-out infinite !important;
+}
+html[data-appearance-source="website"][data-site-background-style="flat"]:not(.proxy-only) body,
+html[data-appearance-source="website"][data-site-background-style="liquid"]:not(.proxy-only) body {
+  animation:none !important;
+  background-size:cover !important;
+}
+html[data-appearance-source="website"] .empty-tab {
+  background:linear-gradient(rgba(0,0,0,var(--wallpaper-dim)),rgba(0,0,0,var(--wallpaper-dim))),var(--site-page-background) !important;
+  background-size:cover !important;
+  background-position:center !important;
+}
+html[data-appearance-source="website"] .settings-panel,
+html[data-appearance-source="website"] .diagnostics-panel,
+html[data-appearance-source="website"] .recovery-help {
+  background:color-mix(in srgb,var(--site-theme-base,var(--color-a)) 84%,#05070a) !important;
+  border-color:var(--proxy-border) !important;
+}
+html[data-appearance-source="website"] .tabs-header,
+html[data-appearance-source="website"] .bookmark-bar,
+html[data-appearance-source="website"] .browser,
+html[data-appearance-source="website"] .viewport-navbar {
+  background:var(--proxy-panel) !important;
+  border-color:var(--proxy-border) !important;
+}
+html[data-appearance-source="website"] .tab-site-icon,
+html[data-appearance-source="website"] .logo-fallback,
+html[data-appearance-source="website"] .loading-bird,
+html[data-appearance-source="website"] .recovery-actions a {
+  color:var(--accent) !important;
+}
+html[data-appearance-source="website"] .loader {
+  background:color-mix(in srgb,var(--site-theme-base,var(--color-a)) 90%,#030508) !important;
+}
+html[data-appearance-source="website"] .loader small,
+html[data-appearance-source="website"] .settings-note,
+html[data-appearance-source="website"] .settings-panel small,
+html[data-appearance-source="website"] .field small,
+html[data-appearance-source="website"] .toggle small,
+html[data-appearance-source="website"] .bookmark-heading {
+  color:var(--proxy-text-muted) !important;
+}
+html[data-appearance-source="website"] .field select,
+html[data-appearance-source="website"] .custom-search-setting input,
+html[data-appearance-source="website"] .appearance-options input[type="url"] {
+  background:var(--proxy-panel-raised) !important;
+  border-color:var(--proxy-border) !important;
+  color:#fff !important;
+}
+html[data-appearance-source="website"] .static-mode-setting a,
+html[data-appearance-source="website"] .storage-reset button {
+  background:var(--proxy-panel-raised) !important;
+  border-color:var(--proxy-border) !important;
+  color:#fff !important;
+}
+html[data-appearance-source="website"] .diagnostics-panel pre {
+  background:color-mix(in srgb,var(--site-theme-base,var(--color-a)) 62%,#030508) !important;
+}
+html[data-appearance-source="website"] .empty-tab-content h2 {
+  text-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent) !important;
+}
