@@ -3400,3 +3400,35 @@ body.theme-normal #siteHeader .site-tab.is-current {
 body.theme-normal #siteHeader .site-tab.is-current:hover {
   background:rgba(0,0,0,.22) !important;
 }
+
+
+/* Show only the preset family that belongs to the selected background mode. */
+.settings-background-group[hidden],
+#settingBackground optgroup[hidden],
+#customBackgroundField[hidden] {
+  display:none !important;
+}
+
+/* Slow ambient motion for gradient mode. Solid and Liquid Glass stay still. */
+@keyframes hummingbirdGradientDrift {
+  0% { background-position:0% 48%; }
+  50% { background-position:100% 52%; }
+  100% { background-position:0% 48%; }
+}
+body.background-style-gradient:not(.lightweight-mode):not(.reduced-motion):not(.plain-background):not(.solid-background):not(.custom-background) {
+  background-size:320% 320% !important;
+  background-position:0% 48% !important;
+  background-repeat:no-repeat !important;
+  background-attachment:fixed !important;
+  animation:hummingbirdGradientDrift 42s ease-in-out infinite !important;
+}
+body.background-style-flat,
+body.background-style-liquid {
+  animation:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-gradient {
+    animation:none !important;
+    background-size:cover !important;
+  }
+}
