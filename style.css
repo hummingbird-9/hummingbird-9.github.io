@@ -3342,56 +3342,53 @@ body.lightweight-mode .liquid-glass-backdrop svg {
 }
 
 
-/* Keep the main header tabs clear and square; glass is reserved for controls and fields. */
-#siteHeader .site-header-actions .site-tab {
+
+
+/* Restore the original clear, square top-tab styling (pre-glass controls). */
+body.theme-normal #siteHeader .site-tab {
   min-height:42px !important;
   padding:5px 10px 7px !important;
   border:2px solid transparent !important;
   border-bottom:3px solid transparent !important;
   border-radius:0 !important;
   background:transparent !important;
-  color:var(--page-text) !important;
-  opacity:.78;
+  color:#fff !important;
+  opacity:.72;
   box-shadow:none !important;
   backdrop-filter:none !important;
   -webkit-backdrop-filter:none !important;
+  font-weight:700 !important;
   filter:none !important;
   text-shadow:none !important;
+  transform:none;
 }
-#siteHeader .site-header-actions .site-tab::before,
-#siteHeader .site-header-actions .site-tab::after {
+body.theme-normal #siteHeader .site-tab::before,
+body.theme-normal #siteHeader .site-tab::after {
   content:none !important;
   display:none !important;
   animation:none !important;
-  filter:none !important;
-  box-shadow:none !important;
 }
-#siteHeader .site-header-actions .site-tab:hover,
-#siteHeader .site-header-actions .site-settings-tab[aria-expanded="true"] {
+body.theme-normal #siteHeader .site-tab:hover {
   opacity:1;
   border-color:transparent !important;
   border-bottom-color:transparent !important;
-  border-radius:0 !important;
-  background:color-mix(in srgb,var(--page-text) 10%,transparent) !important;
-  color:var(--page-text) !important;
-  box-shadow:none !important;
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
-  transform:translateY(-1px) !important;
+  background:rgba(0,0,0,.28) !important;
+  color:#fff !important;
+  transform:translateY(-2px) !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.2) !important;
 }
-#siteHeader .site-header-actions .site-tab.is-current {
+body.theme-normal #siteHeader .site-tab.is-current {
   opacity:1;
+  color:var(--accent) !important;
   border-color:transparent !important;
   border-bottom:3px solid var(--accent) !important;
-  border-radius:0 !important;
   background:transparent !important;
-  color:var(--accent) !important;
   box-shadow:none !important;
 }
-#siteHeader .site-header-actions .site-tab.is-current:hover {
-  background:color-mix(in srgb,var(--page-text) 8%,transparent) !important;
+body.theme-normal #siteHeader .site-tab.is-current:hover {
+  background:rgba(0,0,0,.22) !important;
 }
-#siteHeader .site-header-actions .site-tab:active {
-  transform:none !important;
+body.theme-normal #siteHeader .site-tab:active {
+  transform:translateY(0) !important;
   box-shadow:none !important;
 }
