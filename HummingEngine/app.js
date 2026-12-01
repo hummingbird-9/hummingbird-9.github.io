@@ -9,6 +9,16 @@ if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engin
 if (!['1','2','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
+const WEBSITE_COLOR_LINK_CHOICE_KEY='hummingproxy-follow-website-colors-choice-v1';
+// Older HummingProxy theme selections disabled website sync before the sync toggle existed.
+// Treat those old values as unintentional; preserve only a choice made with the new toggle.
+if(read(WEBSITE_COLOR_LINK_CHOICE_KEY,null)===null){
+  settings.followWebsiteColors=true;
+  try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'true');}catch{}
+  persist();
+}else{
+  settings.followWebsiteColors=read(WEBSITE_COLOR_LINK_CHOICE_KEY,true)===true;
+}
 const APP_BASE = (() => {
   const raw=document.querySelector('meta[name="app-base"]')?.content?.trim();
   if(!raw)return '';
@@ -897,23 +907,51 @@ $('customFavicon').onchange=e=>{settings.customFavicon=safeImage(e.target.value)
 $('autoFallback').onchange=e=>{settings.autoFallback=e.target.checked;persist();};
 $('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);};
 $('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
-$('followWebsiteColors').onchange=e=>{settings.followWebsiteColors=e.target.checked;persist();applyAppearance();syncAppearanceControls();};
-$('theme').onchange=e=>{const palette=themes[e.target.value];if(!palette)return;settings.followWebsiteColors=false;settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;persist();applyAppearance();syncAppearanceControls();};
-for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id)){settings.theme='custom';settings.followWebsiteColors=false;}persist();applyAppearance();if(id==='theme'||['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id))syncAppearanceControls();});
+$('followWebsiteColors').onchange=e=>{
+  settings.followWebsiteColors=e.target.checked;
+  try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,JSON.stringify(settings.followWebsiteColors));}catch{}
+  persist();applyAppearance();syncAppearanceControls();
+};
+$('theme').onchange=e=>{
+  const palette=themes[e.target.value];if(!palette)return;
+  settings.followWebsiteColors=false;
+  try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'false');}catch{}
+  settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;
+  persist();applyAppearance();syncAppearanceControls();
+};
+for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id)){settings.theme='custom';settings.followWebsiteColors=false;try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'false');}catch{}}persist();applyAppearance();if(id==='theme'||['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id))syncAppearanceControls();});
+let lastWebsiteAppearanceRaw=(()=>{try{return localStorage.getItem(SITE_APPEARANCE_KEY)||'';}catch{return '';}})();
+function refreshWebsiteAppearance(force=false){
+  if(settings.followWebsiteColors===false)return;
+  let current='';
+  try{current=localStorage.getItem(SITE_APPEARANCE_KEY)||'';}catch{return;}
+  if(!force&&current===lastWebsiteAppearanceRaw)return;
+  lastWebsiteAppearanceRaw=current;
+  applyAppearance();
+  syncAppearanceControls();
+}
 window.addEventListener('storage',event=>{
   if(event.key===SITE_APPEARANCE_KEY||event.key===null){
-    if(settings.followWebsiteColors!==false){applyAppearance();syncAppearanceControls();}
+    lastWebsiteAppearanceRaw=event.newValue||'';
+    refreshWebsiteAppearance(true);
   }
 });
-window.addEventListener('hummingbird-settings-updated',()=>{
-  if(settings.followWebsiteColors!==false){applyAppearance();syncAppearanceControls();}
-});
+window.addEventListener('hummingbird-settings-updated',()=>refreshWebsiteAppearance(true));
+window.addEventListener('focus',()=>refreshWebsiteAppearance(true));
+window.addEventListener('pageshow',()=>refreshWebsiteAppearance(true));
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&settings.followWebsiteColors!==false){applyAppearance();syncAppearanceControls();}
+  if(!document.hidden)refreshWebsiteAppearance(true);
 });
+try{
+  if('BroadcastChannel' in window){
+    const appearanceChannel=new BroadcastChannel('hummingbird-site-appearance-v1');
+    appearanceChannel.addEventListener('message',()=>refreshWebsiteAppearance(true));
+  }
+}catch{}
+setInterval(refreshWebsiteAppearance,1200);
 $('motion').onchange=e=>{settings.motion=e.target.checked;persist();applyAppearance();};
 $('buttonHover').onchange=e=>{settings.buttonHover=e.target.checked;persist();applyAppearance();};
-$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','followWebsiteColors','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];persist();applyAppearance();syncAppearanceControls();};
+$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','followWebsiteColors','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];try{localStorage.setItem(WEBSITE_COLOR_LINK_CHOICE_KEY,'true');}catch{}persist();applyAppearance();syncAppearanceControls();};
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{
