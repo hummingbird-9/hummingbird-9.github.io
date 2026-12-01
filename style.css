@@ -3041,3 +3041,153 @@ body.reduced-motion.surface-glass :is(button,.site-tab,.utility-btn,.open-page-b
     transition:none !important;
   }
 }
+
+
+/* The glass canvas now inherits its palette exclusively from the chosen background. */
+body.background-style-liquid {
+  isolation:isolate;
+  background-color:var(--liquid-scene-mid,#e7eee0) !important;
+  background-image:
+    linear-gradient(165deg,var(--liquid-scene-top,#f5f7f0) 0%,var(--liquid-scene-mid,#e7eee0) 48%,var(--liquid-scene-bottom,#dce6d4) 100%) !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+body.background-style-liquid::before,
+body.background-style-liquid::after { content:none !important; display:none !important; }
+.liquid-glass-backdrop {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:0 !important;
+  isolation:isolate;
+  display:block;
+  opacity:0;
+  pointer-events:none;
+  overflow:hidden;
+  transition:opacity .45s ease;
+}
+.liquid-glass-backdrop.is-visible { opacity:1 !important; }
+.liquid-glass-backdrop svg { display:block; width:100%; height:100%; }
+body.background-style-liquid > :not(.liquid-glass-backdrop) {
+  position:relative;
+  z-index:1;
+}
+body.background-style-liquid #siteHeader,
+body.background-style-liquid #siteLegalFooter,
+body.background-style-liquid #siteSettingsPanel {
+  position:relative;
+  z-index:2;
+}
+
+/* A restrained glass surface is shared by controls on every main-site page. */
+body.liquid-glass-controls :is(
+  button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,
+  .search-bar,input[type="search"],input[type="text"],input[type="url"],
+  select,textarea,.site-settings-panel .settings-field select
+):not(.context-item,.emergency-overlay-hint) {
+  border:1px solid color-mix(in srgb,var(--liquid-base,#7d9c87) 18%,rgba(255,255,255,.7)) !important;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.11) 52%,rgba(255,255,255,.06)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 5%,rgba(255,255,255,.13)) !important;
+  color:var(--page-text) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 0 -1px 0 rgba(26,40,30,.06),
+    0 3px 12px rgba(25,40,30,.07) !important;
+  backdrop-filter:blur(13px) saturate(155%);
+  -webkit-backdrop-filter:blur(13px) saturate(155%);
+  transition:
+    background .24s ease,
+    border-color .24s ease,
+    box-shadow .24s ease,
+    transform .24s cubic-bezier(.2,.8,.2,1) !important;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint) {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    linear-gradient(112deg,transparent 12%,rgba(255,255,255,.08) 32%,rgba(255,255,255,.36) 49%,rgba(255,255,255,.07) 64%,transparent 82%);
+  background-size:220% 100%;
+  background-position:150% 0;
+  opacity:.4;
+  filter:url(#hbLiquidGlassRefraction);
+  transition:opacity .22s ease;
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint):hover {
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 28%,rgba(255,255,255,.82)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.62),
+    inset 0 -1px 0 rgba(26,40,30,.05),
+    0 6px 17px rgba(25,40,30,.11) !important;
+  transform:translateY(-1px);
+}
+body.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.context-item,.emergency-overlay-hint):hover::before {
+  opacity:.82;
+  animation:hbGlassButtonShimmer 1.2s ease-out 1;
+}
+
+/* Search is the signature control: more translucency, moving reflections, and a quiet focus halo. */
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+  min-height:42px;
+  border-radius:13px !important;
+  padding:10px 14px !important;
+  background:
+    linear-gradient(112deg,transparent 16%,rgba(255,255,255,.07) 32%,rgba(255,255,255,.35) 48%,rgba(255,255,255,.06) 64%,transparent 80%),
+    linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.09) 58%,rgba(255,255,255,.04)),
+    color-mix(in srgb,var(--liquid-base,#7d9c87) 5%,rgba(255,255,255,.14)) !important;
+  background-repeat:no-repeat;
+  background-size:240% 100%,100% 100%,100% 100%;
+  background-position:150% 0,0 0,0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.58),
+    inset 0 -1px 0 rgba(26,40,30,.06),
+    0 5px 17px rgba(25,40,30,.085) !important;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):hover {
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 30%,rgba(255,255,255,.82)) !important;
+}
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):focus,
+body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input):focus-visible {
+  outline:none !important;
+  border-color:color-mix(in srgb,var(--liquid-base,#7d9c87) 44%,rgba(255,255,255,.9)) !important;
+  background-position:-65% 0,0 0,0 0;
+  animation:hbGlassSearchSweep 3.2s ease-in-out infinite;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.7),
+    0 0 0 3px color-mix(in srgb,var(--liquid-base,#7d9c87) 14%,transparent),
+    0 8px 22px rgba(25,40,30,.12) !important;
+}
+@keyframes hbGlassButtonShimmer {
+  from { background-position:150% 0; }
+  to { background-position:-55% 0; }
+}
+@keyframes hbGlassSearchSweep {
+  0% { background-position:150% 0,0 0,0 0; }
+  100% { background-position:-65% 0,0 0,0 0; }
+}
+body.reduced-motion.liquid-glass-controls :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.search-bar,input[type="search"],.settings-search input) {
+  animation:none !important;
+  transition:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.liquid-glass-controls :is(button,.search-bar,input[type="search"],.settings-search input) {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+@media(max-width:700px) {
+  .liquid-glass-backdrop svg { width:100%; height:100%; }
+  body.liquid-glass-controls :is(.search-bar,input[type="search"],.settings-search input) {
+    animation:none;
+  }
+}
