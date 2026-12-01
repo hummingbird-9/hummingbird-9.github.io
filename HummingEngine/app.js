@@ -722,7 +722,7 @@ function isMissingStore(error){return /object store|NotFoundError|transaction.*I
 async function initializeV2(){
       status('Loading Scramjet 2…');
       if(isPagesHost&&!settings.tor)await loadStaticWisp();
-      for(const src of ['https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.api.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-utils@0.0.3/dist/scramjet-utils.js']){
+      for(const src of ['https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.api.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-utils@0.1.0/dist/scramjet-utils.js']){
         await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=src;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+src));document.head.append(tag);});
       }
       const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js'),{scope:appPath('/v2/'),updateViaCache:'none'});
