@@ -298,9 +298,9 @@
       mid: mixHexColors(liquidBase, '#ffffff', 0.42),
       deep: mixHexColors(liquidBase, '#000000', 0.18),
       shadow: mixHexColors(liquidBase, '#000000', 0.43),
-      sceneTop: mixHexColors(liquidBase, '#ffffff', 0.96),
-      sceneMid: mixHexColors(liquidBase, '#ffffff', 0.86),
-      sceneBottom: mixHexColors(liquidBase, '#ffffff', 0.72)
+      'scene-top': mixHexColors(liquidBase, '#ffffff', 0.96),
+      'scene-mid': mixHexColors(liquidBase, '#ffffff', 0.86),
+      'scene-bottom': mixHexColors(liquidBase, '#ffffff', 0.72)
     };
     body.style.setProperty('--flat-page-background', liquidBase);
     body.style.setProperty('--liquid-base', liquidBase);
