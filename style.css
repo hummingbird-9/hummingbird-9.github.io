@@ -2898,3 +2898,146 @@ body.background-style-liquid::before {
   background:url("img/liquid-glass-flow.svg") center center / cover no-repeat;
 }
 body.background-style-liquid::after { all:initial; content:none !important; }
+
+
+/* Background tint is supplied by JS from the selected backdrop color. */
+body.background-style-liquid {
+  isolation:isolate;
+  background-color:color-mix(in srgb,var(--liquid-base) 12%,#f2f5ec) !important;
+  background-image:
+    radial-gradient(ellipse at 16% 12%,color-mix(in srgb,var(--liquid-base) 18%,transparent),transparent 56%),
+    linear-gradient(145deg,#f1f5eb,color-mix(in srgb,var(--liquid-base) 11%,#e0ead8)) !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+body.background-style-liquid::before,
+body.background-style-liquid::after {
+  content:none !important;
+  display:none !important;
+}
+.liquid-glass-backdrop {
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .5s ease;
+}
+.liquid-glass-backdrop.is-visible { opacity:1; }
+.liquid-glass-backdrop svg { display:block; width:100%; height:100%; }
+body.reduced-motion .liquid-glass-backdrop { transition:none; }
+
+/* Subtle liquid-glass controls: cool highlights, refraction, and soft depth. */
+body.surface-glass :is(
+  button,
+  .site-tab,
+  .utility-btn,
+  .open-page-btn,
+  .site-control-btn,
+  .settings-field select,
+  .settings-search input,
+  .search-bar
+):not(.emergency-overlay-hint) {
+  position:relative;
+  isolation:isolate;
+  border:1px solid color-mix(in srgb,var(--liquid-base) 16%,rgba(255,255,255,.62)) !important;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.09) 48%,rgba(255,255,255,.045)),
+    color-mix(in srgb,var(--liquid-base) 8%,rgba(255,255,255,.13)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(30,45,30,.055),
+    0 4px 14px rgba(26,40,30,.075) !important;
+  backdrop-filter:blur(11px) saturate(145%);
+  -webkit-backdrop-filter:blur(11px) saturate(145%);
+  transition:
+    background-color .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    transform .22s cubic-bezier(.2,.8,.2,1),
+    backdrop-filter .22s ease;
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint) {
+  overflow:hidden;
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(112deg,transparent 16%,rgba(255,255,255,.16) 34%,rgba(255,255,255,.34) 48%,rgba(255,255,255,.08) 56%,transparent 75%);
+  background-size:230% 100%;
+  background-position:150% 0;
+  opacity:.34;
+  transition:opacity .2s ease;
+  filter:url(#hbLiquidGlassRefraction);
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint):hover {
+  border-color:color-mix(in srgb,var(--accent) 34%,rgba(255,255,255,.72)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.5),
+    inset 0 -1px 0 rgba(30,45,30,.05),
+    0 7px 20px rgba(26,40,30,.11) !important;
+  transform:translateY(-1px);
+}
+body.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):not(.emergency-overlay-hint):hover::before {
+  opacity:.72;
+  animation:hbGlassButtonShimmer 1.4s ease-out 1;
+}
+@keyframes hbGlassButtonShimmer {
+  from { background-position:150% 0; }
+  to { background-position:-55% 0; }
+}
+
+/* Search fields get the most visible version: a slow moving reflection and a quiet focus glow. */
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input) {
+  min-height:40px;
+  border-radius:13px !important;
+  padding:9px 14px !important;
+  background:
+    linear-gradient(112deg,transparent 18%,rgba(255,255,255,.04) 34%,rgba(255,255,255,.2) 49%,rgba(255,255,255,.035) 64%,transparent 78%),
+    linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.075) 54%,rgba(255,255,255,.035)),
+    color-mix(in srgb,var(--liquid-base) 8%,rgba(255,255,255,.14)) !important;
+  background-repeat:no-repeat;
+  background-size:230% 100%,100% 100%,100% 100%;
+  background-position:150% 0,0 0,0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    inset 0 -1px 0 rgba(30,45,30,.055),
+    0 5px 18px rgba(26,40,30,.07) !important;
+}
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input):hover {
+  border-color:color-mix(in srgb,var(--accent) 38%,rgba(255,255,255,.72)) !important;
+}
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input):focus,
+body.surface-glass :is(.search-bar,input[type="search"],.settings-search input):focus-visible {
+  outline:none !important;
+  border-color:color-mix(in srgb,var(--accent) 68%,rgba(255,255,255,.7)) !important;
+  background-position:-60% 0,0 0,0 0;
+  animation:hbGlassSearchSweep 2.8s ease-in-out infinite;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.52),
+    0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent),
+    0 8px 24px rgba(30,50,35,.12) !important;
+}
+@keyframes hbGlassSearchSweep {
+  0% { background-position:150% 0,0 0,0 0; }
+  100% { background-position:-60% 0,0 0,0 0; }
+}
+body.reduced-motion.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,.search-bar,input[type="search"],.settings-search input) {
+  animation:none !important;
+  transition:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.surface-glass :is(button,.search-bar,input[type="search"],.settings-search input) {
+    animation:none !important;
+    transition:none !important;
+  }
+}
