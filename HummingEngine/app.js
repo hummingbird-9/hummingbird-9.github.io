@@ -182,6 +182,7 @@ function syncAppearanceControls(){
   if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;
 }
 applyAppearance();
+syncAppearanceControls();
 const diagnosticEvents=[];
 const logDiagnostic=(kind,detail='')=>{diagnosticEvents.push({time:new Date().toISOString(),kind,detail:String(detail).slice(0,250)});if(diagnosticEvents.length>35)diagnosticEvents.shift();};
 window.addEventListener('error',event=>logDiagnostic('page error',event.message||'unknown'));
