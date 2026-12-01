@@ -819,7 +819,7 @@ async function diagnosticsText(){
   const rect=f?.getBoundingClientRect();
   let workers=[];
   try{workers=(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state||'none',waiting:r.waiting?.state||'none'}));}catch(e){workers=['unavailable: '+e.message];}
-  const workerPath=runtimeEngine==='2'?appPath('/v2/'):runtimeEngine==='static'?appPath('/static/'):'/';
+  const workerPath=runtimeEngine==='2'?appPath('/'):runtimeEngine==='static'?appPath('/static/'):'/';
   const workerScope=new URL(workerPath,location.origin).href;
   const engineWorker=workers.find(w=>w.scope===workerScope);
   const pageUrl=String(t?.url||'');
