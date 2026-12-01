@@ -3343,7 +3343,6 @@ body.lightweight-mode .liquid-glass-backdrop svg {
 
 
 /* Keep the main header tabs clear and square; glass is reserved for controls and fields. */
-body#unused #siteHeader .site-tab { display:none; }
 #siteHeader .site-header-actions .site-tab {
   min-height:42px !important;
   padding:5px 10px 7px !important;
