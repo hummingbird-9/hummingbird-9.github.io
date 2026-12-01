@@ -3568,3 +3568,12 @@ body.settings-page .site-settings-panel .settings-section {
   scroll-margin-block-start:30px !important;
   padding-top:22px !important;
 }
+
+
+/* Background defaults: Charcoal is the new default; Classic preserves the former green backdrop. */
+:root {
+  --page-bg:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f);
+}
+body.background-classic {
+  --page-bg:linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a);
+}
