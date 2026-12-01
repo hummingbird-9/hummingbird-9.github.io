@@ -2611,3 +2611,168 @@ body.settings-page #siteSettingsPanel .settings-category-button[aria-pressed="tr
 body.settings-page #siteSettingsPanel .settings-category-button[hidden] {
   display:none !important;
 }
+
+
+/* Background presentation modes. The mode changes the backdrop, not the selected palette. */
+body.background-style-flat {
+  background-color:var(--flat-page-background,#1a5d1a) !important;
+  background-image:none !important;
+  background-size:auto !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+body.background-sand:not(.background-style-liquid):not(.background-style-flat) {
+  --page-bg:linear-gradient(135deg,#d8c7a8 0%,#eee4d1 52%,#cabb9b 100%);
+  background-color:#e3d2b2 !important;
+  background-image:var(--page-bg) !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+}
+body.background-paper:not(.background-style-liquid):not(.background-style-flat) {
+  --page-bg:linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da 100%);
+  --page-text:#292b27;
+  --page-muted:#666960;
+  --panel:rgba(255,255,255,.82);
+  --panel-border:rgba(40,42,39,.14);
+  --card-text:#292b27;
+  background-color:#f4f1e8 !important;
+  background-image:var(--page-bg) !important;
+  background-repeat:no-repeat !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  color-scheme:light !important;
+  animation:none !important;
+}
+
+/* Soft glass bubbles and a flowing curved ribbon, inspired by the supplied references. */
+body.background-style-liquid {
+  isolation:isolate;
+  --page-bg:
+    radial-gradient(ellipse at 18% 78%,color-mix(in srgb,var(--liquid-base) 16%,#f0f5e8),transparent 48%),
+    linear-gradient(145deg,color-mix(in srgb,var(--liquid-base) 8%,#f4f7ed),color-mix(in srgb,var(--liquid-base) 18%,#d9e5cf) 58%,color-mix(in srgb,var(--liquid-base) 24%,#c5d5b8));
+  background-color:#e5eddf !important;
+  background-image:var(--page-bg) !important;
+  background-size:cover !important;
+  background-attachment:fixed !important;
+  animation:none !important;
+  color-scheme:light !important;
+}
+body.background-style-liquid::before,
+body.background-style-liquid::after {
+  content:"";
+  position:fixed;
+  z-index:-1;
+  display:block;
+  pointer-events:none;
+  border:1px solid rgba(255,255,255,.72);
+  backdrop-filter:blur(12px) saturate(1.12);
+  -webkit-backdrop-filter:blur(12px) saturate(1.12);
+}
+body.background-style-liquid::before {
+  top:-21vh;
+  right:-17vw;
+  width:min(82vw,980px);
+  height:min(67vh,720px);
+  border-radius:58% 42% 54% 46% / 48% 44% 56% 52%;
+  background:
+    radial-gradient(ellipse at 28% 23%,rgba(255,255,255,.96) 0 5%,rgba(255,255,255,.52) 22%,transparent 51%),
+    linear-gradient(138deg,
+      color-mix(in srgb,var(--liquid-base) 4%,#ffffff),
+      color-mix(in srgb,var(--liquid-base) 18%,#e5f1d9) 52%,
+      color-mix(in srgb,var(--liquid-base) 34%,#a9ce91));
+  box-shadow:
+    inset 0 3px 8px rgba(255,255,255,.88),
+    inset 0 -20px 34px rgba(65,105,43,.15),
+    0 28px 82px rgba(45,75,37,.18);
+  transform:rotate(-23deg);
+  opacity:.88;
+}
+body.background-style-liquid::after {
+  left:-16vw;
+  top:37vh;
+  width:136vw;
+  height:26vh;
+  border-radius:52% 48% 50% 50%;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.24) 10%,transparent 42%,rgba(41,75,29,.28) 100%),
+    linear-gradient(118deg,
+      color-mix(in srgb,var(--liquid-base) 8%,#f0f7e7),
+      color-mix(in srgb,var(--liquid-base) 35%,#c6dfa9) 46%,
+      color-mix(in srgb,var(--liquid-base) 42%,#93b974));
+  border-top-color:rgba(255,255,255,.94);
+  border-bottom-color:rgba(53,86,37,.38);
+  box-shadow:
+    inset 0 5px 13px rgba(255,255,255,.82),
+    inset 0 -12px 24px rgba(34,65,23,.2),
+    0 14px 48px rgba(30,63,23,.17);
+  transform:rotate(-28deg);
+  opacity:.72;
+}
+body.background-style-liquid .site-header,
+body.background-style-liquid .site-footer,
+body.background-style-liquid .site-settings-panel {
+  position:relative;
+  z-index:1;
+}
+@media(max-width:700px) {
+  body.background-style-liquid::before {
+    top:-13vh;
+    right:-42vw;
+    width:120vw;
+    height:52vh;
+  }
+  body.background-style-liquid::after {
+    top:42vh;
+    left:-44vw;
+    width:190vw;
+    height:22vh;
+  }
+}
+
+/* Compact segmented selector for Gradient / Flat / Liquid backgrounds. */
+body.settings-page .settings-background-style {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin:2px 0 14px;
+}
+body.settings-page .settings-background-style-label {
+  color:var(--page-text);
+  font-size:.86rem;
+  font-weight:600;
+}
+body.settings-page .settings-background-style-options {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+}
+body.settings-page #siteSettingsPanel .settings-background-style-option {
+  flex:1 1 112px;
+  min-width:0 !important;
+  min-height:36px;
+  margin:0 !important;
+  padding:8px 10px !important;
+  border:1px solid var(--panel-border) !important;
+  border-radius:8px !important;
+  background:color-mix(in srgb,var(--panel) 68%,transparent) !important;
+  color:var(--page-text) !important;
+  box-shadow:none !important;
+  font-size:.82rem !important;
+  font-weight:600;
+}
+body.settings-page #siteSettingsPanel .settings-background-style-option:hover {
+  border-color:color-mix(in srgb,var(--accent) 60%,var(--panel-border)) !important;
+  background:color-mix(in srgb,var(--panel) 76%,var(--accent) 24%) !important;
+  transform:translateY(-1px);
+}
+body.settings-page #siteSettingsPanel .settings-background-style-option[aria-pressed="true"] {
+  border-color:var(--accent) !important;
+  background:color-mix(in srgb,var(--accent) 17%,var(--panel)) !important;
+  color:var(--page-text) !important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 42%,transparent) !important;
+}
+@media(max-width:480px) {
+  body.settings-page .settings-background-style-options { display:grid; grid-template-columns:1fr; }
+}
