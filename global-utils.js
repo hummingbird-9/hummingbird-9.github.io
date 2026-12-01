@@ -12,7 +12,7 @@
   let siteAppearanceChannel = null;
   const DEFAULTS = {
     brightness: 'normal',
-    background: 'gradient',
+    background: 'charcoal',
     backgroundStyle: 'gradient',
     surfaceStyle: 'glass',
     customBackground: '#ffffff',
@@ -55,7 +55,7 @@
     'solid-pink': '#b83280'
   };
   const GRADIENT_BACKGROUND_PRESETS = [
-    'gradient', 'forest', 'midnight', 'slate', 'sunrise',
+    'classic', 'forest', 'midnight', 'slate', 'sunrise',
     'ocean', 'charcoal', 'lavender', 'sand'
   ];
   const FLAT_BACKGROUND_PRESETS = [
@@ -81,6 +81,18 @@
 
     // Settings from the prior v1 UI used different property names and hex accents.
     const source = { ...legacy, ...stored };
+    // Existing users whose saved "original" value came from the old default move
+    // to Charcoal once. The former green look remains available as Classic.
+    try {
+      const backgroundMigrationKey = 'hummingbird_default_charcoal_background_v1';
+      if (!localStorage.getItem(backgroundMigrationKey)) {
+        if (source.background === 'original' || source.background === 'gradient') {
+          source.background = 'charcoal';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, background: 'charcoal' }));
+        }
+        localStorage.setItem(backgroundMigrationKey, '1');
+      }
+    } catch (_) {}
     // Move users who received the previous automatic Pong default to Tetris once.
     // An explicit non-default game selection is left unchanged.
     try {
@@ -101,8 +113,8 @@
     // Appearance is controlled by the selected background now; old theme values are ignored.
     const brightness = 'normal';
     let background = source.background || DEFAULTS.background;
-    if (background === 'original') background = 'gradient';
-    const backgroundOptions = ['gradient', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
+    if (background === 'original' || background === 'gradient') background = 'classic';
+    const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
     const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(source.backgroundStyle)
       ? source.backgroundStyle
@@ -169,7 +181,7 @@
       const compatible = {
         ...settings,
         theme: settings.brightness,
-        background: settings.background === 'gradient' ? 'original' : settings.background,
+        background: settings.background === 'classic' ? 'original' : settings.background,
         // Keep the legacy accent field compatible with older cached site scripts.
         accent: settings.autoAccent ? 'auto' : (settings.accent === 'custom' ? settings.customAccent : settings.accent),
         fontScale: String(settings.fontScale),
@@ -302,7 +314,7 @@
         ? FLAT_BACKGROUND_PRESETS
         : null;
     if (!allowed || allowed.includes(settings.background)) return false;
-    settings.background = style === 'gradient' ? 'gradient' : 'plain';
+    settings.background = style === 'gradient' ? 'classic' : 'plain';
     return true;
   }
 
@@ -310,7 +322,7 @@
     const body = document.body;
     body.classList.remove(
       'theme-normal', 'theme-dark', 'theme-light', 'theme-contrast',
-      'plain-background', 'background-forest', 'background-midnight', 'background-slate',
+      'plain-background', 'background-classic', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
       'background-sand', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
       'background-style-gradient', 'background-style-flat', 'background-style-liquid',
@@ -330,7 +342,7 @@
     body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
     body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
-    else if (['forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
+    else if (['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
       body.classList.add(`background-${settings.background}`);
     } else if (Object.prototype.hasOwnProperty.call(SOLID_BACKGROUND_COLORS, settings.background)) {
       body.classList.add('solid-background');
@@ -499,16 +511,16 @@
 
   function backgroundSampleColor() {
     const samples = {
-      gradient: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
+      classic: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
       sand: '#e3d2b2', paper: '#f4f1e8', plain: '#ffffff'
     };
     if (settings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(settings.customBackground)) return settings.customBackground;
-    return SOLID_BACKGROUND_COLORS[settings.background] || samples[settings.background] || '#1a5d1a';
+    return SOLID_BACKGROUND_COLORS[settings.background] || samples[settings.background] || '#30363b';
   }
 
   function hexToRgb(hex) {
-    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return [26, 93, 26];
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return [48, 54, 59];
     return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
   }
 
@@ -541,11 +553,7 @@
   function automaticAccentColor() {
     // Preserve the site's established green default rather than choosing its
     // complementary hue (which turned the original green into pink/purple).
-    if (settings.background === 'gradient') return '#A1FCA7';
-
-    // Charcoal uses a neutral, readable charcoal-gray accent rather than
-    // deriving a blue cast from the dark background sample.
-    if (settings.background === 'charcoal') return '#A7ADB2';
+    if (settings.background === 'classic') return '#A1FCA7';
 
     const sample = backgroundSampleColor();
     const [r, g, b] = hexToRgb(sample).map(value => value / 255);
@@ -665,7 +673,7 @@
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
                 <optgroup label="Gradient presets">
-                  <option value="gradient">Original gradient</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option>
+                  <option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option>
                 </optgroup>
                 <optgroup label="Flat colors">
                   <option value="paper">Paper</option><option value="plain">Plain white</option>
