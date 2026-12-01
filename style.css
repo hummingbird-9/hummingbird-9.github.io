@@ -3389,3 +3389,32 @@ body.theme-normal #siteHeader .site-tab::after {
   display:none !important;
   animation:none !important;
 }
+
+/* Classic top bar: soft separation and depth without the heavy black tab fill. */
+body.theme-normal #siteHeader {
+  padding:3px 7px !important;
+  border:1px solid color-mix(in srgb,var(--liquid-highlight,#e5f2e7) 16%,transparent) !important;
+  border-radius:10px !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018)) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08) !important;
+  backdrop-filter:blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter:blur(12px) saturate(140%) !important;
+}
+body.theme-normal #siteHeader .site-tab {
+  background:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  text-shadow:0 1px 4px rgba(0,0,0,.24) !important;
+}
+body.theme-normal #siteHeader .site-tab:hover,
+body.theme-normal #siteHeader .site-settings-tab[aria-expanded="true"] {
+  background:rgba(0,0,0,.14) !important;
+  box-shadow:0 3px 11px rgba(0,0,0,.12) !important;
+}
+body.theme-normal #siteHeader .site-tab.is-current {
+  background:transparent !important;
+  box-shadow:0 3px 12px rgba(0,0,0,.10) !important;
+}
+body.theme-normal #siteHeader .site-tab.is-current:hover {
+  background:rgba(0,0,0,.10) !important;
+}
