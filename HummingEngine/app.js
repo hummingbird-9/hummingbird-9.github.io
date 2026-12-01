@@ -55,7 +55,12 @@ let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=fal
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
-let staticWisp='wss://anura.pro/wisp/';
+let staticWisp='wss://wisp.mercurywork.shop/';
+const V2_TRANSPORT_MODULES={
+  epoxy:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@3.0.2/dist/index.mjs',
+  libcurl:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/libcurl-transport@2.0.6/dist/index.mjs'
+};
+const loadV2Transport=kind=>import(V2_TRANSPORT_MODULES[kind==='libcurl'?'libcurl':'epoxy']);
 const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
 const validHex=value=>/^#[0-9a-f]{6}$/i.test(value||'');
@@ -282,7 +287,7 @@ async function switchTransport(){
   status('Connecting…');
   if(runtimeEngine==='2'){
     if(!v2Controller)throw Error('Scramjet 2 is not initialized');
-    const {default: Transport}=await import(name==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs'));
+    const {default: Transport}=await loadV2Transport(name);
     v2Controller.setTransport(new Transport({wisp:url}));
     activeTransport=key;
     status(settings.tor?'Tor route selected':name+' ready');
@@ -608,6 +613,12 @@ async function navigate(input,push=true){
   }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
 }
 async function refreshTor(){
+  if(isPagesHost){
+    torEndpoint='';settings.tor=false;activeTransport='';persist();
+    $('tor').disabled=true;$('tor').checked=false;
+    $('torNote').textContent='Tor requires a server backend and is unavailable on GitHub Pages.';
+    return;
+  }
   try{
     const response=await fetch(appPath('/api/config'),{cache:'no-store'});if(!response.ok)throw Error('Backend unavailable');
     const c=await response.json();torEndpoint=c.torAvailable?(c.torWispUrl==='__LOCAL_TOR__'?`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/tor-wisp/`:c.torWispUrl):'';
@@ -725,9 +736,15 @@ async function initializeV2(){
       for(const src of ['https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.api.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-utils@0.1.0/dist/scramjet-utils.js']){
         await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=src;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+src));document.head.append(tag);});
       }
-      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js'),{scope:appPath('/v2/'),updateViaCache:'none'});
+      // The controller lives in this page. It must share this registration's
+      // scope with /v2/p/ so the worker can message the parent page for cookie
+      // acknowledgements. Remove the earlier narrower /v2/ registration first.
+      const oldV2Registration=await navigator.serviceWorker.getRegistration(appPath('/v2/'));
+      const appScope=new URL(appPath('/'),location.origin).href;
+      if(oldV2Registration&&oldV2Registration.scope!==appScope)await oldV2Registration.unregister();
+      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js?v=20261201-controller-shared-scope-1'),{scope:appPath('/'),updateViaCache:'none'});
       const activatedWorker=await waitForWorker(registration);
-      const {default: Transport}=await import(settings.transport==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs'));
+      const {default: Transport}=await loadV2Transport(settings.transport);
       const initialRoute=route();
       if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
       v2Controller=new window.$scramjetController.Controller({
