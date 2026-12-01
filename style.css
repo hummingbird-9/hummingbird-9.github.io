@@ -2820,3 +2820,81 @@ html {
     scroll-margin-top:82px;
   }
 }
+
+
+/* Background preset menu: stable click-to-open interaction rather than the OS select popup. */
+body.settings-page .settings-background-field {
+  grid-template-columns:minmax(140px,1fr) minmax(150px,1.15fr);
+}
+body.settings-page .settings-background-picker { position:relative; min-width:0; }
+body.settings-page .settings-background-native-select {
+  position:absolute !important; width:1px !important; height:1px !important; min-width:1px !important;
+  padding:0 !important; margin:-1px !important; overflow:hidden !important;
+  clip:rect(0,0,0,0) !important; clip-path:inset(50%) !important;
+  white-space:nowrap !important; opacity:0 !important; pointer-events:none !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-trigger {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  width:100%; min-height:40px; margin:0 !important; padding:9px 12px !important;
+  border:1px solid var(--panel-border) !important; border-radius:8px !important;
+  background:color-mix(in srgb,var(--panel) 78%,transparent) !important;
+  color:var(--page-text) !important; box-shadow:none !important; text-align:left;
+  font:inherit; font-size:.84rem !important; cursor:pointer;
+}
+body.settings-page #siteSettingsPanel .settings-background-trigger:hover,
+body.settings-page #siteSettingsPanel .settings-background-trigger[aria-expanded="true"] {
+  border-color:color-mix(in srgb,var(--accent) 62%,var(--panel-border)) !important;
+  background:color-mix(in srgb,var(--panel) 88%,var(--accent) 12%) !important;
+  transform:none !important;
+}
+.settings-background-chevron { color:var(--page-muted); font-size:1.1rem; line-height:1; transition:transform .16s ease; }
+.settings-background-trigger[aria-expanded="true"] .settings-background-chevron { transform:rotate(180deg); }
+.settings-background-menu {
+  position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:1000;
+  max-height:min(420px,60vh); overflow-y:auto; overscroll-behavior:contain; padding:7px;
+  border:1px solid rgba(45,65,39,.22); border-radius:10px;
+  background:rgba(247,250,242,.97); color:#202820;
+  box-shadow:0 14px 36px rgba(0,0,0,.2);
+  backdrop-filter:blur(18px) saturate(150%); -webkit-backdrop-filter:blur(18px) saturate(150%);
+  text-align:left;
+}
+.settings-background-menu[hidden] { display:none !important; }
+.settings-background-group + .settings-background-group { margin-top:8px; padding-top:7px; border-top:1px solid rgba(32,45,32,.13); }
+.settings-background-group-heading {
+  padding:5px 8px 6px; color:#687365; font-size:.68rem; font-weight:750;
+  letter-spacing:.09em; text-transform:uppercase;
+}
+body.settings-page #siteSettingsPanel .settings-background-option {
+  display:block; width:100%; min-height:34px; margin:1px 0 !important; padding:7px 9px !important;
+  border:1px solid transparent !important; border-radius:6px !important;
+  background:transparent !important; color:#202820 !important; box-shadow:none !important;
+  text-align:left; font:inherit; font-size:.84rem !important; font-weight:500; cursor:pointer;
+}
+body.settings-page #siteSettingsPanel .settings-background-option:hover,
+body.settings-page #siteSettingsPanel .settings-background-option:focus-visible {
+  border-color:rgba(64,104,58,.24) !important; background:rgba(91,137,69,.12) !important;
+  outline:none; transform:none !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
+  border-color:rgba(70,112,56,.28) !important; background:rgba(105,155,77,.18) !important;
+  color:#274c25 !important; font-weight:700;
+}
+@media(max-width:600px) {
+  body.settings-page .settings-background-field { grid-template-columns:1fr; gap:7px; }
+  .settings-background-menu { max-height:48vh; }
+}
+
+/* Refined liquid glass: a pair of sweeping translucent sheets, not bubbles or ovals. */
+body.background-style-liquid {
+  isolation:isolate; background-color:#e8efe3 !important;
+  background-image:linear-gradient(135deg,color-mix(in srgb,var(--liquid-base) 7%,transparent),transparent 58%) !important;
+  background-position:center; background-repeat:no-repeat; background-size:cover; background-attachment:fixed;
+  animation:none !important;
+}
+body.background-style-liquid::before {
+  all:initial; content:""; position:fixed; inset:0; z-index:-1; display:block; pointer-events:none;
+  border:0; border-radius:0; box-shadow:none; transform:none; filter:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  background:url("img/liquid-glass-flow.svg") center center / cover no-repeat;
+}
+body.background-style-liquid::after { all:initial; content:none !important; }
