@@ -695,8 +695,12 @@
       button.addEventListener('click', () => {
         const search = panel.querySelector('#settingsSearch');
         if (search) search.value = '';
-        panel.dataset.activeCategory = definition.id;
         filterSettingsSections('');
+        setActiveSettingsCategory(panel, definition.id);
+        category.scrollIntoView({
+          behavior: settings.reducedMotion || settings.lightweight ? 'auto' : 'smooth',
+          block: 'start'
+        });
       });
       category.id = `settings-category-${definition.id}`;
       nav.appendChild(button);
@@ -718,8 +722,12 @@
       button.addEventListener('click', () => {
         const search = panel.querySelector('#settingsSearch');
         if (search) search.value = '';
-        panel.dataset.activeCategory = 'other';
         filterSettingsSections('');
+        setActiveSettingsCategory(panel, 'other');
+        category.scrollIntoView({
+          behavior: settings.reducedMotion || settings.lightweight ? 'auto' : 'smooth',
+          block: 'start'
+        });
       });
       nav.appendChild(button);
       grid.appendChild(category);
@@ -733,6 +741,54 @@
     layout.append(nav, grid);
     panel.dataset.activeCategory = 'appearance';
     filterSettingsSections('');
+    bindSettingsCategoryScrollSpy(panel);
+  }
+
+  function setActiveSettingsCategory(panel, categoryId) {
+    if (!panel || !categoryId) return;
+    panel.dataset.activeCategory = categoryId;
+    panel.querySelectorAll('.settings-category-button').forEach(button => {
+      const active = button.dataset.settingsCategory === categoryId;
+      button.setAttribute('aria-pressed', String(active));
+      if (active) button.setAttribute('aria-current', 'location');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  function bindSettingsCategoryScrollSpy(panel) {
+    const categories = [...panel.querySelectorAll('.settings-category-panel')];
+    if (!categories.length || panel.dataset.scrollSpyBound === 'true') return;
+    panel.dataset.scrollSpyBound = 'true';
+
+    const updateActiveFromScroll = () => {
+      const search = panel.querySelector('#settingsSearch');
+      if (search?.value.trim()) return;
+
+      const marker = Math.max(150, Math.min(300, window.innerHeight * 0.34));
+      let active = categories[0];
+
+      categories.forEach(category => {
+        const rect = category.getBoundingClientRect();
+        if (rect.top <= marker) active = category;
+      });
+
+      const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      if (atPageBottom) active = categories[categories.length - 1];
+      setActiveSettingsCategory(panel, active.dataset.settingsCategory);
+    };
+
+    let scheduled = false;
+    const scheduleUpdate = () => {
+      if (scheduled) return;
+      scheduled = true;
+      window.requestAnimationFrame(() => {
+        scheduled = false;
+        updateActiveFromScroll();
+      });
+    };
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    updateActiveFromScroll();
   }
 
   function filterSettingsSections(query) {
@@ -757,13 +813,17 @@
         section.hidden = visible === 0;
         if (visible) categoryVisible = true;
       });
-      category.hidden = searching ? !categoryVisible : category.dataset.settingsCategory !== activeCategory;
+      // Keep every category in the page during normal browsing. Search is the
+      // only mode that temporarily hides categories without matching settings.
+      category.hidden = searching && !categoryVisible;
       const button = panel.querySelector(`.settings-category-button[data-settings-category="${category.dataset.settingsCategory}"]`);
-      if (button) {
-        button.hidden = searching && !categoryVisible;
-        button.setAttribute('aria-pressed', String(!searching && category.dataset.settingsCategory === activeCategory));
-      }
+      if (button) button.hidden = searching && !categoryVisible;
     });
+
+    if (!searching) {
+      const active = panel.querySelector(`.settings-category-panel[data-settings-category="${activeCategory}"]`);
+      if (active) setActiveSettingsCategory(panel, activeCategory);
+    }
   }
 
   function clearLegacyAccountData() {
