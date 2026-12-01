@@ -350,3 +350,15 @@ body {
 .empty-tab {
   background-image:linear-gradient(135deg,var(--color-a),var(--color-b),var(--color-a));
 }
+
+
+/* Keep text and small utility surfaces inside the linked palette too. */
+html[data-appearance-source="website"] button {
+  color:var(--button-text,#f4faf6);
+}
+html[data-appearance-source="website"] .static-mode-setting small,
+html[data-appearance-source="website"] .storage-reset small,
+html[data-appearance-source="website"] .custom-search-setting small,
+html[data-appearance-source="website"] .empty-tab-form input::placeholder {
+  color:var(--proxy-text-muted) !important;
+}
