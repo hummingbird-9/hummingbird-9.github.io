@@ -87,9 +87,9 @@ function getWebsitePalette(){
   let appearance=read(WEBSITE_APPEARANCE_KEY,null);
   // The first HummingEngine visit may happen before the main site's runtime
   // publisher has run in this browser tab. Reconstruct its saved background.
-  if(!appearance||!validHex(appearance.baseColor)||!validHex(appearance.accent)){
-    const prefs=read('hummingbird_site_preferences_v1',null)||read('hummingbird-site-settings-v2',null);
-    const backgroundRaw=prefs?.background||'charcoal';
+  if(!appearance||!validHex(appearance.baseColor)||!validHex(appearance.accent)||Number(appearance.pageBackgroundVersion)<3){
+    const prefs=read('hummingbird_site_preferences_v1',null)||read('hummingbird-site-settings-v2',null)||{};
+    const backgroundRaw=prefs?.background||appearance?.background||'charcoal';
     const background=backgroundRaw==='original'||backgroundRaw==='gradient'?'classic':backgroundRaw;
     const samples={
       classic:'#1a5d1a',forest:'#164b2a',midnight:'#243954',slate:'#354655',
@@ -110,24 +110,28 @@ function getWebsitePalette(){
     const gradients={
       classic:'linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a)',
       forest:'radial-gradient(ellipse at 50% 0%,#164b2a,#092515 58%,#04130b)',
-      midnight:'radial-gradient(ellipse at 50% 0%,#17243a,#080d18 55%,#03050a)',
-      slate:'linear-gradient(145deg,#202a35,#101820 55%,#090e13)',
-      sunrise:'linear-gradient(135deg,#3b2630,#75412f 48%,#192a2d)',
+      midnight:'radial-gradient(ellipse at 50% 0%,#243954,#101b2d 55%,#080e18)',
+      slate:'linear-gradient(145deg,#354655,#1b2935 55%,#111a22)',
+      sunrise:'linear-gradient(135deg,#593444,#9b5941 48%,#263d43)',
       ocean:'linear-gradient(145deg,#0b2830,#164b58 55%,#08232a)',
       charcoal:'linear-gradient(145deg,#30363b,#20272d 58%,#151a1f)',
-      lavender:'linear-gradient(145deg,#343044,#514766 55%,#292638)',
-      sand:'linear-gradient(135deg,#5e503d,#887557 52%,#493f32)',
+      lavender:'linear-gradient(145deg,#49415f,#6b5f80 55%,#332e46)',
+      sand:'linear-gradient(135deg,#827052,#b49a6e 52%,#5e523e)',
       paper:'linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da)'
     };
-    const backgroundStyle=prefs?.backgroundStyle||'gradient';
+    const backgroundStyle=prefs?.backgroundStyle||appearance?.backgroundStyle||'gradient';
     const pageBackground=backgroundStyle==='liquid'
       ?liquidCanvasBackground(baseColor)
       :backgroundStyle==='flat'
         ?(background==='paper'?'#e9e7df':baseColor)
         :(gradients[background]||baseColor);
     appearance={
-      baseColor,accent,background,
-      backgroundStyle,pageBackground,pageBackgroundVersion:2
+      baseColor,accent,background,backgroundStyle,pageBackground,
+      backgroundSize:backgroundStyle==='gradient'?'320% 320%':'cover',
+      backgroundPosition:backgroundStyle==='gradient'?'0% 48%':'center center',
+      backgroundRepeat:'no-repeat',
+      backgroundMotion:backgroundStyle==='gradient'&&prefs?.lightweight!==true&&prefs?.reducedMotion!==true&&prefs?.motion!==true,
+      pageBackgroundVersion:3
     };
   }
   if(!validHex(appearance.baseColor)||!validHex(appearance.accent))return null;
@@ -136,14 +140,18 @@ function getWebsitePalette(){
   const storedBackground=typeof appearance.pageBackground==='string'?appearance.pageBackground.trim():'';
   const validBackground=/^#[0-9a-f]{3,8}$/i.test(storedBackground)||/^(?:rgba?|hsla?)\(/i.test(storedBackground)||/^(?:linear|radial)-gradient\(/i.test(storedBackground);
   const pageBackground=backgroundStyle==='liquid'
-    ?(Number(appearance.pageBackgroundVersion)>=2&&validBackground?storedBackground:liquidCanvasBackground(appearance.baseColor))
+    ?(Number(appearance.pageBackgroundVersion)>=3&&validBackground?storedBackground:liquidCanvasBackground(appearance.baseColor))
     :(validBackground?storedBackground:(backgroundStyle==='gradient'?(gradients[appearance.background]||appearance.baseColor):appearance.baseColor));
+  const backgroundSize=typeof appearance.backgroundSize==='string'?appearance.backgroundSize:(backgroundStyle==='gradient'?'320% 320%':'cover');
+  const backgroundPosition=typeof appearance.backgroundPosition==='string'?appearance.backgroundPosition:(backgroundStyle==='gradient'?'0% 48%':'center center');
+  const backgroundRepeat=typeof appearance.backgroundRepeat==='string'?appearance.backgroundRepeat:'no-repeat';
+  const backgroundMotion=appearance.backgroundMotion!==false;
   return {
     baseColor:appearance.baseColor,
     colorA:mixHexColors(appearance.baseColor,'#000000',light?.68:.34),
     colorB:mixHexColors(appearance.baseColor,'#000000',light?.50:.12),
     accent:appearance.accent,
-    pageBackground,
+    pageBackground,backgroundSize,backgroundPosition,backgroundRepeat,backgroundMotion,
     backgroundStyle,
     theme:({
       classic:'classic',charcoal:'charcoal',forest:'forest',ocean:'ocean',
@@ -170,7 +178,11 @@ function applyAppearance(){
   root.style.setProperty('--accent',activePalette.accent);
   root.style.setProperty('--site-theme-base',websitePalette?.baseColor||activePalette.colorB);
   root.style.setProperty('--site-page-background',websitePalette?.pageBackground||`linear-gradient(135deg,${activePalette.colorA},${activePalette.colorB},${activePalette.colorA},${activePalette.colorB})`);
+  root.style.setProperty('--site-page-background-size',websitePalette?.backgroundSize||(websitePalette?.backgroundStyle==='gradient'?'320% 320%':'cover'));
+  root.style.setProperty('--site-page-background-position',websitePalette?.backgroundPosition||(websitePalette?.backgroundStyle==='gradient'?'0% 48%':'center center'));
+  root.style.setProperty('--site-page-background-repeat',websitePalette?.backgroundRepeat||'no-repeat');
   root.dataset.siteBackgroundStyle=websitePalette?.backgroundStyle||'gradient';
+  root.dataset.siteBackgroundMotion=websitePalette?.backgroundMotion===false?'off':'on';
   root.dataset.appearanceSource=websitePalette?'website':'custom';
   root.style.setProperty('--rounding',Math.max(0,Math.min(30,Number(settings.rounding)||0))+'px');
   root.style.setProperty('--wallpaper-dim',Math.max(0,Math.min(90,Number(settings.wallpaperDim)||0))/100);
