@@ -3578,3 +3578,51 @@ body.settings-page .site-settings-panel .settings-section {
 body.background-classic {
   --page-bg:linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a);
 }
+
+
+/* Slow, layered movement gives the liquid-glass sheets a gentle flowing feel. */
+.liquid-glass-backdrop svg {
+  transform-origin:50% 50%;
+  animation:hbGlassBackdropDriftV2 58s ease-in-out infinite alternate;
+}
+.liquid-glass-backdrop .hb-liquid-flow {
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.liquid-glass-backdrop .hb-liquid-flow--back {
+  animation:hbLiquidFlowBackV2 68s ease-in-out infinite alternate;
+}
+.liquid-glass-backdrop .hb-liquid-flow--middle {
+  animation:hbLiquidFlowMiddleV2 54s ease-in-out infinite alternate;
+}
+.liquid-glass-backdrop .hb-liquid-flow--upper {
+  animation:hbLiquidFlowUpperV2 62s ease-in-out infinite alternate;
+}
+@keyframes hbGlassBackdropDriftV2 {
+  from { transform:scale(1.015) translate3d(-.2%,.1%,0); }
+  to { transform:scale(1.03) translate3d(.2%,-.1%,0); }
+}
+@keyframes hbLiquidFlowBackV2 {
+  from { transform:translate3d(-3px,2px,0) scale(1); }
+  to { transform:translate3d(4px,-2px,0) scale(1.004); }
+}
+@keyframes hbLiquidFlowMiddleV2 {
+  from { transform:translate3d(3px,-2px,0) scale(1); }
+  to { transform:translate3d(-4px,2px,0) scale(1.005); }
+}
+@keyframes hbLiquidFlowUpperV2 {
+  from { transform:translate3d(-2px,-1px,0) scale(1); }
+  to { transform:translate3d(3px,2px,0) scale(1.006); }
+}
+body.reduced-motion .liquid-glass-backdrop svg,
+body.reduced-motion .liquid-glass-backdrop .hb-liquid-flow,
+body.lightweight-mode .liquid-glass-backdrop svg,
+body.lightweight-mode .liquid-glass-backdrop .hb-liquid-flow {
+  animation:none !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .liquid-glass-backdrop svg,
+  .liquid-glass-backdrop .hb-liquid-flow {
+    animation:none !important;
+  }
+}
