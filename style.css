@@ -3738,3 +3738,46 @@ body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
     will-change:auto;
   }
 }
+
+
+/* The artwork PNGs are 32:9 seamless mirrored panoramas (the source artwork
+   occupies one 16:9 half, and its horizontal mirror occupies the other half). */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+  display:flex !important;
+  position:absolute !important;
+  inset:0 auto auto 0 !important;
+  width:max-content !important;
+  height:max(100vh,28.125vw) !important;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassPanoramaLoopV5 240s linear infinite;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  display:block !important;
+  position:relative !important;
+  flex:0 0 max(355.5556vh,100vw) !important;
+  width:max(355.5556vh,100vw) !important;
+  height:max(100vh,28.125vw) !important;
+  background-position:0 0 !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+  -webkit-mask-image:none !important;
+  mask-image:none !important;
+}
+@keyframes hbLiquidGlassPanoramaLoopV5 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
