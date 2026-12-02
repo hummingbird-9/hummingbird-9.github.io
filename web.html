@@ -57,7 +57,7 @@
       overflow:hidden;
       border:1px solid var(--panel-border);
       border-radius:var(--corner-radius);
-      background:#10291a;
+      background:transparent;
       --web-frame-scale:.82;
     }
     /* The proxy receives a larger virtual viewport, scaled down to show more at once. */
@@ -71,7 +71,7 @@
       max-width:none;
       max-height:none;
       border:0;
-      background:#10291a;
+      background:transparent;
       transform:scale(var(--web-frame-scale));
       transform-origin:top left;
     }
@@ -94,7 +94,7 @@
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span><button id="webFullscreenBtn" class="utility-btn" type="button">Fullscreen</button></div>
   <main class="web-viewport" id="webViewport">
-    <iframe id="webProxyFrame" src="/HummingEngine/" title="HummingWeb search" allow="fullscreen; clipboard-read; clipboard-write" loading="eager"></iframe>
+    <iframe id="webProxyFrame" src="/HummingEngine/?appearance-sync=20261202-v8" title="HummingWeb search" allow="fullscreen; clipboard-read; clipboard-write" loading="eager"></iframe>
   </main>
   <script src="global-utils.js?v=20261202-exact-site-canvas-3"></script>
   <script>
