@@ -367,3 +367,11 @@
  #hummingProxyApp.hummingproxy-embedded { min-height:calc(100dvh - 72px); }
  #hummingProxyApp.hummingproxy-embedded .shell { min-height:calc(100dvh - 72px); }
 }
+
+
+/* Root preference classes are hosted on the mount itself, not on a document html element. */
+#hummingProxyApp.no-motion,
+#hummingProxyApp.no-motion .loading-bird { animation:none !important; }
+#hummingProxyApp.no-motion button,
+#hummingProxyApp.no-motion .tab { transition:none !important; }
+#hummingProxyApp.no-button-hover button:hover { transform:none !important; }
