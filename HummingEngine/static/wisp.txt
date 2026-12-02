@@ -1,2 +1,2 @@
-WISP server URL. Primary public Wisp relay; the client checks it and falls back to Anura if unavailable.
-WISP URL: wss://wisp.mercurywork.shop/
+WISP server URL. Prefer Anura; HummingWeb measures both public relays and selects the faster one.
+WISP URL: wss://anura.pro/
