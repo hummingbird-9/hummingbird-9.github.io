@@ -134,7 +134,7 @@ function getWebsitePalette(){
   const light=relativeLuminance(appearance.baseColor)>.18;
   const backgroundStyle=appearance.backgroundStyle||'gradient';
   const storedBackground=typeof appearance.pageBackground==='string'?appearance.pageBackground.trim():'';
-  const validBackground=/^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\\(|(?:linear|radial)-gradient\\()/i.test(storedBackground);
+  const validBackground=/^#[0-9a-f]{3,8}$/i.test(storedBackground)||/^(?:rgba?|hsla?)\(/i.test(storedBackground)||/^(?:linear|radial)-gradient\(/i.test(storedBackground);
   const pageBackground=backgroundStyle==='liquid'
     ?(Number(appearance.pageBackgroundVersion)>=2&&validBackground?storedBackground:liquidCanvasBackground(appearance.baseColor))
     :(validBackground?storedBackground:(backgroundStyle==='gradient'?(gradients[appearance.background]||appearance.baseColor):appearance.baseColor));
