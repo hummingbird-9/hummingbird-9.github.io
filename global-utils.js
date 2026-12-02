@@ -560,6 +560,32 @@
       'scene-mid': mixHexColors(liquidBase, '#000000', 0.12),
       'scene-bottom': mixHexColors(liquidBase, '#000000', 0.30)
     };
+
+    // Gradient presets get their own flowing color spectrum. Flat/custom presets use
+    // light and dark values of the exact same hue so the waves stay monochromatic.
+    const liquidGradientWavePalettes = {
+      classic: ['#083f19', '#238442', '#8de69c', '#3fae67', '#083f19'],
+      forest: ['#051d12', '#17613a', '#9ed6ae', '#2b8050', '#051d12'],
+      midnight: ['#07162b', '#2b4d7c', '#a4c6ee', '#4364a0', '#07162b'],
+      slate: ['#111e29', '#4c687b', '#c1d1d9', '#5f8195', '#111e29'],
+      sunrise: ['#70233b', '#d84456', '#ff9b66', '#ee5c91', '#70233b'],
+      ocean: ['#032c3b', '#087f96', '#95e7df', '#20a3c0', '#032c3b'],
+      charcoal: ['#090c10', '#46515b', '#d6dce3', '#56616c', '#090c10'],
+      lavender: ['#211d3a', '#6a55a4', '#d3b2ef', '#866ed0', '#211d3a'],
+      sand: ['#473522', '#997247', '#f1d59c', '#ae8752', '#473522']
+    };
+    const liquidWavePalette = GRADIENT_BACKGROUND_PRESETS.includes(settings.background)
+      ? (liquidGradientWavePalettes[settings.background] || liquidGradientWavePalettes.charcoal)
+      : [
+          mixHexColors(liquidBase, '#000000', 0.42),
+          mixHexColors(liquidBase, '#ffffff', 0.12),
+          mixHexColors(liquidBase, '#ffffff', 0.56),
+          mixHexColors(liquidBase, '#ffffff', 0.18),
+          mixHexColors(liquidBase, '#000000', 0.42)
+        ];
+    liquidWavePalette.forEach((color, index) => {
+      body.style.setProperty('--liquid-wave-' + index, color);
+    });
     body.style.setProperty('--flat-page-background', liquidBase);
     body.style.setProperty('--liquid-base', liquidBase);
     Object.entries(liquidPalette).forEach(([key, value]) => {
@@ -603,80 +629,77 @@
       backdrop.id = 'liquidGlassBackdrop';
       backdrop.className = 'liquid-glass-backdrop';
       backdrop.setAttribute('aria-hidden', 'true');
-      backdrop.innerHTML = `
-        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="hbGlassBackdrop" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" style="stop-color:var(--liquid-scene-top)"/>
-              <stop offset=".55" style="stop-color:var(--liquid-scene-mid)"/>
-              <stop offset="1" style="stop-color:var(--liquid-scene-bottom)"/>
-            </linearGradient>
-            <linearGradient id="hbGlassRibbonA" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" style="stop-color:var(--liquid-highlight)" stop-opacity=".98"/>
-              <stop offset=".32" style="stop-color:var(--liquid-light)" stop-opacity=".82"/>
-              <stop offset=".7" style="stop-color:var(--liquid-mid)" stop-opacity=".72"/>
-              <stop offset="1" style="stop-color:var(--liquid-deep)" stop-opacity=".88"/>
-            </linearGradient>
-            <linearGradient id="hbGlassRibbonB" x1="0" y1="0" x2="1" y2=".3">
-              <stop offset="0" style="stop-color:var(--liquid-deep)" stop-opacity=".5"/>
-              <stop offset=".28" style="stop-color:var(--liquid-light)" stop-opacity=".8"/>
-              <stop offset=".62" style="stop-color:var(--liquid-mid)" stop-opacity=".78"/>
-              <stop offset="1" style="stop-color:var(--liquid-shadow)" stop-opacity=".72"/>
-            </linearGradient>
-            <linearGradient id="hbGlassRibbonC" x1="0" y1="0" x2=".9" y2="1">
-              <stop offset="0" stop-color="#ffffff" stop-opacity=".12"/>
-              <stop offset=".24" style="stop-color:var(--liquid-highlight)" stop-opacity=".74"/>
-              <stop offset=".58" style="stop-color:var(--liquid-light)" stop-opacity=".32"/>
-              <stop offset="1" style="stop-color:var(--liquid-deep)" stop-opacity=".52"/>
-            </linearGradient>
-            <linearGradient id="hbGlassEdge" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ffffff" stop-opacity=".98"/>
-              <stop offset=".36" stop-color="#ffffff" stop-opacity=".58"/>
-              <stop offset=".72" style="stop-color:var(--liquid-highlight)" stop-opacity=".48"/>
-              <stop offset="1" style="stop-color:var(--liquid-shadow)" stop-opacity=".82"/>
-            </linearGradient>
-            <linearGradient id="hbGlassInnerShade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffffff" stop-opacity=".26"/>
-              <stop offset=".45" stop-color="#ffffff" stop-opacity=".02"/>
-              <stop offset="1" stop-color="#000000" stop-opacity=".28"/>
-            </linearGradient>
-            <radialGradient id="hbGlassAccent" cx="76%" cy="22%" r="76%">
-              <stop offset="0" style="stop-color:var(--accent)" stop-opacity=".26"/>
-              <stop offset=".42" style="stop-color:var(--accent)" stop-opacity=".10"/>
-              <stop offset="1" stop-color="transparent" stop-opacity="0"/>
-            </radialGradient>
-            <filter id="hbGlassSoftShadow" x="-24%" y="-32%" width="148%" height="164%">
-              <feGaussianBlur stdDeviation="26"/>
-            </filter>
-          </defs>
-          <rect width="1600" height="1000" fill="url(#hbGlassBackdrop)"/>
-          <ellipse cx="1220" cy="240" rx="700" ry="520" fill="url(#hbGlassAccent)"/>
-          <path d="M-180 690 C90 590 205 380 438 382 C648 384 739 585 928 598 C1140 612 1320 390 1780 310 L1780 642 C1455 700 1290 892 1044 900 C792 908 674 750 454 720 C220 688 35 900 -180 930Z"
-            fill="#000000" opacity=".16" filter="url(#hbGlassSoftShadow)"/>
-          <g class="hb-liquid-flow hb-liquid-flow--back">
-            <path d="M-180 520 C70 470 172 290 392 282 C590 274 684 443 864 460 C1068 480 1200 260 1430 164 C1550 114 1662 104 1780 130 L1780 420 C1542 442 1400 618 1168 666 C922 716 758 570 555 520 C318 462 142 692 -180 758Z"
-              fill="url(#hbGlassRibbonB)" opacity=".78"/>
-            <path d="M-180 520 C70 470 172 290 392 282 C590 274 684 443 864 460 C1068 480 1200 260 1430 164 C1550 114 1662 104 1780 130"
-              fill="none" stroke="url(#hbGlassEdge)" stroke-width="7" opacity=".82"/>
-            <path d="M-170 535 C74 480 182 310 394 303 C594 297 684 465 864 478 C1072 492 1210 280 1434 186"
-              fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".42"/>
-          </g>
-          <g class="hb-liquid-flow hb-liquid-flow--middle">
-            <path d="M-180 660 C94 594 242 392 465 400 C667 408 759 588 950 605 C1148 623 1324 420 1512 344 C1610 304 1708 296 1780 316 L1780 540 C1544 574 1374 744 1137 770 C876 798 712 648 510 586 C285 518 128 766 -180 826Z"
-              fill="url(#hbGlassRibbonA)" opacity=".78"/>
-            <path d="M-180 660 C94 594 242 392 465 400 C667 408 759 588 950 605 C1148 623 1324 420 1512 344 C1610 304 1708 296 1780 316"
-              fill="none" stroke="url(#hbGlassEdge)" stroke-width="5.5" opacity=".76"/>
-            <path d="M-155 684 C110 615 251 420 468 423 C671 426 766 607 952 622 C1150 637 1325 445 1515 369"
-              fill="none" stroke="url(#hbGlassInnerShade)" stroke-width="22" opacity=".74"/>
-          </g>
-          <g class="hb-liquid-flow hb-liquid-flow--upper">
-            <path d="M-120 214 C124 106 342 130 528 255 C694 366 802 440 1005 393 C1200 348 1320 182 1590 116 L1760 194 C1490 270 1350 456 1106 493 C846 532 708 382 518 286 C325 190 116 197 -120 326Z"
-              fill="url(#hbGlassRibbonC)" opacity=".66"/>
-            <path d="M-120 214 C124 106 342 130 528 255 C694 366 802 440 1005 393 C1200 348 1320 182 1590 116"
-              fill="none" stroke="url(#hbGlassEdge)" stroke-width="3.5" opacity=".68"/>
-          </g>
-        </svg>`;
       body.prepend(backdrop);
+    }
+
+    // Two identical, edge-matched tiles make the right-to-left animation loop seamlessly.
+    if (backdrop.dataset.loopVersion !== '3') {
+      const tile =
+        '<svg class="liquid-glass-tile" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<linearGradient id="hbLiquidBgV3" x1="0" y1="0" x2="1" y2="0">' +
+              '<stop offset="0" style="stop-color:var(--liquid-wave-0)"/>' +
+              '<stop offset=".25" style="stop-color:var(--liquid-wave-1)"/>' +
+              '<stop offset=".5" style="stop-color:var(--liquid-wave-2)"/>' +
+              '<stop offset=".75" style="stop-color:var(--liquid-wave-3)"/>' +
+              '<stop offset="1" style="stop-color:var(--liquid-wave-0)"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="hbLiquidSheetAV3" x1="0" y1="0" x2="1" y2="0">' +
+              '<stop offset="0" style="stop-color:var(--liquid-wave-1)" stop-opacity=".46"/>' +
+              '<stop offset=".25" style="stop-color:var(--liquid-wave-2)" stop-opacity=".62"/>' +
+              '<stop offset=".5" style="stop-color:var(--liquid-wave-3)" stop-opacity=".56"/>' +
+              '<stop offset=".75" style="stop-color:var(--liquid-wave-4)" stop-opacity=".64"/>' +
+              '<stop offset="1" style="stop-color:var(--liquid-wave-1)" stop-opacity=".46"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="hbLiquidSheetBV3" x1="0" y1="0" x2="1" y2="0">' +
+              '<stop offset="0" style="stop-color:var(--liquid-wave-3)" stop-opacity=".34"/>' +
+              '<stop offset=".25" style="stop-color:var(--liquid-wave-4)" stop-opacity=".56"/>' +
+              '<stop offset=".5" style="stop-color:var(--liquid-wave-1)" stop-opacity=".52"/>' +
+              '<stop offset=".75" style="stop-color:var(--liquid-wave-2)" stop-opacity=".58"/>' +
+              '<stop offset="1" style="stop-color:var(--liquid-wave-3)" stop-opacity=".34"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="hbLiquidSheetCV3" x1="0" y1="0" x2="1" y2="0">' +
+              '<stop offset="0" style="stop-color:var(--liquid-wave-2)" stop-opacity=".24"/>' +
+              '<stop offset=".25" style="stop-color:var(--liquid-wave-3)" stop-opacity=".48"/>' +
+              '<stop offset=".5" style="stop-color:var(--liquid-wave-4)" stop-opacity=".42"/>' +
+              '<stop offset=".75" style="stop-color:var(--liquid-wave-1)" stop-opacity=".48"/>' +
+              '<stop offset="1" style="stop-color:var(--liquid-wave-2)" stop-opacity=".24"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="hbLiquidRimV3" x1="0" y1="0" x2="1" y2="0">' +
+              '<stop offset="0" stop-color="#ffffff" stop-opacity=".04"/>' +
+              '<stop offset=".25" stop-color="#ffffff" stop-opacity=".64"/>' +
+              '<stop offset=".5" stop-color="#ffffff" stop-opacity=".92"/>' +
+              '<stop offset=".75" stop-color="#ffffff" stop-opacity=".58"/>' +
+              '<stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="hbLiquidReflectionV3" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0" stop-color="#ffffff" stop-opacity=".68"/>' +
+              '<stop offset=".18" stop-color="#ffffff" stop-opacity=".20"/>' +
+              '<stop offset=".52" stop-color="#ffffff" stop-opacity=".015"/>' +
+              '<stop offset="1" stop-color="#071019" stop-opacity=".28"/>' +
+            '</linearGradient>' +
+            '<radialGradient id="hbLiquidGlowV3" cx="50%" cy="50%" r="50%">' +
+              '<stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>' +
+              '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<rect width="1600" height="1000" fill="url(#hbLiquidBgV3)"/>' +
+          '<ellipse cx="800" cy="500" rx="920" ry="600" fill="url(#hbLiquidGlowV3)"/>' +
+          '<path d="M0 330 C200 210 200 210 400 330 S600 450 800 330 S1000 210 1200 330 S1400 450 1600 330 L1600 570 C1400 690 1400 690 1200 570 S1000 450 800 570 S600 690 400 570 S200 450 0 570Z" fill="url(#hbLiquidSheetAV3)"/>' +
+          '<path d="M0 330 C200 210 200 210 400 330 S600 450 800 330 S1000 210 1200 330 S1400 450 1600 330" fill="none" stroke="url(#hbLiquidRimV3)" stroke-width="5" stroke-linecap="butt"/>' +
+          '<path d="M0 347 C200 227 200 227 400 347 S600 467 800 347 S1000 227 1200 347 S1400 467 1600 347" fill="none" stroke="url(#hbLiquidReflectionV3)" stroke-width="18" stroke-linecap="butt" opacity=".48"/>' +
+          '<path d="M0 570 C200 690 200 690 400 570 S600 450 800 570 S1000 690 1200 570 S1400 450 1600 570" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="2.2" stroke-linecap="butt"/>' +
+          '<path d="M0 610 C200 500 200 500 400 610 S600 720 800 610 S1000 500 1200 610 S1400 720 1600 610 L1600 850 C1400 960 1400 960 1200 850 S1000 740 800 850 S600 960 400 850 S200 740 0 850Z" fill="url(#hbLiquidSheetBV3)"/>' +
+          '<path d="M0 610 C200 500 200 500 400 610 S600 720 800 610 S1000 500 1200 610 S1400 720 1600 610" fill="none" stroke="url(#hbLiquidRimV3)" stroke-width="4" stroke-linecap="butt" opacity=".84"/>' +
+          '<path d="M0 626 C200 516 200 516 400 626 S600 736 800 626 S1000 516 1200 626 S1400 736 1600 626" fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width="16" stroke-linecap="butt"/>' +
+          '<path d="M0 850 C200 960 200 960 400 850 S600 740 800 850 S1000 960 1200 850 S1400 740 1600 850" fill="none" stroke="#ffffff" stroke-opacity=".23" stroke-width="2" stroke-linecap="butt"/>' +
+          '<path d="M0 145 C200 65 200 65 400 145 S600 225 800 145 S1000 65 1200 145 S1400 225 1600 145 L1600 330 C1400 410 1400 410 1200 330 S1000 250 800 330 S600 410 400 330 S200 250 0 330Z" fill="url(#hbLiquidSheetCV3)"/>' +
+          '<path d="M0 145 C200 65 200 65 400 145 S600 225 800 145 S1000 65 1200 145 S1400 225 1600 145" fill="none" stroke="url(#hbLiquidRimV3)" stroke-width="3.2" stroke-linecap="butt" opacity=".76"/>' +
+          '<path d="M0 162 C200 82 200 82 400 162 S600 242 800 162 S1000 82 1200 162 S1400 242 1600 162" fill="none" stroke="#ffffff" stroke-opacity=".27" stroke-width="13" stroke-linecap="butt"/>' +
+        '</svg>';
+
+      backdrop.innerHTML = '<div class="liquid-glass-track">' + tile + tile + '</div>';
+      backdrop.dataset.loopVersion = '3';
     }
     backdrop.classList.toggle('is-visible', settings.backgroundStyle === 'liquid');
   }
