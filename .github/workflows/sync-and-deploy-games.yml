@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync-games-to-pages-branch-v2
+  group: sync-games-to-pages-branch-v3
   cancel-in-progress: false
 
 jobs:
@@ -30,24 +30,24 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Check out the games repository
-        uses: actions/checkout@v4
-        with:
-          repository: hummingbird-9/games
-          ref: main
-          path: games-source
-          fetch-depth: 1
-          sparse-checkout: |
-            /*
-            !/scripts/
-            !/repair-reports/
-            !/third-party-licenses/
-            !/GTA San Andreas/
-            !/PolyTrack  0.6.3 Ranked/
-            !/.github/
-            !/*/_ext/
-            !/*/_ext/**
-          sparse-checkout-cone-mode: false
+      - name: Sparse-clone the games repository without excluded large folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/hummingbird-9/games.git games-source
+          cd games-source
+          git sparse-checkout set --no-cone \
+            '/*' \
+            '!/scripts/' \
+            '!/repair-reports/' \
+            '!/third-party-licenses/' \
+            '!/.github/' \
+            '!/*/_ext/' \
+            '!/*/_ext/**' \
+            '!/GTA San Andreas/' \
+            '!/PolyTrack  0.6.3 Ranked/'
+          git checkout main
+          echo "Games source checked out with blob filtering; excluded GTA San Andreas and PolyTrack  0.6.3 Ranked."
 
       - name: Check out HummingEngine source
         uses: actions/checkout@v4
