@@ -9,7 +9,7 @@
   <base href="/HummingEngine/">
   <title>HummingProxy</title>
   <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
-  <script src="app-runtime-v3.js?v=20261202-runtime-filename-v3" defer></script>
+  <script src="app-runtime-v5.js?v=20261202-bookmarks-only-when-present-v1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -54,7 +54,7 @@
           <button id="bookmarkToggle" type="button" title="Bookmark this page">☆</button>
           <button id="expand" type="button" title="Fullscreen">⛶</button>
         </nav>
-        <div id="bookmarkBar" class="bookmark-bar"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
+        <div id="bookmarkBar" class="bookmark-bar hidden"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
         <div id="frameHost" class="iframe-sandbox-container">
         <div id="emptyTab" class="empty-tab hidden">
           <div class="empty-tab-content">
