@@ -368,3 +368,30 @@ html[data-appearance-source="website"] .custom-search-setting small,
 html[data-appearance-source="website"] .empty-tab-form input::placeholder {
   color:var(--proxy-text-muted) !important;
 }
+
+/* Integrated browser tabs: the close affordance is part of its tab, not a second button. */
+.tab { gap:0; }
+.tab .tab-pick {
+  display:flex; align-items:center; gap:6px;
+  flex:1 1 auto; min-width:0; min-height:32px;
+  margin:0; padding:7px 9px;
+  border:0; border-radius:0;
+  background:transparent; box-shadow:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.tab .tab-close {
+  display:grid; place-items:center;
+  flex:0 0 30px; width:30px; min-width:30px;
+  min-height:32px; height:auto;
+  margin:0; padding:0;
+  border:0; border-radius:0;
+  background:transparent; box-shadow:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  font-size:16px; font-weight:500; line-height:1;
+}
+.tab .tab-pick:hover,
+.tab .tab-close:hover {
+  background:rgba(255,255,255,.10);
+  border:0; box-shadow:none; transform:none;
+}
+.top-button-container.hidden { display:none!important; }
