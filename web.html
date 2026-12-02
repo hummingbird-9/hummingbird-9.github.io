@@ -18,12 +18,11 @@
       justify-content:flex-start;
       width:100%;
       min-width:0;
-      min-height:100vh;
-      min-height:100dvh;
-      height:auto;
-      padding:76px 10px 12px;
-      overflow-x:hidden;
-      overflow-y:auto;
+      height:100vh;
+      height:100dvh;
+      min-height:0;
+      padding:18px 8px 8px;
+      overflow:hidden;
       text-align:left;
     }
     .web-controls {
@@ -32,20 +31,23 @@
       align-items:center;
       justify-content:space-between;
       gap:12px;
-      width:min(1400px,100%);
+      width:100%;
+      max-width:none;
       min-height:30px;
-      margin:0 auto 4px;
+      margin:0 0 4px;
+      padding:0 8px;
       color:var(--page-muted);
       font-size:.82rem;
     }
     .web-controls button { min-height:30px; padding:5px 11px; }
     #hummingProxyApp {
-      flex:1 0 auto;
-      width:min(1400px,100%);
+      flex:1 1 0;
+      width:100%;
       min-width:0;
-      max-width:1400px;
-      min-height:calc(100dvh - 125px);
-      margin:0 auto;
+      max-width:none;
+      min-height:0;
+      height:auto;
+      margin:0;
     }
     #hummingProxyApp:fullscreen {
       width:100vw;
@@ -62,7 +64,7 @@
       min-height:calc(100dvh - 24px) !important;
     }
     @media(max-width:760px) {
-      body.web-page { padding:72px 5px 0; }
+      body.web-page { padding:14px 6px 6px; }
     }
   </style>
 
@@ -553,6 +555,56 @@
   border:0 !important; box-shadow:none !important; transform:none !important;
 }
 
+
+
+    /* HummingWeb uses the full remaining viewport instead of a fixed-width card. */
+    body.web-page .site-header {
+      flex:0 0 auto;
+      margin:0 auto 8px !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded {
+      flex:1 1 0 !important;
+      width:100% !important;
+      max-width:none !important;
+      min-height:0 !important;
+      height:auto !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      align-items:stretch !important;
+      justify-content:flex-start !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded .shell {
+      width:100% !important;
+      min-height:0 !important;
+      height:100% !important;
+      flex:1 1 auto !important;
+      align-items:stretch !important;
+      justify-content:flex-start !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded main {
+      width:100% !important;
+      min-height:0 !important;
+      height:100% !important;
+      flex:1 1 auto !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded .browser.browser:not(.hidden) {
+      position:absolute !important;
+      inset:0 !important;
+      width:100% !important;
+      height:100% !important;
+      min-height:0 !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded .iframe-sandbox-container {
+      width:100% !important;
+      min-width:0 !important;
+      min-height:0 !important;
+      flex:1 1 auto !important;
+    }
+    @media(max-width:760px) {
+      #hummingProxyApp.hummingproxy-embedded { min-height:0 !important; padding:0 !important; }
+      #hummingProxyApp.hummingproxy-embedded .shell { min-height:0 !important; height:100% !important; }
+    }
 
     /* Critical visibility guard: keep the source app's hidden panels hidden even if another
        site stylesheet changes display rules. */
