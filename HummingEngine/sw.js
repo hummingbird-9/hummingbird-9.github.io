@@ -1,4 +1,4 @@
-importScripts('scram/scramjet.all.js');
+importScripts('scram/scramjet.all.js?humming-runtime=20261202-cache-recovery-1');
 const {ScramjetServiceWorker}=$scramjetLoadWorker();
 const scramjet=new ScramjetServiceWorker();
 const servicePrefix=new URL('service/',self.registration.scope).pathname;
