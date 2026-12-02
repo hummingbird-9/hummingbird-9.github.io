@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sync-games-to-pages-branch
+  group: sync-games-to-pages-branch-v2
   cancel-in-progress: false
 
 jobs:
