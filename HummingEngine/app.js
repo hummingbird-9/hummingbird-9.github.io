@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const defaults = {engine:'google',transport:'epoxy',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'charcoal',colorA:'#252a2f',colorB:'#30363b',accent:'#A7ADB2',followWebsiteColors:true,newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'libcurl',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'charcoal',colorA:'#252a2f',colorB:'#30363b',accent:'#A7ADB2',followWebsiteColors:true,newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
@@ -31,10 +31,10 @@ const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
-const migratePagesEpoxyDefault = isPagesHost && !read('hummingproxy-pages-epoxy-default-v1',false);
-if(migratePagesEpoxyDefault){
-  settings.transport='epoxy';
-  try{localStorage.setItem('hummingproxy-pages-epoxy-default-v1','true');}catch{}
+const migratePagesLibcurlDefault = isPagesHost && !read('hummingproxy-pages-libcurl-default-v1',false);
+if(migratePagesLibcurlDefault){
+  settings.transport='libcurl';
+  try{localStorage.setItem('hummingproxy-pages-libcurl-default-v1','true');}catch{}
   persist();
 }
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
@@ -55,7 +55,7 @@ let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=fal
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
-let staticWisp='wss://wisp.mercurywork.shop/';
+let staticWisp='wss://anura.pro/';
 const V2_TRANSPORT_MODULES={
   epoxy:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@3.0.2/dist/index.mjs',
   libcurl:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/libcurl-transport@2.0.6/dist/index.mjs'
