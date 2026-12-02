@@ -511,11 +511,11 @@
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
     if (backgroundStyle === 'image' && customBackgroundImage) {
-      body.style.setProperty('background-image', 'url("' + customBackgroundImage + '")');
-      body.style.setProperty('background-size', 'cover');
-      body.style.setProperty('background-position', 'center center');
-      body.style.setProperty('background-repeat', 'no-repeat');
-      body.style.setProperty('background-attachment', 'fixed');
+      body.style.setProperty('background-image', 'url("' + customBackgroundImage + '")', 'important');
+      body.style.setProperty('background-size', 'cover', 'important');
+      body.style.setProperty('background-position', 'center center', 'important');
+      body.style.setProperty('background-repeat', 'no-repeat', 'important');
+      body.style.setProperty('background-attachment', 'fixed', 'important');
     } else {
       body.style.removeProperty('background-image');
       body.style.removeProperty('background-size');
