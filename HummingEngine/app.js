@@ -18,7 +18,20 @@ const APP_BASE = (() => {
   catch{return '';}
 })();
 const appPath = path => APP_BASE + (String(path).startsWith('/')?String(path):'/'+String(path));
-const runtimeAsset = path => {const url=new URL(path,location.origin);url.searchParams.set('humming-runtime','20261202-scramjet-runtime-refresh-3');return url.href;};
+const runtimeAsset = path => {
+  const requested = new URL(path, location.origin);
+  const assetPath = requested.pathname;
+  const aliases = {
+    '/HummingEngine/v2-scram/scramjet.js':'/scramjet-runtime/v2/scramjet.js',
+    '/HummingEngine/v2-scram/scramjet.wasm':'/scramjet-runtime/v2/scramjet.wasm',
+    '/HummingEngine/scram/scramjet.all.js':'/scramjet-runtime/v1/scramjet.all.js',
+    '/HummingEngine/scram/scramjet.sync.js':'/scramjet-runtime/v1/scramjet.sync.js',
+    '/HummingEngine/scram/scramjet.wasm.wasm':'/scramjet-runtime/v1/scramjet.wasm.wasm'
+  };
+  const url = new URL(aliases[assetPath] || assetPath, location.origin);
+  url.searchParams.set('humming-runtime', '20261202-root-runtime-assets-v1');
+  return url.href;
+};
 const launchParams = new URLSearchParams(location.search);
 const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
