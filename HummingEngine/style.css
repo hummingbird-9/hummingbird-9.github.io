@@ -280,7 +280,8 @@ html[data-appearance-source="website"][data-site-background-style="gradient"][da
   animation:none !important;
 }
 html[data-appearance-source="website"][data-site-background-style="flat"]:not(.proxy-only) body,
-html[data-appearance-source="website"][data-site-background-style="liquid"]:not(.proxy-only) body {
+html[data-appearance-source="website"][data-site-background-style="liquid"]:not(.proxy-only) body,
+html[data-appearance-source="website"][data-site-background-style="image"]:not(.proxy-only) body {
   animation:none !important;
   background-position:var(--site-page-background-position,center center) !important;
   background-size:var(--site-page-background-size,cover) !important;
