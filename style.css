@@ -3626,3 +3626,47 @@ body.lightweight-mode .liquid-glass-backdrop .hb-liquid-flow {
     animation:none !important;
   }
 }
+
+
+/* Seamless, slow liquid-glass current: two identical tiles travel right-to-left.
+   Palette endpoints match, so the tile boundary and animation reset are invisible. */
+body.background-style-liquid .liquid-glass-backdrop {
+  background:var(--liquid-wave-0,#30363b) !important;
+}
+body.background-style-liquid .liquid-glass-backdrop > .liquid-glass-track {
+  display:flex !important;
+  width:200% !important;
+  height:100%;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassSeamlessLoopV3 240s linear infinite;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-tile {
+  display:block !important;
+  flex:0 0 50%;
+  width:50%;
+  min-width:0;
+  max-width:none;
+  height:100%;
+  animation:none !important;
+}
+body.background-style-liquid .liquid-glass-backdrop svg {
+  animation:none !important;
+}
+@keyframes hbLiquidGlassSeamlessLoopV3 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop > .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop > .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop > .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
