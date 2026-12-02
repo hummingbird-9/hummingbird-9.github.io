@@ -1,0 +1,63 @@
+name: Generate Mac-style Liquid Glass PNGs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/assets/liquid-glass-master.webp.b64.part*"
+      - ".github/scripts/generate_liquid_glass.py"
+      - ".github/workflows/generate-liquid-glass-wallpapers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-liquid-glass-wallpapers
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate the 32:9 colorways
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check pillow numpy
+          cat .github/assets/liquid-glass-master.webp.b64.part* | tr -d '\r\n' | base64 -d > /tmp/liquid-glass-master.webp
+          python .github/scripts/generate_liquid_glass.py --source /tmp/liquid-glass-master.webp --output img/liquid-glass-bg
+
+      - name: Commit the rendered backgrounds
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add img/liquid-glass-bg/*.png
+          if git diff --cached --quiet; then
+            echo "Liquid Glass wallpaper PNGs are already current."
+            exit 0
+          fi
+          git commit -m "Replace Liquid Glass backgrounds with multicolor Mac-style 32:9 art"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            git fetch origin main
+            git rebase origin/main
+          done
+          echo "::error::Could not push the generated Liquid Glass PNGs."
+          exit 1
