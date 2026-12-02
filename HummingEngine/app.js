@@ -1,6 +1,8 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+const appRoot=document.getElementById('hummingProxyApp');
+const directIntegrated=Boolean(appRoot);
 const defaults = {engine:'google',transport:'libcurl',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'charcoal',colorA:'#252a2f',colorB:'#30363b',accent:'#A7ADB2',followWebsiteColors:true,newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
@@ -48,7 +50,7 @@ if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default-v2',false)){
   persist();
 }
 const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
-document.documentElement.classList.toggle('proxy-only',proxyOnlyMode());
+(appRoot||document.documentElement).classList.toggle('proxy-only',proxyOnlyMode());
 const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
@@ -84,24 +86,26 @@ const liquidCanvasBackground=baseColor=>{
   return `linear-gradient(165deg,${sceneTop} 0%,${sceneMid} 48%,${sceneBottom} 100%)`;
 };
 const isEmbeddedOnSite=()=>{
+  if(directIntegrated)return true;
   try{return window.parent!==window&&window.parent.location.origin===window.location.origin;}catch{return false;}
 };
 function getEmbeddedWebsiteAppearance(){
   if(!isEmbeddedOnSite())return null;
   try{
-    const parentWindow=window.parent;
-    const parentDocument=parentWindow.document;
-    const parentBody=parentDocument.body;
-    if(!parentBody)return null;
-    const bodyStyle=parentWindow.getComputedStyle(parentBody);
-    const rootStyle=parentWindow.getComputedStyle(parentDocument.documentElement);
+    const sourceWindow=directIntegrated?window:window.parent;
+    const sourceDocument=sourceWindow.document;
+    const sourceBody=sourceDocument.body;
+    if(!sourceBody)return null;
+    const bodyStyle=sourceWindow.getComputedStyle(sourceBody);
+    const rootStyle=sourceWindow.getComputedStyle(sourceDocument.documentElement);
     const image=bodyStyle.backgroundImage;
     const pageBackground=image&&image!=='none'?image:bodyStyle.backgroundColor;
     if(!pageBackground||pageBackground==='rgba(0, 0, 0, 0)')return null;
-    const backgroundStyle=['gradient','flat','liquid'].find(style=>parentBody.classList.contains('background-style-'+style))||'gradient';
-    const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>parentBody.classList.contains('background-'+name))||'charcoal';
+    const backgroundStyle=['gradient','flat','liquid'].find(style=>sourceBody.classList.contains('background-style-'+style))||'gradient';
+    const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>sourceBody.classList.contains('background-'+name))||'charcoal';
     const animationName=bodyStyle.animationName||'none';
     const animationDuration=parseFloat(bodyStyle.animationDuration)||0;
+    const animatedGradient=backgroundStyle==='gradient'&&animationName!=='none'&&animationDuration>0;
     return {
       baseColor:bodyStyle.getPropertyValue('--liquid-base').trim()||bodyStyle.backgroundColor||'#30363b',
       accent:rootStyle.getPropertyValue('--accent').trim()||bodyStyle.getPropertyValue('--accent').trim()||'#A1FCA7',
@@ -109,9 +113,9 @@ function getEmbeddedWebsiteAppearance(){
       backgroundStyle,
       pageBackground,
       backgroundSize:bodyStyle.backgroundSize|| (backgroundStyle==='gradient'?'320% 320%':'cover'),
-      backgroundPosition:bodyStyle.backgroundPosition|| (backgroundStyle==='gradient'?'0% 48%':'center center'),
+      backgroundPosition:backgroundStyle==='gradient'&&animatedGradient?'0% 48%':(bodyStyle.backgroundPosition||'center center'),
       backgroundRepeat:bodyStyle.backgroundRepeat||'no-repeat',
-      backgroundMotion:backgroundStyle==='gradient'&&animationName!=='none'&&animationDuration>0,
+      backgroundMotion:animatedGradient,
       pageBackgroundVersion:3
     };
   }catch{return null;}
@@ -194,13 +198,15 @@ function getWebsitePalette(){
   };
 }
 function applyAppearance(){
-  const root=document.documentElement;
+  const root=appRoot||document.documentElement;
   root.classList.toggle('proxy-only',proxyOnlyMode());
-  document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
-  let favicon=document.querySelector('link[data-custom-favicon]');
-  if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
-  const iconUrl=safeImage(settings.customFavicon);
-  favicon.href=(iconUrl||appPath('/img/humming.png'));
+  if(!directIntegrated){
+    document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
+    let favicon=document.querySelector('link[data-custom-favicon]');
+    if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
+    const iconUrl=safeImage(settings.customFavicon);
+    favicon.href=(iconUrl||appPath('/img/humming.png'));
+  }
   const websitePalette=(isEmbeddedOnSite()||settings.followWebsiteColors!==false)?getWebsitePalette():null;
   const activePalette=websitePalette||{
     colorA:hexColor(settings.colorA,'#0a2e0a'),
@@ -318,19 +324,20 @@ function setLoadPhase(percent,detail=''){
 }
 const searchUrls = {google:q=>`https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`,duckduckgo:q=>`https://duckduckgo.com/?q=${encodeURIComponent(q)}`,firefox:q=>`https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`};
 function iframeEntryBase(pathname=location.pathname){
-  // If already on a /search route, strip only that suffix. Otherwise, when
-  // embedded, treat the current document path as the iframe's own entry path.
+  // The directly mounted HummingWeb app uses this page as its search endpoint.
+  if(directIntegrated)return pathname;
   const searchMatch=pathname.match(/^(.*)\/search\/?$/i);
   if(searchMatch)return searchMatch[1]||'';
   if(window.top!==window)return pathname==='/'?'':pathname.replace(/\/+$/,'');
   // Also allow a custom HTML entry filename when the app is opened directly.
   return /\.html?$/i.test(pathname)?pathname.replace(/\/+$/,''):'';
 }
-function searchRoutePath(){const base=iframeEntryBase();return base?base+'/search':appPath('/search');}
+function searchRoutePath(){if(directIntegrated)return location.pathname;const base=iframeEntryBase();return base?base+'/search':appPath('/search');}
 function isSearchEntryPath(pathname=location.pathname){return /(?:^|\/)search\/?$/i.test(pathname);}
 function updateCustomSearchUrl(){
-  const input=$('customSearchUrl');if(input)input.value=location.origin+appPath('/search?q=%s');
-  const iframeInput=$('iframeSearchUrl');if(iframeInput)iframeInput.value=location.origin+searchRoutePath()+'?q=%s';
+  const target=directIntegrated?location.origin+location.pathname+'?q=%s':location.origin+appPath('/search?q=%s');
+  const input=$('customSearchUrl');if(input)input.value=target;
+  const iframeInput=$('iframeSearchUrl');if(iframeInput)iframeInput.value=directIntegrated?target:location.origin+searchRoutePath()+'?q=%s';
 }
 function resolveUrl(input) {
   const v=input.trim();
@@ -776,7 +783,7 @@ async function init(){
     const openTarget=params.get('open');
     if(openTarget){
       const destination=popupDestination(openTarget,location.href);
-      history.replaceState(null,'',appPath('/')+location.hash);
+      history.replaceState(null,'',(directIntegrated?location.pathname:appPath('/'))+location.hash);
       if(destination)pendingSearch={input:destination,push:true};
     }else if(query!==null&&query.trim()&&(isSearchRoute||isEmbedded||iframeBase||settings.pathSearch||searchPresentation)){
       const cleanPath=iframeBase||appPath('/');
@@ -898,6 +905,7 @@ async function diagnosticsText(){
     'Proxy-only mode: '+Boolean(proxyOnlyMode()),
     'Custom search URL: '+location.origin+appPath('/search?q=%s'),
     'Embedded: '+(window.top!==window),
+    'Direct HummingWeb mount: '+directIntegrated,
     'Secure context: '+window.isSecureContext,
     'Preferred engine: '+(settings.scramjetVersion==='static'?'Static Scramjet':'Scramjet '+settings.scramjetVersion),
     'Active engine: '+(runtimeEngine?'Scramjet '+runtimeEngine:'none'),
