@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'charcoal',colorA:'#252a2f',colorB:'#30363b',accent:'#A7ADB2',followWebsiteColors:true,newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'epoxy',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
@@ -11,16 +11,6 @@ if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engin
 if (!['1','2','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
-const WEBSITE_APPEARANCE_KEY='hummingbird_site_appearance_runtime_v1';
-const WEBSITE_APPEARANCE_CHANNEL='hummingbird-site-appearance-v1';
-const WEBSITE_COLOR_CHOICE_KEY='hummingproxy-site-colors-choice-v3';
-if(read(WEBSITE_COLOR_CHOICE_KEY,null)===null){
-  settings.followWebsiteColors=true;
-  try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'true');}catch{}
-  persist();
-}else{
-  settings.followWebsiteColors=read(WEBSITE_COLOR_CHOICE_KEY,true)===true;
-}
 const APP_BASE = (() => {
   const raw=document.querySelector('meta[name="app-base"]')?.content?.trim();
   if(!raw)return '';
@@ -33,10 +23,10 @@ const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
-const migratePagesLibcurlDefault = isPagesHost && !read('hummingproxy-pages-libcurl-default-v1',false);
-if(migratePagesLibcurlDefault){
-  settings.transport='libcurl';
-  try{localStorage.setItem('hummingproxy-pages-libcurl-default-v1','true');}catch{}
+const migratePagesEpoxyDefault = isPagesHost && !read('hummingproxy-pages-epoxy-default-v1',false);
+if(migratePagesEpoxyDefault){
+  settings.transport='epoxy';
+  try{localStorage.setItem('hummingproxy-pages-epoxy-default-v1','true');}catch{}
   persist();
 }
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
@@ -57,145 +47,51 @@ let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=fal
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
-let staticWisp='wss://anura.pro/';
-const V2_TRANSPORT_MODULES={
-  epoxy:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@3.0.2/dist/index.mjs',
-  libcurl:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/libcurl-transport@2.0.6/dist/index.mjs'
-};
-const loadV2Transport=kind=>import(V2_TRANSPORT_MODULES[kind==='libcurl'?'libcurl':'epoxy']);
+let staticWisp='wss://anura.pro/wisp/';
 const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
-const validHex=value=>/^#[0-9a-f]{6}$/i.test(value||'');
-const mixHexColors=(from,to,amount)=>{
-  if(!validHex(from)||!validHex(to))return validHex(from)?from:(validHex(to)?to:'#0a2e0a');
-  const t=Math.max(0,Math.min(1,Number(amount)||0));
-  const a=[1,3,5].map(i=>parseInt(from.slice(i,i+2),16));
-  const b=[1,3,5].map(i=>parseInt(to.slice(i,i+2),16));
-  return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('');
-};
-const relativeLuminance=hex=>{
-  if(!validHex(hex))return .08;
-  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
-  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
-};
-const liquidCanvasBackground=baseColor=>{
-  const light=relativeLuminance(baseColor)>.18;
-  const sceneTop=mixHexColors(baseColor,'#ffffff',light?.18:.08);
-  const sceneMid=mixHexColors(baseColor,light?'#ffffff':'#000000',light?.08:.12);
-  const sceneBottom=mixHexColors(baseColor,'#000000',light?.06:.30);
-  return `linear-gradient(165deg,${sceneTop} 0%,${sceneMid} 48%,${sceneBottom} 100%)`;
-};
-const isEmbeddedOnSite=()=>{
-  if(directIntegrated)return true;
-  try{return window.parent!==window&&window.parent.location.origin===window.location.origin;}catch{return false;}
-};
-function getEmbeddedWebsiteAppearance(){
-  if(!isEmbeddedOnSite())return null;
+function readDirectSiteAppearance(){
+  if(!directIntegrated)return null;
   try{
-    const sourceWindow=directIntegrated?window:window.parent;
-    const sourceDocument=sourceWindow.document;
-    const sourceBody=sourceDocument.body;
-    if(!sourceBody)return null;
-    const bodyStyle=sourceWindow.getComputedStyle(sourceBody);
-    const rootStyle=sourceWindow.getComputedStyle(sourceDocument.documentElement);
+    const body=document.body;
+    const bodyStyle=getComputedStyle(body);
+    const rootStyle=getComputedStyle(document.documentElement);
     const image=bodyStyle.backgroundImage;
     const pageBackground=image&&image!=='none'?image:bodyStyle.backgroundColor;
     if(!pageBackground||pageBackground==='rgba(0, 0, 0, 0)')return null;
-    const backgroundStyle=['gradient','flat','liquid'].find(style=>sourceBody.classList.contains('background-style-'+style))||'gradient';
-    const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>sourceBody.classList.contains('background-'+name))||'charcoal';
-    const animationName=bodyStyle.animationName||'none';
-    const animationDuration=parseFloat(bodyStyle.animationDuration)||0;
-    const animatedGradient=backgroundStyle==='gradient'&&animationName!=='none'&&animationDuration>0;
+    const declaredBackground=bodyStyle.getPropertyValue('--page-bg').trim();
+    const baseMatch=declaredBackground.match(/#[0-9a-f]{3,8}/i);
+    const baseColor=bodyStyle.getPropertyValue('--liquid-base').trim()||baseMatch?.[0]||'#30363b';
+    const backgroundStyle=['gradient','flat','liquid'].find(style=>body.classList.contains('background-style-'+style))||'gradient';
+    const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>body.classList.contains('background-'+name))||'charcoal';
     return {
-      baseColor:bodyStyle.getPropertyValue('--liquid-base').trim()||bodyStyle.backgroundColor||'#30363b',
-      accent:rootStyle.getPropertyValue('--accent').trim()||bodyStyle.getPropertyValue('--accent').trim()||'#A1FCA7',
+      baseColor,
+      accent:rootStyle.getPropertyValue('--accent').trim()||'#A1FCA7',
       background,
       backgroundStyle,
       pageBackground,
-      backgroundSize:bodyStyle.backgroundSize|| (backgroundStyle==='gradient'?'320% 320%':'cover'),
-      backgroundPosition:backgroundStyle==='gradient'&&animatedGradient?'0% 48%':(bodyStyle.backgroundPosition||'center center'),
-      backgroundRepeat:bodyStyle.backgroundRepeat||'no-repeat',
-      backgroundMotion:animatedGradient,
-      pageBackgroundVersion:3
+      backgroundSize:bodyStyle.backgroundSize||(backgroundStyle==='gradient'?'320% 320%':'cover'),
+      backgroundPosition:bodyStyle.backgroundPosition||(backgroundStyle==='gradient'?'0% 48%':'center center'),
+      backgroundRepeat:bodyStyle.backgroundRepeat||'no-repeat'
     };
   }catch{return null;}
-};
-
-function getWebsitePalette(){
-  let appearance=getEmbeddedWebsiteAppearance()||read(WEBSITE_APPEARANCE_KEY,null);
-  // The first HummingEngine visit may happen before the main site's runtime
-  // publisher has run in this browser tab. Reconstruct its saved background.
-  if(!appearance||!validHex(appearance.baseColor)||!validHex(appearance.accent)||Number(appearance.pageBackgroundVersion)<3){
-    const prefs=read('hummingbird_site_preferences_v1',null)||read('hummingbird-site-settings-v2',null)||{};
-    const backgroundRaw=prefs?.background||appearance?.background||'charcoal';
-    const background=backgroundRaw==='original'||backgroundRaw==='gradient'?'classic':backgroundRaw;
-    const samples={
-      classic:'#1a5d1a',forest:'#164b2a',midnight:'#243954',slate:'#354655',
-      sunrise:'#9b5941',ocean:'#164b58',charcoal:'#30363b',lavender:'#6b5f80',
-      sand:'#e3d2b2',paper:'#f4f1e8',plain:'#ffffff',
-      'solid-black':'#000000','solid-dark-gray':'#303030','solid-gray':'#808080',
-      'solid-red':'#c62828','solid-orange':'#d96b19','solid-yellow':'#f2c94c',
-      'solid-green':'#1f7a3c','solid-blue':'#2463a6','solid-purple':'#6b43a0','solid-pink':'#b83280'
-    };
-    const baseColor=background==='custom'&&validHex(prefs?.customBackground)
-      ?prefs.customBackground:(samples[background]||'#30363b');
-    const manualAccent={
-      green:'#A1FCA7',blue:'#718b91',violet:'#897d91',amber:'#b58b53',slate:'#A1ACA4'
-    };
-    const accent=prefs?.autoAccent===false
-      ?(validHex(prefs?.customAccent)?prefs.customAccent:(manualAccent[prefs?.accent]||'#A1FCA7'))
-      :(background==='classic'?'#A1FCA7':mixHexColors(baseColor,'#ffffff',relativeLuminance(baseColor)>.18?.55:.68));
-    const gradients={
-      classic:'linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a)',
-      forest:'radial-gradient(ellipse at 50% 0%,#164b2a,#092515 58%,#04130b)',
-      midnight:'radial-gradient(ellipse at 50% 0%,#243954,#101b2d 55%,#080e18)',
-      slate:'linear-gradient(145deg,#354655,#1b2935 55%,#111a22)',
-      sunrise:'linear-gradient(135deg,#593444,#9b5941 48%,#263d43)',
-      ocean:'linear-gradient(145deg,#0b2830,#164b58 55%,#08232a)',
-      charcoal:'linear-gradient(145deg,#30363b,#20272d 58%,#151a1f)',
-      lavender:'linear-gradient(145deg,#49415f,#6b5f80 55%,#332e46)',
-      sand:'linear-gradient(135deg,#827052,#b49a6e 52%,#5e523e)',
-      paper:'linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da)'
-    };
-    const backgroundStyle=prefs?.backgroundStyle||appearance?.backgroundStyle||'gradient';
-    const pageBackground=backgroundStyle==='liquid'
-      ?liquidCanvasBackground(baseColor)
-      :backgroundStyle==='flat'
-        ?(background==='paper'?'#e9e7df':baseColor)
-        :(gradients[background]||baseColor);
-    appearance={
-      baseColor,accent,background,backgroundStyle,pageBackground,
-      backgroundSize:backgroundStyle==='gradient'?'320% 320%':'cover',
-      backgroundPosition:backgroundStyle==='gradient'?'0% 48%':'center center',
-      backgroundRepeat:'no-repeat',
-      backgroundMotion:backgroundStyle==='gradient'&&prefs?.lightweight!==true&&prefs?.reducedMotion!==true&&prefs?.motion!==true,
-      pageBackgroundVersion:3
-    };
-  }
-  if(!validHex(appearance.baseColor)||!validHex(appearance.accent))return null;
-  const light=relativeLuminance(appearance.baseColor)>.18;
-  const backgroundStyle=appearance.backgroundStyle||'gradient';
-  const storedBackground=typeof appearance.pageBackground==='string'?appearance.pageBackground.trim():'';
-  const validBackground=/^#[0-9a-f]{3,8}$/i.test(storedBackground)||/^(?:rgba?|hsla?)\(/i.test(storedBackground)||/^(?:linear|radial)-gradient\(/i.test(storedBackground);
-  const pageBackground=backgroundStyle==='liquid'
-    ?(Number(appearance.pageBackgroundVersion)>=3&&validBackground?storedBackground:liquidCanvasBackground(appearance.baseColor))
-    :(validBackground?storedBackground:(backgroundStyle==='gradient'?(gradients[appearance.background]||appearance.baseColor):appearance.baseColor));
-  const backgroundSize=typeof appearance.backgroundSize==='string'?appearance.backgroundSize:(backgroundStyle==='gradient'?'320% 320%':'cover');
-  const backgroundPosition=typeof appearance.backgroundPosition==='string'?appearance.backgroundPosition:(backgroundStyle==='gradient'?'0% 48%':'center center');
-  const backgroundRepeat=typeof appearance.backgroundRepeat==='string'?appearance.backgroundRepeat:'no-repeat';
-  const backgroundMotion=appearance.backgroundMotion!==false;
-  return {
-    baseColor:appearance.baseColor,
-    colorA:mixHexColors(appearance.baseColor,'#000000',light?.68:.34),
-    colorB:mixHexColors(appearance.baseColor,'#000000',light?.50:.12),
-    accent:appearance.accent,
-    pageBackground,backgroundSize,backgroundPosition,backgroundRepeat,backgroundMotion,
-    backgroundStyle,
-    theme:({
-      classic:'classic',charcoal:'charcoal',forest:'forest',ocean:'ocean',
-      sunrise:'sunset',midnight:'midnight',lavender:'purple'
-    })[appearance.background]||'custom'
-  };
+}
+function syncDirectSiteAppearance(){
+  if(!directIntegrated)return;
+  const appearance=readDirectSiteAppearance();
+  if(!appearance)return;
+  const root=appRoot;
+  root.dataset.appearanceSource='website';
+  root.dataset.siteBackgroundStyle=appearance.backgroundStyle;
+  root.dataset.siteBackgroundMotion='off';
+  root.style.setProperty('--site-theme-base',appearance.baseColor);
+  root.style.setProperty('--site-page-background',appearance.pageBackground);
+  root.style.setProperty('--site-page-background-size',appearance.backgroundSize);
+  root.style.setProperty('--site-page-background-position',appearance.backgroundPosition);
+  root.style.setProperty('--site-page-background-repeat',appearance.backgroundRepeat);
+  root.style.setProperty('--color-a',appearance.baseColor);
+  root.style.setProperty('--color-b',appearance.baseColor);
+  root.style.setProperty('--accent',appearance.accent);
 }
 function applyAppearance(){
   const root=appRoot||document.documentElement;
@@ -205,83 +101,31 @@ function applyAppearance(){
     let favicon=document.querySelector('link[data-custom-favicon]');
     if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
     const iconUrl=safeImage(settings.customFavicon);
-    favicon.href=(iconUrl||appPath('/img/humming.png'));
+    favicon.href=searchPresentation?'https://www.google.com/favicon.ico':(iconUrl||appPath('/favicon.ico'));
   }
-  const websitePalette=(isEmbeddedOnSite()||settings.followWebsiteColors!==false)?getWebsitePalette():null;
-  const activePalette=websitePalette||{
-    colorA:hexColor(settings.colorA,'#0a2e0a'),
-    colorB:hexColor(settings.colorB,'#1a5d1a'),
-    accent:hexColor(settings.accent,'#90e4c1')
-  };
-  root.style.setProperty('--color-a',activePalette.colorA);
-  root.style.setProperty('--color-b',activePalette.colorB);
-  root.style.setProperty('--accent',activePalette.accent);
-  root.style.setProperty('--site-theme-base',websitePalette?.baseColor||activePalette.colorB);
-  root.style.setProperty('--site-page-background',websitePalette?.pageBackground||`linear-gradient(135deg,${activePalette.colorA},${activePalette.colorB},${activePalette.colorA},${activePalette.colorB})`);
-  root.style.setProperty('--site-page-background-size',websitePalette?.backgroundSize||(websitePalette?.backgroundStyle==='gradient'?'320% 320%':'cover'));
-  root.style.setProperty('--site-page-background-position',websitePalette?.backgroundPosition||(websitePalette?.backgroundStyle==='gradient'?'0% 48%':'center center'));
-  root.style.setProperty('--site-page-background-repeat',websitePalette?.backgroundRepeat||'no-repeat');
-  root.dataset.siteBackgroundStyle=websitePalette?.backgroundStyle||'gradient';
-  root.dataset.siteBackgroundMotion=websitePalette?.backgroundMotion===false?'off':'on';
-  root.dataset.appearanceSource=websitePalette?'website':'custom';
+  root.style.setProperty('--color-a',hexColor(settings.colorA,'#0a2e0a'));
+  root.style.setProperty('--color-b',hexColor(settings.colorB,'#1a5d1a'));
+  root.style.setProperty('--accent',hexColor(settings.accent,'#90e4c1'));
   root.style.setProperty('--rounding',Math.max(0,Math.min(30,Number(settings.rounding)||0))+'px');
   root.style.setProperty('--wallpaper-dim',Math.max(0,Math.min(90,Number(settings.wallpaperDim)||0))/100);
   root.style.setProperty('--home-image',safeImage(settings.pageBackground)?`url("${safeImage(settings.pageBackground).replaceAll('"','%22')}")`:'none');
   root.style.setProperty('--tab-image',safeImage(settings.newTabBackground)?`url("${safeImage(settings.newTabBackground).replaceAll('"','%22')}")`:'none');
   root.style.setProperty('--app-font',({ 'Segoe UI':'"Segoe UI",Tahoma,sans-serif',Arial:'Arial,sans-serif',Verdana:'Verdana,sans-serif',Georgia:'Georgia,serif',Monospace:'ui-monospace,monospace'})[settings.font]||'"Segoe UI",Tahoma,sans-serif');
-  root.style.setProperty('--button-color',websitePalette?mixHexColors(activePalette.accent,activePalette.colorA,.55):hexColor(settings.buttonColor,'#205b35'));
-  root.style.setProperty('--button-text',websitePalette?'#f4faf6':hexColor(settings.buttonTextColor,'#e0f7e0'));
+  root.style.setProperty('--button-color',hexColor(settings.buttonColor,'#205b35'));
+  root.style.setProperty('--button-text',hexColor(settings.buttonTextColor,'#e0f7e0'));
   root.style.setProperty('--button-scale',({compact:.82,normal:1,large:1.18})[settings.buttonSize]||1);
   root.dataset.buttonStyle=['glass','solid','outline'].includes(settings.buttonStyle)?settings.buttonStyle:'glass';
   root.classList.toggle('no-button-hover',settings.buttonHover===false);
   root.classList.toggle('no-motion',settings.motion===false);
+  syncDirectSiteAppearance();
 }
-const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],charcoal:['#252a2f','#30363b','#A7ADB2'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
-function syncAppearanceControls(){
-  const linked=(isEmbeddedOnSite()||settings.followWebsiteColors!==false)?getWebsitePalette():null;
-  const appearance=linked||settings;
-  for(const id of ['theme','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonSize','buttonStyle'])if($(id))$(id).value=id==='theme'&&linked?(linked.theme||'custom'):settings[id];
-  if($('colorA'))$('colorA').value=appearance.colorA;
-  if($('colorB'))$('colorB').value=appearance.colorB;
-  if($('accent'))$('accent').value=appearance.accent;
-  if($('buttonColor'))$('buttonColor').value=linked?mixHexColors(appearance.accent,appearance.colorA,.55):settings.buttonColor;
-  if($('buttonTextColor'))$('buttonTextColor').value=linked?'#f4faf6':settings.buttonTextColor;
-  if($('followWebsiteColors')){$('followWebsiteColors').checked=isEmbeddedOnSite()||settings.followWebsiteColors!==false;$('followWebsiteColors').disabled=isEmbeddedOnSite();}
-  for(const id of ['theme','colorA','colorB','accent','buttonColor','buttonTextColor'])if($(id))$(id).disabled=Boolean(linked);
-  $('motion').checked=settings.motion!==false;
-  if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;
-}
+const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
+function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
 applyAppearance();
-syncAppearanceControls();
-let lastWebsiteAppearanceRaw=(()=>{try{return localStorage.getItem(WEBSITE_APPEARANCE_KEY)||'';}catch{return '';}})();
-let lastEmbeddedWebsiteAppearanceRaw=JSON.stringify(getEmbeddedWebsiteAppearance());
-function refreshWebsiteAppearance(force=false){
-  if(settings.followWebsiteColors===false&&!isEmbeddedOnSite())return;
-  let current='';
-  try{current=localStorage.getItem(WEBSITE_APPEARANCE_KEY)||'';}catch{return;}
-  const embeddedCurrent=JSON.stringify(getEmbeddedWebsiteAppearance());
-  if(!force&&current===lastWebsiteAppearanceRaw&&embeddedCurrent===lastEmbeddedWebsiteAppearanceRaw)return;
-  lastWebsiteAppearanceRaw=current;
-  lastEmbeddedWebsiteAppearanceRaw=embeddedCurrent;
-  applyAppearance();
-  syncAppearanceControls();
+if(directIntegrated){
+  setInterval(syncDirectSiteAppearance,300);
+  window.addEventListener('hummingbird-settings-updated',syncDirectSiteAppearance);
 }
-window.addEventListener('storage',event=>{
-  if(event.key===WEBSITE_APPEARANCE_KEY||event.key===null){
-    lastWebsiteAppearanceRaw=event.newValue||'';
-    refreshWebsiteAppearance(true);
-  }
-});
-window.addEventListener('focus',()=>refreshWebsiteAppearance(true));
-window.addEventListener('pageshow',()=>refreshWebsiteAppearance(true));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWebsiteAppearance(true);});
-try{
-  if('BroadcastChannel' in window){
-    const appearanceChannel=new BroadcastChannel(WEBSITE_APPEARANCE_CHANNEL);
-    appearanceChannel.addEventListener('message',()=>refreshWebsiteAppearance(true));
-  }
-}catch{}
-setInterval(refreshWebsiteAppearance,1000);
 const diagnosticEvents=[];
 const logDiagnostic=(kind,detail='')=>{diagnosticEvents.push({time:new Date().toISOString(),kind,detail:String(detail).slice(0,250)});if(diagnosticEvents.length>35)diagnosticEvents.shift();};
 window.addEventListener('error',event=>logDiagnostic('page error',event.message||'unknown'));
@@ -324,7 +168,7 @@ function setLoadPhase(percent,detail=''){
 }
 const searchUrls = {google:q=>`https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`,duckduckgo:q=>`https://duckduckgo.com/?q=${encodeURIComponent(q)}`,firefox:q=>`https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`};
 function iframeEntryBase(pathname=location.pathname){
-  // The directly mounted HummingWeb app uses this page as its search endpoint.
+  // The integrated page is its own search entry point.
   if(directIntegrated)return pathname;
   const searchMatch=pathname.match(/^(.*)\/search\/?$/i);
   if(searchMatch)return searchMatch[1]||'';
@@ -356,7 +200,7 @@ async function switchTransport(){
   status('Connecting…');
   if(runtimeEngine==='2'){
     if(!v2Controller)throw Error('Scramjet 2 is not initialized');
-    const {default: Transport}=await loadV2Transport(name);
+    const {default: Transport}=await import(name==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs'));
     v2Controller.setTransport(new Transport({wisp:url}));
     activeTransport=key;
     status(settings.tor?'Tor route selected':name+' ready');
@@ -682,12 +526,6 @@ async function navigate(input,push=true){
   }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
 }
 async function refreshTor(){
-  if(isPagesHost){
-    torEndpoint='';settings.tor=false;activeTransport='';persist();
-    $('tor').disabled=true;$('tor').checked=false;
-    $('torNote').textContent='Tor requires a server backend and is unavailable on GitHub Pages.';
-    return;
-  }
   try{
     const response=await fetch(appPath('/api/config'),{cache:'no-store'});if(!response.ok)throw Error('Backend unavailable');
     const c=await response.json();torEndpoint=c.torAvailable?(c.torWispUrl==='__LOCAL_TOR__'?`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/tor-wisp/`:c.torWispUrl):'';
@@ -802,25 +640,19 @@ function isMissingStore(error){return /object store|NotFoundError|transaction.*I
 async function initializeV2(){
       status('Loading Scramjet 2…');
       if(isPagesHost&&!settings.tor)await loadStaticWisp();
-      for(const src of ['https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.api.js','https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-utils@0.1.0/dist/scramjet-utils.js']){
+      for(const src of [appPath('/v2-scram/scramjet.js'),appPath('/v2-controller/controller.api.js'),appPath('/v2-utils/scramjet-utils.js')]){
         await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=src;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+src));document.head.append(tag);});
       }
-      // The controller lives in this page. It must share this registration's
-      // scope with /v2/p/ so the worker can message the parent page for cookie
-      // acknowledgements. Remove the earlier narrower /v2/ registration first.
-      const oldV2Registration=await navigator.serviceWorker.getRegistration(appPath('/v2/'));
-      const appScope=new URL(appPath('/'),location.origin).href;
-      if(oldV2Registration&&oldV2Registration.scope!==appScope)await oldV2Registration.unregister();
-      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js?v=20261201-controller-wisp-recovery-2'),{scope:appPath('/'),updateViaCache:'none'});
+      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js'),{scope:appPath('/v2/'),updateViaCache:'none'});
       const activatedWorker=await waitForWorker(registration);
-      const {default: Transport}=await loadV2Transport(settings.transport);
+      const {default: Transport}=await import(settings.transport==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs'));
       const initialRoute=route();
       if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
       v2Controller=new window.$scramjetController.Controller({
         serviceworker:activatedWorker,
         transport:new Transport({wisp:initialRoute.url}),
-        config:{prefix:appPath('/v2/p/'),scramjetPath:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.js',wasmPath:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.wasm',injectPath:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet-controller@0.1.0/dist/controller.inject.js'},
-        scramjetConfig:{files:{wasm:'https://cdn.jsdelivr.net/npm/@mercuryworkshop/scramjet@2.1.0/dist/scramjet.wasm'}}
+        config:{prefix:appPath('/v2/p/'),scramjetPath:appPath('/v2-scram/scramjet.js'),wasmPath:appPath('/v2-scram/scramjet.wasm'),injectPath:appPath('/v2-controller/controller.inject.js')},
+        scramjetConfig:{files:{wasm:appPath('/v2-scram/scramjet.wasm')}}
       });
       await v2Controller.wait();
       activeTransport=initialRoute.name+'|'+initialRoute.url;
@@ -888,7 +720,7 @@ async function diagnosticsText(){
   const rect=f?.getBoundingClientRect();
   let workers=[];
   try{workers=(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state||'none',waiting:r.waiting?.state||'none'}));}catch(e){workers=['unavailable: '+e.message];}
-  const workerPath=runtimeEngine==='2'?appPath('/'):runtimeEngine==='static'?appPath('/static/'):'/';
+  const workerPath=runtimeEngine==='2'?appPath('/v2/'):runtimeEngine==='static'?appPath('/static/'):'/';
   const workerScope=new URL(workerPath,location.origin).href;
   const engineWorker=workers.find(w=>w.scope===workerScope);
   const pageUrl=String(t?.url||'');
@@ -1010,30 +842,11 @@ $('customFavicon').onchange=e=>{settings.customFavicon=safeImage(e.target.value)
 $('autoFallback').onchange=e=>{settings.autoFallback=e.target.checked;persist();};
 $('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);};
 $('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
-$('followWebsiteColors').onchange=e=>{
-  settings.followWebsiteColors=e.target.checked;
-  try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,JSON.stringify(settings.followWebsiteColors));}catch{}
-  persist();applyAppearance();syncAppearanceControls();
-};
-$('theme').onchange=e=>{
-  const palette=themes[e.target.value];if(!palette)return;
-  settings.followWebsiteColors=false;
-  try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'false');}catch{}
-  settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;
-  persist();applyAppearance();syncAppearanceControls();
-};
-for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{
-  settings[id]=e.target.value;
-  if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id)){
-    settings.theme='custom';settings.followWebsiteColors=false;
-    try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'false');}catch{}
-  }
-  persist();applyAppearance();
-  if(['colorA','colorB','accent','buttonColor','buttonTextColor'].includes(id))syncAppearanceControls();
-});
+$('theme').onchange=e=>{const palette=themes[e.target.value];if(!palette)return;settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;persist();applyAppearance();syncAppearanceControls();};
+for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent'].includes(id))settings.theme='custom';persist();applyAppearance();if(id==='theme')syncAppearanceControls();});
 $('motion').onchange=e=>{settings.motion=e.target.checked;persist();applyAppearance();};
 $('buttonHover').onchange=e=>{settings.buttonHover=e.target.checked;persist();applyAppearance();};
-$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','followWebsiteColors','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];try{localStorage.setItem(WEBSITE_COLOR_CHOICE_KEY,'true');}catch{}persist();applyAppearance();syncAppearanceControls();};
+$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];persist();applyAppearance();syncAppearanceControls();};
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{
