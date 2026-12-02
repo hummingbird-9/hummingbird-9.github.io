@@ -292,7 +292,7 @@
       const liquidMid = bodyStyle.getPropertyValue('--liquid-scene-mid').trim();
       const liquidBottom = bodyStyle.getPropertyValue('--liquid-scene-bottom').trim();
       const flatColor = bodyStyle.backgroundColor;
-      const flatIsTransparent = !flatColor || /rgba?\\(\\s*0\\s*,\\s*0\\s*,\\s*0\\s*,\\s*0\\s*\\)/i.test(flatColor);
+      const flatIsTransparent = !flatColor || flatColor === 'transparent' || flatColor === 'rgba(0, 0, 0, 0)';
       const pageBackground = settings.backgroundStyle === 'liquid'
         ? (liquidTop && liquidMid && liquidBottom
           ? `linear-gradient(165deg,${liquidTop} 0%,${liquidMid} 48%,${liquidBottom} 100%)`
