@@ -42,6 +42,8 @@ jobs:
             !/scripts/
             !/repair-reports/
             !/third-party-licenses/
+            !/GTA San Andreas/
+            !/PolyTrack  0.6.3 Ranked/
             !/.github/
             !/*/_ext/
             !/*/_ext/**
@@ -141,6 +143,19 @@ jobs:
           test -s HummingEngine/v2-controller/controller.api.js
           test -s HummingEngine/v2-epoxy/index.mjs
           grep -q '<meta name="app-base" content="/HummingEngine/">' HummingEngine/index.html
+          # Publish core bundles at root-level URLs as a fallback for nested-path 404s.
+          mkdir -p scramjet-runtime/v2 scramjet-runtime/v1
+          cp HummingEngine/v2-scram/scramjet.js scramjet-runtime/v2/scramjet.js
+          cp HummingEngine/v2-scram/scramjet.wasm scramjet-runtime/v2/scramjet.wasm
+          cp HummingEngine/scram/scramjet.all.js scramjet-runtime/v1/scramjet.all.js
+          cp HummingEngine/scram/scramjet.sync.js scramjet-runtime/v1/scramjet.sync.js
+          cp HummingEngine/scram/scramjet.wasm.wasm scramjet-runtime/v1/scramjet.wasm.wasm
+          test -s scramjet-runtime/v2/scramjet.js
+          test -s scramjet-runtime/v2/scramjet.wasm
+          test -s scramjet-runtime/v1/scramjet.all.js
+          test -s scramjet-runtime/v1/scramjet.sync.js
+          test -s scramjet-runtime/v1/scramjet.wasm.wasm
+          echo "Staged Scramjet runtime aliases at /scramjet-runtime/."
           echo "Staged HummingEngine at /HummingEngine/ with its Pages subpath and Scramjet 2 assets."
 
       - name: Commit and push the game mirror
@@ -149,7 +164,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- games HummingEngine .nojekyll
+          git add -A -- games HummingEngine scramjet-runtime .nojekyll
           if git diff --cached --quiet; then
             echo "The published game mirror is already up to date."
             exit 0
