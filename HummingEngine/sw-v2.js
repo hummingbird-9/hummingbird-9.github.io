@@ -1,4 +1,4 @@
-importScripts('v2-controller/controller.sw.js?humming-runtime=20261202-scramjet-runtime-refresh-3');
+importScripts('v2-controller/controller.sw.js?humming-runtime=20261202-root-runtime-assets-v1');
 const proxyPrefix=new URL('p/',self.registration.scope).pathname;
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
