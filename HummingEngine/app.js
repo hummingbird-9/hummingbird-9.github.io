@@ -275,7 +275,7 @@ function activate(id){
   current=id;
   tabs.forEach(t=>{if(t.frame){t.frame.frame.classList.toggle('hidden',t.id!==id);t.frame.frame.style.pointerEvents=t.id===id?'auto':'none';}});
   $('home').classList.add('hidden');$('browser').classList.remove('hidden');
-  $('homeBtnTop').closest('.top-button-container')?.classList.add('hidden');
+  $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
   $('emptyTab').classList.toggle('hidden',!!(tab.url||tab.frame));
   updateUI();saveData();
   if(tab.url&&!tab.frame&&ready)navigate(tab.url,false);
@@ -782,7 +782,17 @@ $('recoveryDismiss').onclick=hideRecovery;
 $('recoveryRetry').onclick=()=>location.reload();
 $('searchForm').onsubmit=e=>{e.preventDefault();void navigate($('address').value);};
 $('browserForm').onsubmit=e=>{e.preventDefault();void navigate($('browserAddress').value);};
+
 $('emptyTabForm').onsubmit=e=>{e.preventDefault();void navigate($('emptyTabAddress').value);};
+// Submit each search/address field immediately when Enter is pressed.
+for (const inputId of ['address','browserAddress','emptyTabAddress']) {
+  const input=$(inputId);
+  if(input) input.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing)return;
+    event.preventDefault();
+    input.form?.requestSubmit();
+  });
+}
 $('settingsBtn').onclick=()=>{$('settings').classList.toggle('hidden');updateCustomSearchUrl();refreshTor();};
 $('copySearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('customSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Custom search URL copied');}catch{const field=$('customSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Custom search URL copied');}catch{status('Select and copy the search URL manually');}}};
 $('copyIframeSearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('iframeSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Iframe search URL copied');}catch{const field=$('iframeSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Iframe search URL copied');}catch{status('Select and copy the iframe search URL manually');}}};
@@ -868,7 +878,7 @@ function home(){
   $('settings').classList.add('hidden');
   $('diagnosticsPanel').classList.add('hidden');
   hideRecovery();
-  $('homeBtnTop').closest('.top-button-container')?.classList.toggle('hidden',proxyOnlyMode());
+  $('homeBtnTop')?.closest('.top-button-container')?.classList.toggle('hidden',proxyOnlyMode());
   for(const tab of tabs)if(tab.frame?.frame){tab.frame.frame.classList.add('hidden');tab.frame.frame.style.pointerEvents='none';}
   if(proxyOnlyMode()){
     $('home').classList.add('hidden');
@@ -882,7 +892,8 @@ function home(){
   $('address').disabled=false;
   $('go').disabled=false;
 }
-$('homeBtnTop').onclick=home;$('homeBtn').onclick=home;
+if($('homeBtnTop'))$('homeBtnTop').onclick=home;
+if($('homeBtn'))$('homeBtn').onclick=home;
 $('newTab').onclick=()=>createTab();
 $('closeBrowserWindow').onclick=()=>home();
 $('openTabs').onclick=()=>{if(!tabs.length){createTab();return;}activate(current&&tabs.some(t=>t.id===current)?current:tabs[0].id);};
@@ -895,8 +906,40 @@ $('bookmarkToggle').onclick=()=>{
 $('reload').onclick=()=>{const t=currentTab();if(t?.url)navigate(t.url,false);};
 $('back').onclick=()=>{const t=currentTab();if(t&&t.index>0)navigate(t.history[--t.index],false);};
 $('forward').onclick=()=>{const t=currentTab();if(t&&t.index<t.history.length-1)navigate(t.history[++t.index],false);};
-function updateFullscreen(){const full=document.fullscreenElement===$('browser');$('expand').textContent=full?'⤢':'⛶';$('expand').title=full?'Exit fullscreen':'Fullscreen';$('expand').setAttribute('aria-label',$('expand').title);}
-$('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('browser').requestFullscreen();}catch(e){status('Fullscreen unavailable: '+e.message);}};
+function updateFullscreen(){
+  const app=$('hummingProxyApp'), browser=$('browser');
+  const appFull=Boolean(app&&document.fullscreenElement===app);
+  const browserFull=Boolean(browser&&document.fullscreenElement===browser);
+  const webButton=$('webFullscreenBtn'), expandButton=$('expand');
+  if(webButton){
+    webButton.textContent=appFull?'Exit fullscreen':'Fullscreen';
+    webButton.title=appFull?'Exit fullscreen':'Fullscreen';
+    webButton.setAttribute('aria-label',webButton.title);
+  }
+  if(expandButton){
+    expandButton.textContent=browserFull?'⤢':'⛶';
+    expandButton.title=browserFull?'Exit fullscreen':'Fullscreen';
+    expandButton.setAttribute('aria-label',expandButton.title);
+  }
+}
+const webFullscreenButton=$('webFullscreenBtn');
+if(webFullscreenButton) webFullscreenButton.onclick=async()=>{
+  const app=$('hummingProxyApp');
+  if(!app)return;
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await app.requestFullscreen();
+  }catch(error){status('Fullscreen unavailable: '+error.message);}
+};
+const expandButton=$('expand');
+if(expandButton) expandButton.onclick=async()=>{
+  const browser=$('browser');
+  if(!browser)return;
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await browser.requestFullscreen();
+  }catch(error){status('Fullscreen unavailable: '+error.message);}
+};
 document.addEventListener('fullscreenchange',updateFullscreen);
 $('cancelLoad').onclick=()=>loading(false);
 $('brandLogo').addEventListener('error',()=>{$('brandLogo').classList.add('hidden');$('logoFallback').classList.remove('hidden');});
