@@ -606,6 +606,53 @@
       #hummingProxyApp.hummingproxy-embedded .shell { min-height:0 !important; height:100% !important; }
     }
 
+
+    /* Keep the HummingWeb viewport at an 18:9 maximum shape while leaving just enough
+       document flow below it for the shared HRUL footer. */
+    body.web-page {
+      height:auto !important;
+      min-height:100vh !important;
+      min-height:100dvh !important;
+      overflow-x:hidden !important;
+      overflow-y:auto !important;
+      padding:12px 8px 8px !important;
+    }
+    body.web-page .site-header {
+      margin-bottom:8px !important;
+    }
+    body.web-page .web-controls {
+      width:min(100%,calc(200dvh - 300px)) !important;
+      max-width:none !important;
+      margin:0 auto 4px !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded {
+      flex:0 0 auto !important;
+      width:min(100%,calc(200dvh - 300px)) !important;
+      max-width:none !important;
+      min-height:0 !important;
+      height:calc(100dvh - 150px) !important;
+      margin:0 auto !important;
+      overflow:hidden !important;
+    }
+    body.web-page #siteLegalFooter {
+      flex:0 0 auto !important;
+      width:min(1240px,100%) !important;
+      margin:8px auto 0 !important;
+      padding:8px 6px 2px !important;
+    }
+    @media(max-width:760px) {
+      body.web-page {
+        padding:12px 6px 8px !important;
+      }
+      body.web-page .web-controls,
+      #hummingProxyApp.hummingproxy-embedded {
+        width:100% !important;
+      }
+      #hummingProxyApp.hummingproxy-embedded {
+        height:calc(100dvh - 150px) !important;
+      }
+    }
+
     /* Critical visibility guard: keep the source app's hidden panels hidden even if another
        site stylesheet changes display rules. */
     #hummingProxyApp .hidden,
