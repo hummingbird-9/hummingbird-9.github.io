@@ -76,6 +76,13 @@ const relativeLuminance=hex=>{
   const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
 };
+const liquidCanvasBackground=baseColor=>{
+  const light=relativeLuminance(baseColor)>.18;
+  const sceneTop=mixHexColors(baseColor,'#ffffff',light?.18:.08);
+  const sceneMid=mixHexColors(baseColor,light?'#ffffff':'#000000',light?.08:.12);
+  const sceneBottom=mixHexColors(baseColor,'#000000',light?.06:.30);
+  return `linear-gradient(165deg,${sceneTop} 0%,${sceneMid} 48%,${sceneBottom} 100%)`;
+};
 function getWebsitePalette(){
   let appearance=read(WEBSITE_APPEARANCE_KEY,null);
   // The first HummingEngine visit may happen before the main site's runtime
@@ -112,26 +119,32 @@ function getWebsitePalette(){
       sand:'linear-gradient(135deg,#5e503d,#887557 52%,#493f32)',
       paper:'linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da)'
     };
+    const backgroundStyle=prefs?.backgroundStyle||'gradient';
+    const pageBackground=backgroundStyle==='liquid'
+      ?liquidCanvasBackground(baseColor)
+      :backgroundStyle==='flat'
+        ?(background==='paper'?'#e9e7df':baseColor)
+        :(gradients[background]||baseColor);
     appearance={
       baseColor,accent,background,
-      backgroundStyle:prefs?.backgroundStyle||'gradient',
-      pageBackground:gradients[background]||baseColor
+      backgroundStyle,pageBackground,pageBackgroundVersion:2
     };
   }
   if(!validHex(appearance.baseColor)||!validHex(appearance.accent))return null;
   const light=relativeLuminance(appearance.baseColor)>.18;
-  const gradientBackground=appearance.backgroundStyle==='gradient'
-    &&typeof appearance.pageBackground==='string'
-    &&/^(linear|radial)-gradient\(/i.test(appearance.pageBackground.trim())
-    ?appearance.pageBackground
-    :appearance.baseColor;
+  const backgroundStyle=appearance.backgroundStyle||'gradient';
+  const storedBackground=typeof appearance.pageBackground==='string'?appearance.pageBackground.trim():'';
+  const validBackground=/^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\\(|(?:linear|radial)-gradient\\()/i.test(storedBackground);
+  const pageBackground=backgroundStyle==='liquid'
+    ?(Number(appearance.pageBackgroundVersion)>=2&&validBackground?storedBackground:liquidCanvasBackground(appearance.baseColor))
+    :(validBackground?storedBackground:(backgroundStyle==='gradient'?(gradients[appearance.background]||appearance.baseColor):appearance.baseColor));
   return {
     baseColor:appearance.baseColor,
     colorA:mixHexColors(appearance.baseColor,'#000000',light?.68:.34),
     colorB:mixHexColors(appearance.baseColor,'#000000',light?.50:.12),
     accent:appearance.accent,
-    pageBackground:gradientBackground,
-    backgroundStyle:appearance.backgroundStyle||'gradient',
+    pageBackground,
+    backgroundStyle,
     theme:({
       classic:'classic',charcoal:'charcoal',forest:'forest',ocean:'ocean',
       sunrise:'sunset',midnight:'midnight',lavender:'purple'
