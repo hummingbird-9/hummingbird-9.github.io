@@ -1507,6 +1507,7 @@ body.background-ocean { --page-bg:linear-gradient(145deg,#0b2830,#164b58 55%,#08
 body.background-charcoal { --page-bg:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f); }
 body.background-lavender { --page-bg:linear-gradient(145deg,#49415f,#6b5f80 55%,#332e46); }
 body.background-sand { --page-bg:linear-gradient(135deg,#827052,#b49a6e 52%,#5e523e); }
+body.background-green-blue { --page-bg:linear-gradient(135deg,#073c2e 0%,#0e866c 32%,#0879b9 67%,#101f62 100%); }
 body.background-paper { --page-bg:#e9e7df; }
 body.solid-background {
   --page-bg:var(--solid-page-background,#000);
@@ -1525,6 +1526,7 @@ body.background-ocean,
 body.background-charcoal,
 body.background-lavender,
 body.background-sand,
+body.background-green-blue,
 body.background-paper {
   background-color:#101b16 !important;
   background-image:var(--page-bg) !important;
@@ -1541,6 +1543,7 @@ body.theme-dark.background-ocean,
 body.theme-dark.background-charcoal,
 body.theme-dark.background-lavender,
 body.theme-dark.background-sand,
+body.theme-dark.background-green-blue,
 body.theme-dark.background-paper {
   background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--page-bg) !important;
   background-color:#080d0a !important;
@@ -1553,6 +1556,7 @@ body.theme-light.background-ocean,
 body.theme-light.background-charcoal,
 body.theme-light.background-lavender,
 body.theme-light.background-sand,
+body.theme-light.background-green-blue,
 body.theme-light.background-paper {
   background-image:linear-gradient(rgba(255,255,255,.36),rgba(255,255,255,.36)),var(--page-bg) !important;
   background-color:#f5f8f5 !important;
@@ -1565,6 +1569,7 @@ body.theme-contrast.background-ocean,
 body.theme-contrast.background-charcoal,
 body.theme-contrast.background-lavender,
 body.theme-contrast.background-sand,
+body.theme-contrast.background-green-blue,
 body.theme-contrast.background-paper {
   background-image:var(--page-bg) !important;
   background-color:#000 !important;
@@ -3788,4 +3793,26 @@ body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
 body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liquid-glass-panel {
   -webkit-mask-image:none !important;
   mask-image:none !important;
+}
+
+
+/* Keep the historical 18th-commit gradient motion: 320% scale, 42-second
+   ease-in-out sweep, and the original 0% -> 100% -> 0% position cycle. */
+@keyframes hummingbirdGradientDrift {
+  0% { background-position:0% 48%; }
+  50% { background-position:100% 52%; }
+  100% { background-position:0% 48%; }
+}
+body.background-style-gradient:not(.lightweight-mode):not(.reduced-motion):not(.plain-background):not(.solid-background):not(.custom-background) {
+  background-size:320% 320% !important;
+  background-position:0% 48% !important;
+  background-repeat:no-repeat !important;
+  background-attachment:fixed !important;
+  animation:hummingbirdGradientDrift 42s ease-in-out infinite !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-gradient {
+    animation:none !important;
+    background-size:cover !important;
+  }
 }
