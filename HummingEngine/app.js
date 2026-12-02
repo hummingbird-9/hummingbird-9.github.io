@@ -275,6 +275,7 @@ function activate(id){
   current=id;
   tabs.forEach(t=>{if(t.frame){t.frame.frame.classList.toggle('hidden',t.id!==id);t.frame.frame.style.pointerEvents=t.id===id?'auto':'none';}});
   $('home').classList.add('hidden');$('browser').classList.remove('hidden');
+  $('homeBtnTop').closest('.top-button-container')?.classList.add('hidden');
   $('emptyTab').classList.toggle('hidden',!!(tab.url||tab.frame));
   updateUI();saveData();
   if(tab.url&&!tab.frame&&ready)navigate(tab.url,false);
@@ -867,6 +868,7 @@ function home(){
   $('settings').classList.add('hidden');
   $('diagnosticsPanel').classList.add('hidden');
   hideRecovery();
+  $('homeBtnTop').closest('.top-button-container')?.classList.toggle('hidden',proxyOnlyMode());
   for(const tab of tabs)if(tab.frame?.frame){tab.frame.frame.classList.add('hidden');tab.frame.frame.style.pointerEvents='none';}
   if(proxyOnlyMode()){
     $('home').classList.add('hidden');
