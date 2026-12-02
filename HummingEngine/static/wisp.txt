@@ -1,2 +1,2 @@
-WISP server URL, the default configured is the aura.pro url in this box, you can change the default server all users of your fork default to.
-WISP URL: wss://anura.pro/
+WISP server URL. Primary public Wisp relay; the client checks it and falls back to Anura if unavailable.
+WISP URL: wss://wisp.mercurywork.shop/
