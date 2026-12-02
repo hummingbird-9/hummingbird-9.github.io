@@ -1,4 +1,4 @@
-importScripts('scram/scramjet.all.js?humming-runtime=20261202-scramjet-runtime-refresh-3');
+importScripts('/scramjet-runtime/v1/scramjet.all.js?humming-runtime=20261202-root-runtime-assets-v1');
 const {ScramjetServiceWorker}=$scramjetLoadWorker();
 const scramjet=new ScramjetServiceWorker();
 const servicePrefix=new URL('service/',self.registration.scope).pathname;
