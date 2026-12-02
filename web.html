@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css?v=20261201-charcoal-classic-background-1">
   <link rel="shortcut icon" href="img/humming.png">
   <link rel="stylesheet" href="navigation.css?v=20261201-settings-headings-no-button-shine-1">
-  <link rel="stylesheet" href="HummingEngine/embed.css?v=20261202-direct-mount-v2">
+  <link rel="stylesheet" href="HummingEngine/embed.css?v=20261202-integrated-clear-site-style-v3">
   <style>
     body.web-page {
       display:flex;
@@ -17,6 +17,7 @@
       align-items:stretch;
       justify-content:flex-start;
       width:100%;
+      min-width:0;
       min-height:100vh;
       min-height:100dvh;
       height:auto;
@@ -29,6 +30,7 @@
       flex:1 0 auto;
       width:100%;
       min-width:0;
+      max-width:100%;
     }
     @media(max-width:760px) {
       body.web-page { padding:72px 5px 0; }
@@ -49,7 +51,7 @@
         <main>
           <section id="home" class="home">
             <div class="logo-container" id="logo">
-              <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="../img/humminglogo.png">
+              <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%284%29.png">
               <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
             </div>
             <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
@@ -95,36 +97,35 @@
         </main>
         <aside id="diagnosticsPanel" class="diagnostics-panel hidden" aria-label="Proxy diagnostics">
           <div class="settings-head"><h2>Proxy diagnostics</h2><button id="closeDiagnostics" type="button">×</button></div>
-          <p>Reports browser and proxy state without developer tools. A destination frame loading does not prove the website rendered.</p>
+          <p>Reports browser and proxy state without developer tools. An iframe load event does not prove that its website rendered.</p>
           <pre id="diagnosticsOutput"></pre>
           <button type="button" id="refreshDiagnostics">Refresh</button>
           <button type="button" id="copyDiagnostics">Copy diagnostics</button>
         </aside>
         <aside id="settings" class="settings-panel hidden">
           <div class="settings-head"><h2>Settings</h2><button id="closeSettings" type="button">×</button></div>
-          <label class="toggle"><span>Use /search?q= in the browser address bar<small>Opt-in address-bar URL mode; off by default. HummingWeb also accepts /web.html?q= directly.</small></span><input id="pathSearch" type="checkbox"></label>
+          <label class="toggle"><span>Use /search?q= in the browser address bar<small>Opt-in address-bar URL mode; off by default. Embedded pages also accept /search?q= on their current iframe entry path.</small></span><input id="pathSearch" type="checkbox"></label>
           <label class="toggle"><span>Proxy-only mode<small>Hide the home screen, tabs, browser controls, bookmarks and page background. Keep Settings and Diagnostics available. The proxy content fills the window.</small></span><input id="proxyOnly" type="checkbox"></label>
           <div class="custom-search-setting">
             <label class="field">Chrome custom search URL<input id="customSearchUrl" type="text" readonly spellcheck="false"></label>
             <button id="copySearchUrl" type="button">Copy search URL</button>
-            <label class="field">HummingWeb search URL<input id="iframeSearchUrl" type="text" readonly spellcheck="false"></label>
-            <button id="copyIframeSearchUrl" type="button">Copy HummingWeb search URL</button>
-            <small>Use this URL to send searches directly to HummingWeb. The %s placeholder is replaced by your search.</small>
+            <label class="field">Iframe search URL<input id="iframeSearchUrl" type="text" readonly spellcheck="false"></label>
+            <button id="copyIframeSearchUrl" type="button">Copy iframe search URL</button>
+            <small>Use this URL for the iframe entry path currently hosting HummingProxy. The path is not tied to a particular filename: any iframe entry can accept /search?q=. The %s placeholder is replaced by your search. The hosting domain must serve or reverse-proxy HummingProxy.</small>
             <small>In Chrome, open Settings → Search engine → Manage search engines → Add. Use HummingProxy as the name, hp as the shortcut, and paste the regular search URL.</small>
           </div>
           <label class="toggle"><span>Save in-app browsing history<small>Off by default. Enabling asks for confirmation. This only controls history stored by HummingProxy; it cannot control network or server logs.</small></span><input id="historyEnabled" type="checkbox"></label>
           <label class="field">Browser tab title<input id="customTabTitle" type="text" maxlength="80" placeholder="HummingProxy"></label>
-          <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="../img/humming.png"></label>
+          <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="https://example.com/favicon.ico"></label>
           <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
-          <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.1.0 (stable)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
+          <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (Pages default; experimental)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
           <label class="toggle"><span>Automatically fall back to the other Scramjet version if the selected one fails<small>Turn off to show the startup error without switching engines</small></span><input id="autoFallback" type="checkbox" checked></label>
-          <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (recommended)</option><option value="epoxy">Epoxy (alternative)</option></select><small>Libcurl is the default transport. Try Epoxy if a site behaves differently.</small></label>
+          <label class="field">Transport<select id="transport"><option value="epoxy">Epoxy (lighter; recommended)</option><option value="libcurl">libcurl (compatibility)</option></select><small>Epoxy is lighter on slower devices. Switch to libcurl if a site has compatibility problems.</small></label>
           <label class="toggle"><span>Enable adblock<small>Basic page-element hiding only</small></span><input id="adblock" type="checkbox"></label>
           <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
           <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
           <details class="appearance-options" open><summary>Appearance and customization</summary>
-            <label class="toggle"><span>Match Hummingbird website colors<small>Use the website's current background and accent automatically.</small></span><input id="followWebsiteColors" type="checkbox" checked></label>
-            <label class="field">Color preset<select id="theme"><option value="charcoal">Charcoal</option><option value="classic">Classic (green)</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
+            <label class="field">Color preset<select id="theme"><option value="classic">Classic HummingProxy</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
             <div class="color-options"><label>Background A<input id="colorA" type="color"></label><label>Background B<input id="colorB" type="color"></label><label>Accent<input id="accent" type="color"></label></div>
             <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
             <label class="field">Home background image URL<input id="pageBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
@@ -155,7 +156,7 @@
           <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button><a href="repair.html" target="_blank" rel="noopener">Storage diagnostics</a></div>
         </aside>
         <div class="loader hidden" id="loader" role="status" aria-live="polite">
-          <div class="loading-bird" aria-hidden="true"><img src="../img/humming.png" alt=""></div>
+          <div class="loading-bird" aria-hidden="true"><img src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%285%29.png" alt=""></div>
           <p>our hummingbird army is looking for relevant sites</p>
           <progress id="loadProgress" class="load-progress" max="100" value="0" aria-label="Page loading progress"></progress>
           <small id="loadDetail">Connecting…</small>
@@ -165,6 +166,6 @@
       </div>
   </div>
   <script src="global-utils.js?v=20261202-exact-site-canvas-3"></script>
-  <script src="HummingEngine/app.js?v=20261202-direct-mount-v2"></script>
+  <script src="HummingEngine/app.js?v=20261202-integrated-clear-site-style-v3"></script>
 </body>
 </html>
