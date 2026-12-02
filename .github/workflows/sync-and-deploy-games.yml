@@ -155,19 +155,28 @@ jobs:
           test -s scramjet-runtime/v1/scramjet.all.js
           test -s scramjet-runtime/v1/scramjet.sync.js
           test -s scramjet-runtime/v1/scramjet.wasm.wasm
-          # Publish the v2 controller, utilities, and transport modules at stable root aliases.
+          # Publish the v2 controller, utilities, transports, and v1 BareMux/transports
+          # at stable same-origin aliases so nested Pages paths cannot break dynamic imports.
           mkdir -p scramjet-runtime/v2/controller scramjet-runtime/v2/utils scramjet-runtime/v2/epoxy scramjet-runtime/v2/libcurl
+          mkdir -p scramjet-runtime/v1/baremux scramjet-runtime/v1/libcurl scramjet-runtime/v1/epoxy
           cp -a HummingEngine/v2-controller/. scramjet-runtime/v2/controller/
           cp -a HummingEngine/v2-utils/. scramjet-runtime/v2/utils/
           cp -a HummingEngine/v2-epoxy/. scramjet-runtime/v2/epoxy/
           cp -a HummingEngine/v2-libcurl/. scramjet-runtime/v2/libcurl/
+          cp -a HummingEngine/baremux/. scramjet-runtime/v1/baremux/
+          cp -a HummingEngine/libcurl/. scramjet-runtime/v1/libcurl/
+          cp -a HummingEngine/epoxy/. scramjet-runtime/v1/epoxy/
           test -s scramjet-runtime/v2/controller/controller.api.js
           test -s scramjet-runtime/v2/controller/controller.inject.js
           test -s scramjet-runtime/v2/controller/controller.sw.js
           test -s scramjet-runtime/v2/utils/scramjet-utils.js
           test -s scramjet-runtime/v2/epoxy/index.mjs
           test -s scramjet-runtime/v2/libcurl/index.mjs
-          echo "Staged Scramjet v1/v2 engine, controller, utility, and transport aliases at /scramjet-runtime/."
+          test -s scramjet-runtime/v1/baremux/index.mjs
+          test -s scramjet-runtime/v1/baremux/worker.js
+          test -s scramjet-runtime/v1/libcurl/index.mjs
+          test -s scramjet-runtime/v1/epoxy/index.mjs
+          echo "Staged Scramjet v1/v2 engines, BareMux, controllers, utilities, and transport aliases at /scramjet-runtime/."
           echo "Staged HummingEngine at /HummingEngine/ with versioned service workers and root aliases."
 
       - name: Commit and push the game mirror
