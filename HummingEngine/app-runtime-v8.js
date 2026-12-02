@@ -47,16 +47,11 @@ const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
-const migratePagesEpoxyDefault = isPagesHost && !read('hummingproxy-pages-epoxy-default-v1',false);
-if(migratePagesEpoxyDefault){
-  settings.transport='epoxy';
-  try{localStorage.setItem('hummingproxy-pages-epoxy-default-v1','true');}catch{}
-  persist();
-}
-const migratePagesLibcurlDefault = isPagesHost && !read('hummingproxy-pages-libcurl-default-v1',false);
-if(migratePagesLibcurlDefault){
+// A one-time Pages migration repairs older builds that could leave Epoxy selected.
+const forcePagesLibcurlDefault = isPagesHost && !read('hummingproxy-pages-libcurl-fixed-v2',false);
+if(forcePagesLibcurlDefault){
   settings.transport='libcurl';
-  try{localStorage.setItem('hummingproxy-pages-libcurl-default-v1','true');}catch{}
+  try{localStorage.setItem('hummingproxy-pages-libcurl-fixed-v2','true');}catch{}
   persist();
 }
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
