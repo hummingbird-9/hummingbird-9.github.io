@@ -278,6 +278,7 @@ html[data-appearance-source="website"][data-site-background-style="gradient"]:no
 html[data-appearance-source="website"][data-site-background-style="flat"]:not(.proxy-only) body,
 html[data-appearance-source="website"][data-site-background-style="liquid"]:not(.proxy-only) body {
   animation:none !important;
+  background-position:0% 0% !important;
   background-size:cover !important;
 }
 html[data-appearance-source="website"] .empty-tab {
