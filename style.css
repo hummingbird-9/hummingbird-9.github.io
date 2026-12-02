@@ -3781,3 +3781,11 @@ body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
     will-change:auto;
   }
 }
+
+
+/* The 32:9 PNG tiles now have identical first/last columns; do not fade or mask
+   the second tile, because that would reintroduce a visible seam during motion. */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liquid-glass-panel {
+  -webkit-mask-image:none !important;
+  mask-image:none !important;
+}
