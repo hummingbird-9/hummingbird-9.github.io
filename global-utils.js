@@ -288,25 +288,25 @@
     try {
       const bodyStyle = getComputedStyle(body);
       const rootStyle = getComputedStyle(document.documentElement);
-      const liquidTop = bodyStyle.getPropertyValue('--liquid-scene-top').trim();
-      const liquidMid = bodyStyle.getPropertyValue('--liquid-scene-mid').trim();
-      const liquidBottom = bodyStyle.getPropertyValue('--liquid-scene-bottom').trim();
-      const flatColor = bodyStyle.backgroundColor;
-      const flatIsTransparent = !flatColor || flatColor === 'transparent' || flatColor === 'rgba(0, 0, 0, 0)';
-      const pageBackground = settings.backgroundStyle === 'liquid'
-        ? (liquidTop && liquidMid && liquidBottom
-          ? `linear-gradient(165deg,${liquidTop} 0%,${liquidMid} 48%,${liquidBottom} 100%)`
-          : (baseColor || backgroundSampleColor()))
-        : settings.backgroundStyle === 'flat'
-          ? (flatIsTransparent ? (baseColor || backgroundSampleColor()) : flatColor)
-          : (bodyStyle.getPropertyValue('--page-bg').trim() || baseColor || backgroundSampleColor());
+      const computedImage = bodyStyle.backgroundImage;
+      const pageBackground = computedImage && computedImage !== 'none'
+        ? computedImage
+        : (bodyStyle.backgroundColor || baseColor || backgroundSampleColor());
+      const backgroundMotion = settings.backgroundStyle === 'gradient'
+        && !settings.lightweight
+        && !settings.reducedMotion
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const appearance = {
         baseColor: bodyStyle.getPropertyValue('--liquid-base').trim() || baseColor || backgroundSampleColor(),
         accent: rootStyle.getPropertyValue('--accent').trim() || bodyStyle.getPropertyValue('--accent').trim() || '#A1FCA7',
         background: settings.background,
         backgroundStyle: settings.backgroundStyle,
         pageBackground,
-        pageBackgroundVersion: 2,
+        backgroundSize: bodyStyle.backgroundSize || (settings.backgroundStyle === 'gradient' ? '320% 320%' : 'cover'),
+        backgroundPosition: bodyStyle.backgroundPosition || (settings.backgroundStyle === 'gradient' ? '0% 48%' : 'center center'),
+        backgroundRepeat: bodyStyle.backgroundRepeat || 'no-repeat',
+        backgroundMotion,
+        pageBackgroundVersion: 3,
         isLight: body.classList.contains('light-background'),
         updatedAt: Date.now()
       };
