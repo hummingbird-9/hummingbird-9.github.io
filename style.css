@@ -3670,3 +3670,71 @@ body.lightweight-mode .liquid-glass-backdrop > .liquid-glass-track {
     will-change:auto;
   }
 }
+
+
+/* Liquid Glass uses the rendered PNG set in /img/liquid-glass-bg/.
+   Two identical panels scroll left at constant speed. */
+body.background-style-liquid .liquid-glass-backdrop {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:0 !important;
+  display:block !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+  isolation:isolate;
+  opacity:0;
+  background:var(--liquid-scene-mid,#20272d);
+  transition:opacity .4s ease;
+}
+body.background-style-liquid .liquid-glass-backdrop.is-visible {
+  opacity:1 !important;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+  position:absolute;
+  inset:0 auto 0 0;
+  display:flex !important;
+  width:200% !important;
+  height:100%;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassPngLoopV4 240s linear infinite;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  position:relative;
+  display:block !important;
+  flex:0 0 50%;
+  width:50%;
+  min-width:0;
+  height:100%;
+  background-repeat:no-repeat !important;
+  background-position:center center !important;
+  background-size:cover !important;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liquid-glass-panel {
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 11%,#000 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 11%,#000 100%);
+}
+body.background-style-liquid .liquid-glass-backdrop svg,
+body.background-style-liquid .liquid-glass-backdrop::before,
+body.background-style-liquid .liquid-glass-backdrop::after {
+  display:none !important;
+  content:none !important;
+  animation:none !important;
+}
+@keyframes hbLiquidGlassPngLoopV4 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
