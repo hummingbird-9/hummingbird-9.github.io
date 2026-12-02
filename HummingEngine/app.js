@@ -18,6 +18,7 @@ const APP_BASE = (() => {
   catch{return '';}
 })();
 const appPath = path => APP_BASE + (String(path).startsWith('/')?String(path):'/'+String(path));
+const runtimeAsset = path => {const url=new URL(path,location.origin);url.searchParams.set('humming-runtime','20261202-cache-recovery-1');return url.href;};
 const launchParams = new URLSearchParams(location.search);
 const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
@@ -641,18 +642,18 @@ async function initializeV2(){
       status('Loading Scramjet 2…');
       if(isPagesHost&&!settings.tor)await loadStaticWisp();
       for(const src of [appPath('/v2-scram/scramjet.js'),appPath('/v2-controller/controller.api.js'),appPath('/v2-utils/scramjet-utils.js')]){
-        await new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=src;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+src));document.head.append(tag);});
+        await new Promise((resolve,reject)=>{const tag=document.createElement('script');const asset=runtimeAsset(src);tag.src=asset;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+asset));document.head.append(tag);});
       }
-      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js'),{scope:appPath('/v2/'),updateViaCache:'none'});
+      const registration=await navigator.serviceWorker.register(runtimeAsset(appPath('/sw-v2.js')),{scope:appPath('/v2/'),updateViaCache:'none'});
       const activatedWorker=await waitForWorker(registration);
-      const {default: Transport}=await import(settings.transport==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs'));
+      const {default: Transport}=await import(runtimeAsset(settings.transport==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs')));
       const initialRoute=route();
       if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
       v2Controller=new window.$scramjetController.Controller({
         serviceworker:activatedWorker,
         transport:new Transport({wisp:initialRoute.url}),
-        config:{prefix:appPath('/v2/p/'),scramjetPath:appPath('/v2-scram/scramjet.js'),wasmPath:appPath('/v2-scram/scramjet.wasm'),injectPath:appPath('/v2-controller/controller.inject.js')},
-        scramjetConfig:{files:{wasm:appPath('/v2-scram/scramjet.wasm')}}
+        config:{prefix:appPath('/v2/p/'),scramjetPath:runtimeAsset(appPath('/v2-scram/scramjet.js')),wasmPath:runtimeAsset(appPath('/v2-scram/scramjet.wasm')),injectPath:runtimeAsset(appPath('/v2-controller/controller.inject.js'))},
+        scramjetConfig:{files:{wasm:runtimeAsset(appPath('/v2-scram/scramjet.wasm'))}}
       });
       await v2Controller.wait();
       activeTransport=initialRoute.name+'|'+initialRoute.url;
@@ -670,21 +671,21 @@ async function loadStaticWisp(){
 async function initializeStatic(){
   status('Loading Static Scramjet…');
   await loadStaticWisp();
-  await import(appPath('/static/scramjet-engine/scramjet.js'));
+  await import(runtimeAsset(appPath('/static/scramjet-engine/scramjet.js')));
   if(!window.$scramjetLoadController)throw Error('Static Scramjet library unavailable');
   const {ScramjetController}=window.$scramjetLoadController();
   scramjet=new ScramjetController({
     prefix:appPath('/static/scramjet/'),
-    files:{wasm:appPath('/static/scramjet-engine/scramjet.wasm'),all:appPath('/static/scramjet-engine/scramjet-all.js'),sync:appPath('/static/scramjet-engine/scramjet-sync.js')}
+    files:{wasm:runtimeAsset(appPath('/static/scramjet-engine/scramjet.wasm')),all:runtimeAsset(appPath('/static/scramjet-engine/scramjet-all.js')),sync:runtimeAsset(appPath('/static/scramjet-engine/scramjet-sync.js'))}
   });
   status('Initializing Static Scramjet storage…');
   await scramjet.init();
   status('Registering Static Scramjet worker…');
-  const registration=await navigator.serviceWorker.register(appPath('/static/sw.js'),{scope:appPath('/static/'),updateViaCache:'none'});
+  const registration=await navigator.serviceWorker.register(runtimeAsset(appPath('/static/sw.js')),{scope:appPath('/static/'),updateViaCache:'none'});
   await waitForWorker(registration);
   if(!window._0zzl94?._ak44v7){
     await new Promise((resolve,reject)=>{
-      const tag=document.createElement('script');tag.src=appPath('/static/bare-mux/bare-mux.js');
+      const tag=document.createElement('script');tag.src=runtimeAsset(appPath('/static/bare-mux/bare-mux.js'));
       tag.onload=resolve;tag.onerror=()=>reject(Error('Static BareMux library failed to load'));document.head.append(tag);
     });
   }
@@ -697,7 +698,7 @@ async function initializeV1(){
       if(!window.$scramjetLoadController){
         await new Promise((resolve,reject)=>{
           const tag=document.createElement('script');
-          tag.src=appPath('/scram/scramjet.all.js');
+          tag.src=runtimeAsset(appPath('/scram/scramjet.all.js'));
           tag.onload=resolve;
           tag.onerror=()=>reject(Error('Could not load '+tag.src));
           document.head.append(tag);
@@ -705,14 +706,14 @@ async function initializeV1(){
       }
       if(!window.$scramjetLoadController)throw Error('Scramjet library unavailable');
       const {ScramjetController}=window.$scramjetLoadController();
-      scramjet=new ScramjetController({prefix:appPath('/service/'),files:{wasm:appPath('/scram/scramjet.wasm.wasm'),all:appPath('/scram/scramjet.all.js'),sync:appPath('/scram/scramjet.sync.js')}});
+      scramjet=new ScramjetController({prefix:appPath('/service/'),files:{wasm:runtimeAsset(appPath('/scram/scramjet.wasm.wasm')),all:runtimeAsset(appPath('/scram/scramjet.all.js')),sync:runtimeAsset(appPath('/scram/scramjet.sync.js'))}});
       status('Initializing Scramjet storage…');
       await scramjet.init();
       status('Registering service worker…');
-      const registration=await navigator.serviceWorker.register(appPath('/sw.js'),{scope:appPath('/'),updateViaCache:'none'});
+      const registration=await navigator.serviceWorker.register(runtimeAsset(appPath('/sw.js')),{scope:appPath('/'),updateViaCache:'none'});
       await waitForWorker(registration);
-      const {BareMuxConnection}=window.BareMux||await import(appPath('/baremux/index.mjs'));
-      mux=new BareMuxConnection(appPath('/baremux/worker.js'));
+      const {BareMuxConnection}=window.BareMux||await import(runtimeAsset(appPath('/baremux/index.mjs')));
+      mux=new BareMuxConnection(runtimeAsset(appPath('/baremux/worker.js')));
       runtimeEngine='1';
 }
 async function diagnosticsText(){
