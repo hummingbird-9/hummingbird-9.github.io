@@ -9,6 +9,8 @@
   const DEFAULT_FAVICON = 'img/humming.png';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
+  const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
+  const BACKGROUND_IMAGE_STORE_NAME = 'images';
   let siteAppearanceChannel = null;
   const DEFAULTS = {
     brightness: 'normal',
@@ -25,7 +27,7 @@
     customAccent: '#A1FCA7',
     fontScale: 100,
     lightweight: false,
-    customContextMenu: true,
+    customContextMenu: false,
     reducedMotion: false,
     compactCards: false,
     showRecentlyPlayed: false,
@@ -63,6 +65,7 @@
   ];
 
   let settings = readSettings();
+  let customBackgroundImage = '';
   let contextMenuElement = null;
   let contextImage = null;
   let erudaLoadPromise = null;
@@ -110,13 +113,23 @@
         localStorage.setItem(migrationKey, '1');
       }
     } catch (_) {}
+    // Disable the previous on-by-default custom context menu once; later choices are preserved.
+    try {
+      const contextMenuMigrationKey = 'hummingbird_custom_context_menu_default_off_v1';
+      if (!localStorage.getItem(contextMenuMigrationKey)) {
+        source.customContextMenu = false;
+        stored.customContextMenu = false;
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, customContextMenu: false }));
+        localStorage.setItem(contextMenuMigrationKey, '1');
+      }
+    } catch (_) {}
     // Appearance is controlled by the selected background now; old theme values are ignored.
     const brightness = 'normal';
     let background = source.background || DEFAULTS.background;
     if (background === 'original' || background === 'gradient') background = 'classic';
     const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
-    const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(source.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image'].includes(source.backgroundStyle)
       ? source.backgroundStyle
       : DEFAULTS.backgroundStyle;
 
@@ -200,6 +213,142 @@
     }
   }
 
+  function openBackgroundImageDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) {
+        reject(new Error('This browser does not support local image storage.'));
+        return;
+      }
+      const request = indexedDB.open(BACKGROUND_IMAGE_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(BACKGROUND_IMAGE_STORE_NAME)) {
+          database.createObjectStore(BACKGROUND_IMAGE_STORE_NAME);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open local image storage.'));
+      request.onblocked = () => reject(new Error('Local image storage is blocked by another open tab. Close other site tabs and try again.'));
+    });
+  }
+
+  async function readStoredBackgroundImage() {
+    const database = await openBackgroundImageDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(BACKGROUND_IMAGE_STORE_NAME, 'readonly');
+      const request = transaction.objectStore(BACKGROUND_IMAGE_STORE_NAME).get('custom');
+      request.onsuccess = () => {
+        const value = request.result;
+        database.close();
+        resolve(value instanceof Blob && value.type === 'image/png' ? value : null);
+      };
+      request.onerror = () => {
+        database.close();
+        reject(request.error || new Error('Could not read the saved PNG background.'));
+      };
+    });
+  }
+
+  async function storeBackgroundImage(file) {
+    const database = await openBackgroundImageDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(BACKGROUND_IMAGE_STORE_NAME, 'readwrite');
+      transaction.objectStore(BACKGROUND_IMAGE_STORE_NAME).put(file, 'custom');
+      transaction.oncomplete = () => { database.close(); resolve(); };
+      transaction.onerror = () => {
+        database.close();
+        reject(transaction.error || new Error('Could not save the PNG background.'));
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error || new Error('Saving the PNG background was cancelled.'));
+      };
+    });
+  }
+
+  async function deleteStoredBackgroundImage() {
+    const database = await openBackgroundImageDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(BACKGROUND_IMAGE_STORE_NAME, 'readwrite');
+      transaction.objectStore(BACKGROUND_IMAGE_STORE_NAME).delete('custom');
+      transaction.oncomplete = () => { database.close(); resolve(); };
+      transaction.onerror = () => {
+        database.close();
+        reject(transaction.error || new Error('Could not remove the PNG background.'));
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error || new Error('Removing the PNG background was cancelled.'));
+      };
+    });
+  }
+
+  async function isPngFile(file) {
+    if (!file || file.size < 8) return false;
+    const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    return bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 &&
+      bytes[4] === 13 && bytes[5] === 10 && bytes[6] === 26 && bytes[7] === 10;
+  }
+
+  function updateBackgroundImageControl() {
+    const status = document.getElementById('backgroundPngStatus');
+    const clearButton = document.getElementById('clearBackgroundPng');
+    const imageButton = document.querySelector('[data-background-style="image"]');
+    const hasImage = Boolean(customBackgroundImage);
+    if (status) status.textContent = hasImage
+      ? 'A custom PNG is saved in this browser and can be selected with the PNG image style.'
+      : 'Choose a PNG image to use it as your site background. The image is saved locally in this browser.';
+    if (clearButton) clearButton.disabled = !hasImage;
+    if (imageButton) {
+      imageButton.disabled = !hasImage;
+      imageButton.setAttribute('aria-disabled', String(!hasImage));
+    }
+  }
+
+  function initializeBackgroundImagePicker(panel) {
+    const input = panel.querySelector('#settingBackgroundPng');
+    const clearButton = panel.querySelector('#clearBackgroundPng');
+    input?.addEventListener('change', async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (file.size > 20 * 1024 * 1024) {
+        window.alert('Please choose a PNG image smaller than 20 MB.');
+        input.value = '';
+        return;
+      }
+      try {
+        if (!(file.type === 'image/png' || file.name.toLowerCase().endsWith('.png')) || !(await isPngFile(file))) {
+          throw new Error('Please choose a valid PNG image.');
+        }
+        await storeBackgroundImage(file);
+        if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
+        customBackgroundImage = URL.createObjectURL(file);
+        settings.backgroundStyle = 'image';
+        saveSettings();
+        applySettings();
+        syncSettingsControls();
+      } catch (error) {
+        window.alert(error.message || 'The PNG background could not be saved.');
+      } finally {
+        input.value = '';
+      }
+    });
+    clearButton?.addEventListener('click', async () => {
+      try {
+        await deleteStoredBackgroundImage();
+        if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
+        customBackgroundImage = '';
+        if (settings.backgroundStyle === 'image') settings.backgroundStyle = 'gradient';
+        saveSettings();
+        applySettings();
+        syncSettingsControls();
+      } catch (error) {
+        window.alert(error.message || 'The PNG background could not be removed.');
+      }
+    });
+    updateBackgroundImageControl();
+  }
+
   function initialize() {
     clearLegacyAccountData();
     clearHardRefreshMarker();
@@ -214,6 +363,15 @@
     }
     iconLinks.forEach(icon => { icon.href = DEFAULT_FAVICON; });
     applySettings();
+    readStoredBackgroundImage().then(blob => {
+      if (blob) customBackgroundImage = URL.createObjectURL(blob);
+      else if (settings.backgroundStyle === 'image') {
+        settings.backgroundStyle = 'gradient';
+        saveSettings();
+      }
+      applySettings();
+      updateBackgroundImageControl();
+    }).catch(error => console.info('Could not load the saved PNG background:', error));
     injectSiteHeader();
     injectSiteFooter();
     injectSettingsDialog();
@@ -337,7 +495,7 @@
       'plain-background', 'background-classic', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
       'background-sand', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
-      'background-style-gradient', 'background-style-flat', 'background-style-liquid',
+      'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image',
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
@@ -347,11 +505,24 @@
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
-    const backgroundStyle = ['gradient', 'flat', 'liquid'].includes(settings.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
+    if (backgroundStyle === 'image' && customBackgroundImage) {
+      body.style.setProperty('background-image', 'url("' + customBackgroundImage + '")');
+      body.style.setProperty('background-size', 'cover');
+      body.style.setProperty('background-position', 'center center');
+      body.style.setProperty('background-repeat', 'no-repeat');
+      body.style.setProperty('background-attachment', 'fixed');
+    } else {
+      body.style.removeProperty('background-image');
+      body.style.removeProperty('background-size');
+      body.style.removeProperty('background-position');
+      body.style.removeProperty('background-repeat');
+      body.style.removeProperty('background-attachment');
+    }
     body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
     else if (['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
@@ -679,6 +850,7 @@
               <button class="settings-background-style-option" type="button" data-background-style="gradient" aria-pressed="true">Gradient</button>
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
               <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
+              <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false" disabled>PNG image</button>
             </div>
           </div>
           <div class="settings-field settings-background-field"><span>Background</span>
@@ -696,6 +868,9 @@
             </div>
           </div>
           <label class="settings-field" id="customBackgroundField"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
+          <label class="settings-field"><span>Upload a PNG background</span><input id="settingBackgroundPng" type="file" accept="image/png,.png"></label>
+          <p id="backgroundPngStatus" class="settings-description" role="status" aria-live="polite">Choose a PNG image to use it as your site background. The image is saved locally in this browser.</p>
+          <div class="settings-action-row"><button id="clearBackgroundPng" type="button" disabled>Remove PNG background</button></div>
           <div class="settings-accent-controls">
             <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
             <p id="settingAccentModeHelp" class="settings-description">Automatic accent is on. Choose a preset or custom color below to switch to manual mode.</p>
@@ -792,12 +967,16 @@
     header.insertAdjacentElement('afterend', panel);
     organizeSettingsSections(panel);
     initializeBackgroundPicker(panel);
+    initializeBackgroundImagePicker(panel);
     document.getElementById('settingsExport').addEventListener('click', exportSiteData);
     document.getElementById('settingsImport').addEventListener('click', () => document.getElementById('settingsImportFile').click());
     document.getElementById('settingsImportFile').addEventListener('change', importSiteDataFile);
     document.getElementById('settingsSearch').addEventListener('input', event => filterSettingsSections(event.target.value));
     document.getElementById('settingsReset').addEventListener('click', () => {
       settings = { ...DEFAULTS, pastAccentColors: [] };
+      if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
+      customBackgroundImage = '';
+      deleteStoredBackgroundImage().catch(error => console.info('Could not clear the saved PNG background:', error));
       if (emergencyOverlayActive) exitEmergencyDisguise();
       saveSettings();
       applySettings();
@@ -828,7 +1007,8 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
-        if (!['gradient', 'flat', 'liquid'].includes(nextStyle)) return;
+        if (!['gradient', 'flat', 'liquid', 'image'].includes(nextStyle)) return;
+        if (nextStyle === 'image' && !customBackgroundImage) return;
         settings.backgroundStyle = nextStyle;
         normalizeBackgroundForStyle(nextStyle);
         saveSettings();
@@ -969,6 +1149,9 @@
     if (!picker || !select) return;
     const mode = settings.backgroundStyle;
     const visibleGroup = mode === 'gradient' ? 'gradient' : mode === 'flat' ? 'flat' : 'all';
+    const backgroundField = document.querySelector('.settings-background-field');
+    if (backgroundField) backgroundField.hidden = mode === 'image';
+    picker.hidden = mode === 'image';
 
     picker.querySelectorAll('.settings-background-group').forEach(group => {
       group.hidden = visibleGroup !== 'all' && group.dataset.backgroundGroup !== visibleGroup;
@@ -979,7 +1162,8 @@
     });
 
     const customField = document.getElementById('customBackgroundField');
-    if (customField) customField.hidden = mode !== 'flat' && settings.background !== 'custom';
+    if (customField) customField.hidden = mode === 'image' || (mode !== 'flat' && settings.background !== 'custom');
+    updateBackgroundImageControl();
 
     const trigger = picker.querySelector('#settingBackgroundTrigger');
     const label = trigger?.querySelector('.settings-background-trigger-label');
