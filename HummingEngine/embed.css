@@ -375,3 +375,13 @@
 #hummingProxyApp.no-motion button,
 #hummingProxyApp.no-motion .tab { transition:none !important; }
 #hummingProxyApp.no-button-hover button:hover { transform:none !important; }
+
+
+/* Charcoal-first fallback: never flash the retired green canvas while the site
+   preferences and linked background are being applied. */
+#hummingProxyApp.hummingproxy-embedded {
+  background-color:#30363b;
+  background-image:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f);
+  background-size:320% 320%;
+  background-position:0% 48%;
+}
