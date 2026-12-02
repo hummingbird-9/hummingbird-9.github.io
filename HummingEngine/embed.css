@@ -1,7 +1,7 @@
 #hummingProxyApp{ color-scheme:dark; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; }
 #hummingProxyApp *{ box-sizing:border-box; }
 #hummingProxyApp{ margin:0; padding:20px; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a,#1a5d1a); background-size:400% 400%; animation:gradientBG 20s ease infinite; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; color:white; text-align:center; position:relative; }
-@keyframes gradientBG { 0%{background-position:0% 48%} 50%{background-position:100% 52%} 100%{background-position:0% 48%} }
+@keyframes gradientBG { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
 #hummingProxyApp .shell{ display:flex; flex-direction:column; width:100%; min-height:calc(100vh - 40px); align-items:center; justify-content:center; }
 #hummingProxyApp main{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:0; }
 #hummingProxyApp .home{ width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:75px 0 45px; }
@@ -196,192 +196,261 @@
 
 #hummingProxyApp .field small{color:#c1dac7;font-size:11px;line-height:1.45;}
 
-#hummingProxyApp{
-  --proxy-panel:color-mix(in srgb,var(--color-a) 76%,#04070b);
-  --proxy-panel-raised:color-mix(in srgb,var(--color-b) 70%,#04070b);
-  --proxy-border:color-mix(in srgb,var(--accent) 42%,transparent);
-  --proxy-soft-accent:color-mix(in srgb,var(--accent) 15%,transparent);
-}
-#hummingProxyApp{
-  background-color:var(--color-a) !important;
-  background-image:linear-gradient(135deg,var(--color-a),var(--color-b),var(--color-a),var(--color-b)) !important;
-}
-#hummingProxyApp .brand-logo{
-  filter:drop-shadow(0 0 15px color-mix(in srgb,var(--accent) 44%,transparent))
-         drop-shadow(0 0 30px color-mix(in srgb,var(--accent) 20%,transparent));
-}
-#hummingProxyApp .logo-fallback,#hummingProxyApp .loading-bird{ color:var(--accent); }
-#hummingProxyApp .logo-fallback{ text-shadow:0 0 12px color-mix(in srgb,var(--accent) 65%,transparent); }
-#hummingProxyApp h1{ text-shadow:0 0 5px color-mix(in srgb,var(--accent) 20%,transparent); }
-#hummingProxyApp button{
-  border-color:var(--proxy-border);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 6px 22px color-mix(in srgb,var(--accent) 11%,transparent);
-}
-#hummingProxyApp button:hover{ background:color-mix(in srgb,var(--proxy-panel-raised) 78%,transparent); border-color:var(--accent); }
-#hummingProxyApp #status{ color:color-mix(in srgb,var(--accent) 48%,#ffffff); }
-#hummingProxyApp .search-bar{ border-color:var(--proxy-border); }
-#hummingProxyApp .search-bar:focus{ border-color:var(--accent); box-shadow:0 0 15px color-mix(in srgb,var(--accent) 28%,transparent); }
-#hummingProxyApp .tabs-header,#hummingProxyApp .browser:fullscreen{ background:var(--proxy-panel); }
-#hummingProxyApp .tab{ background:var(--proxy-panel-raised); border-color:var(--proxy-border); }
-#hummingProxyApp .tab.active{ background:color-mix(in srgb,var(--color-b) 86%,#ffffff 4%); border-color:var(--accent); }
-#hummingProxyApp .tab .tab-pick:hover,#hummingProxyApp .tab .tab-close:hover{ background:var(--proxy-soft-accent); }
-#hummingProxyApp .tabs-header #newTab{ border-color:var(--proxy-border); }
-#hummingProxyApp .bookmark-bar{ background:var(--proxy-panel); border-bottom-color:var(--proxy-border); }
-#hummingProxyApp .bookmark-heading{ color:color-mix(in srgb,var(--accent) 55%,#ffffff); }
-#hummingProxyApp .bookmark-items .bookmark-link{ background:var(--proxy-soft-accent); }
-#hummingProxyApp .browser{ background:var(--proxy-panel); border-color:var(--proxy-border); }
-#hummingProxyApp .viewport-navbar{ background:var(--proxy-panel); border-bottom-color:var(--proxy-border); }
-#hummingProxyApp .browser-form input{ background:color-mix(in srgb,var(--color-a) 42%,transparent); border-color:var(--proxy-border); }
-#hummingProxyApp .iframe-sandbox-container{ background:var(--proxy-panel); }
-#hummingProxyApp .settings-panel,#hummingProxyApp .diagnostics-panel,#hummingProxyApp .recovery-help{
-  background:color-mix(in srgb,var(--color-a) 82%,#03070b) !important;
-  border-color:var(--proxy-border) !important;
-}
-#hummingProxyApp .field select,#hummingProxyApp .appearance-options input[type="url"],#hummingProxyApp .custom-search-setting input{
-  background:var(--proxy-panel-raised) !important; color:#fff; border-color:var(--proxy-border) !important;
-}
-#hummingProxyApp .toggle{ border-top-color:var(--proxy-border); }
-#hummingProxyApp .toggle small,#hummingProxyApp .field small,#hummingProxyApp .settings-note,#hummingProxyApp .settings-panel small{ color:color-mix(in srgb,var(--accent) 40%,#ffffff); }
-#hummingProxyApp .toggle input,#hummingProxyApp .appearance-options input[type="range"]{ accent-color:var(--accent); }
-#hummingProxyApp .appearance-options{ border-top-color:var(--proxy-border); }
-#hummingProxyApp .custom-search-setting,#hummingProxyApp .button-customizations{ border-color:var(--proxy-border); background:color-mix(in srgb,var(--color-a) 36%,transparent); }
-#hummingProxyApp .loader{ background:color-mix(in srgb,var(--color-a) 86%,#000000) !important; }
-#hummingProxyApp .load-progress::-webkit-progress-value,#hummingProxyApp .load-progress::-moz-progress-bar{ background:var(--accent); }
-#hummingProxyApp .empty-tab{ background-image:linear-gradient(rgba(0,0,0,var(--wallpaper-dim)),rgba(0,0,0,var(--wallpaper-dim))),var(--tab-image),linear-gradient(135deg,var(--color-a),var(--color-b),var(--color-a)); }
-#hummingProxyApp .empty-tab-form input{ border-color:var(--accent); }
-#hummingProxyApp .diagnostics-panel pre{ background:color-mix(in srgb,var(--color-a) 55%,#000); }
-#hummingProxyApp .recovery-actions button{ background:color-mix(in srgb,var(--color-b) 75%,#000); color:#fff; border-color:var(--accent); }
-#hummingProxyApp .recovery-actions a{ color:var(--accent); }
-#hummingProxyApp .storage-reset{ border-top-color:var(--proxy-border); }
 
-
-#hummingProxyApp[data-appearance-source="website"]{
-  --proxy-text-muted:color-mix(in srgb,var(--accent) 34%,#ffffff);
-}
-#hummingProxyApp[data-appearance-source="website"]:not(.proxy-only){
-  background-color:var(--site-theme-base,var(--color-a)) !important;
-  background-image:var(--site-page-background) !important;
-  background-repeat:no-repeat !important;
-  background-position:var(--site-page-background-position,0% 48%) !important;
-  background-size:var(--site-page-background-size,320% 320%) !important;
-  background-repeat:var(--site-page-background-repeat,no-repeat) !important;
-}
-#hummingProxyApp[data-appearance-source="website"][data-site-background-style="gradient"][data-site-background-motion="on"]:not(.no-motion):not(.proxy-only){
-  animation:gradientBG 42s ease-in-out infinite !important;
-}
-#hummingProxyApp[data-appearance-source="website"][data-site-background-style="gradient"][data-site-background-motion="off"]:not(.proxy-only){
-  animation:none !important;
-}
-#hummingProxyApp[data-appearance-source="website"][data-site-background-style="flat"]:not(.proxy-only),#hummingProxyApp[data-appearance-source="website"][data-site-background-style="liquid"]:not(.proxy-only){
-  animation:none !important;
-  background-position:var(--site-page-background-position,center center) !important;
-  background-size:var(--site-page-background-size,cover) !important;
-  background-repeat:var(--site-page-background-repeat,no-repeat) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .empty-tab{
-  background:linear-gradient(rgba(0,0,0,var(--wallpaper-dim)),rgba(0,0,0,var(--wallpaper-dim))),var(--site-page-background) !important;
-  background-size:cover !important;
-  background-position:center !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .settings-panel,#hummingProxyApp[data-appearance-source="website"] .diagnostics-panel,#hummingProxyApp[data-appearance-source="website"] .recovery-help{
-  background:color-mix(in srgb,var(--site-theme-base,var(--color-a)) 84%,#05070a) !important;
-  border-color:var(--proxy-border) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .tabs-header,#hummingProxyApp[data-appearance-source="website"] .bookmark-bar,#hummingProxyApp[data-appearance-source="website"] .browser,#hummingProxyApp[data-appearance-source="website"] .viewport-navbar{
-  background:var(--proxy-panel) !important;
-  border-color:var(--proxy-border) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .tab-site-icon,#hummingProxyApp[data-appearance-source="website"] .logo-fallback,#hummingProxyApp[data-appearance-source="website"] .loading-bird,#hummingProxyApp[data-appearance-source="website"] .recovery-actions a{
-  color:var(--accent) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .loader{
-  background:color-mix(in srgb,var(--site-theme-base,var(--color-a)) 90%,#030508) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .loader small,#hummingProxyApp[data-appearance-source="website"] .settings-note,#hummingProxyApp[data-appearance-source="website"] .settings-panel small,#hummingProxyApp[data-appearance-source="website"] .field small,#hummingProxyApp[data-appearance-source="website"] .toggle small,#hummingProxyApp[data-appearance-source="website"] .bookmark-heading{
-  color:var(--proxy-text-muted) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .field select,#hummingProxyApp[data-appearance-source="website"] .custom-search-setting input,#hummingProxyApp[data-appearance-source="website"] .appearance-options input[type="url"]{
-  background:var(--proxy-panel-raised) !important;
-  border-color:var(--proxy-border) !important;
-  color:#fff !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .static-mode-setting a,#hummingProxyApp[data-appearance-source="website"] .storage-reset button{
-  background:var(--proxy-panel-raised) !important;
-  border-color:var(--proxy-border) !important;
-  color:#fff !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .diagnostics-panel pre{
-  background:color-mix(in srgb,var(--site-theme-base,var(--color-a)) 62%,#030508) !important;
-}
-#hummingProxyApp[data-appearance-source="website"] .empty-tab-content h2{
-  text-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent) !important;
-}
-
-
-#hummingProxyApp{
-  --color-a:#252a2f;
-  --color-b:#30363b;
-  --accent:#A7ADB2;
-  --site-theme-base:#30363b;
-  --site-page-background:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f);
-}
-#hummingProxyApp{
-  background-color:var(--site-theme-base,var(--color-a));
-}
-#hummingProxyApp .empty-tab{
-  background-image:linear-gradient(135deg,var(--color-a),var(--color-b),var(--color-a));
-}
-
-
-#hummingProxyApp[data-appearance-source="website"] button{
-  color:var(--button-text,#f4faf6);
-}
-#hummingProxyApp[data-appearance-source="website"] .static-mode-setting small,#hummingProxyApp[data-appearance-source="website"] .storage-reset small,#hummingProxyApp[data-appearance-source="website"] .custom-search-setting small,#hummingProxyApp[data-appearance-source="website"] .empty-tab-form input::placeholder{
-  color:var(--proxy-text-muted) !important;
-}
-
-
-/* Direct HummingWeb mount: the proxy UI fills this page below the site navigation. */
+/* HummingWeb runs directly in the page: preserve the original centered HummingProxy
+   layout while letting the site's own charcoal/selected background show through. */
 #hummingProxyApp.hummingproxy-embedded {
-  position:relative; display:flex; flex:1 0 auto; align-self:stretch;
-  width:100%; min-width:0; min-height:calc(100dvh - 82px); height:auto;
-  margin:0; padding:0; overflow:hidden; box-sizing:border-box;
+  display:flex !important;
+  flex:1 0 auto !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  position:relative !important;
+  width:min(1400px,100%) !important;
+  max-width:1400px !important;
+  min-width:0 !important;
+  min-height:calc(100dvh - 125px) !important;
+  height:auto !important;
+  margin:0 auto !important;
+  padding:16px 10px 10px !important;
+  overflow-x:clip !important;
+  overflow-y:visible !important;
+  border:0 !important;
+  border-radius:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  color:var(--page-text,#f3faf5) !important;
+  text-align:center !important;
+  font-family:inherit !important;
+  isolation:isolate;
 }
+#hummingProxyApp.hummingproxy-embedded::before,
+#hummingProxyApp.hummingproxy-embedded::after { display:none !important; }
 #hummingProxyApp.hummingproxy-embedded .shell {
-  width:100%; min-height:calc(100dvh - 82px); height:auto; padding:0;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  min-height:calc(100dvh - 142px) !important;
+  height:auto !important;
+  margin:0 !important;
+  padding:0 !important;
+  background:transparent !important;
 }
-#hummingProxyApp.hummingproxy-embedded .home { padding-top:78px; }
+#hummingProxyApp.hummingproxy-embedded main {
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  background:transparent !important;
+}
+#hummingProxyApp.hummingproxy-embedded .home {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  max-width:1420px !important;
+  min-width:0 !important;
+  margin:0 auto !important;
+  padding:clamp(40px,7vh,76px) 14px 40px !important;
+  box-sizing:border-box !important;
+  background:transparent !important;
+  text-align:center !important;
+}
+#hummingProxyApp.hummingproxy-embedded .logo-container {
+  width:100% !important;
+  max-width:500px !important;
+  margin:0 auto 20px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+}
+#hummingProxyApp.hummingproxy-embedded .brand-logo {
+  display:block !important;
+  width:auto !important;
+  max-width:min(100%,320px) !important;
+  max-height:150px !important;
+  height:auto !important;
+  filter:drop-shadow(0 2px 12px rgba(255,255,255,.10)) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .logo-fallback {
+  color:var(--page-text,#f3faf5) !important;
+  text-shadow:none !important;
+}
+#hummingProxyApp.hummingproxy-embedded h1 {
+  display:block !important;
+  width:100% !important;
+  max-width:100% !important;
+  margin:14px 0 24px !important;
+  color:var(--page-text,#f3faf5) !important;
+  font-family:inherit !important;
+  font-size:clamp(24px,3.2vw,42px) !important;
+  line-height:1.25 !important;
+  font-weight:500 !important;
+  text-align:center !important;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  text-shadow:0 1px 5px rgba(0,0,0,.18) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .search-container {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:min(700px,100%) !important;
+  max-width:700px !important;
+  min-width:0 !important;
+  margin:0 auto 14px !important;
+  gap:12px !important;
+}
+#hummingProxyApp.hummingproxy-embedded button,
+#hummingProxyApp.hummingproxy-embedded select,
+#hummingProxyApp.hummingproxy-embedded .open-page-btn,
+#hummingProxyApp.hummingproxy-embedded .utility-btn {
+  color:var(--page-text,#f3faf5) !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  border-radius:var(--corner-radius,9px) !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.075) 52%,rgba(255,255,255,.045) 100%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.17),0 2px 0 rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.16) !important;
+  backdrop-filter:blur(10px) saturate(135%) !important;
+  -webkit-backdrop-filter:blur(10px) saturate(135%) !important;
+  font-family:inherit !important;
+  font-weight:650 !important;
+  text-shadow:none !important;
+}
+#hummingProxyApp.hummingproxy-embedded button:hover {
+  background:linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.105) 54%,rgba(255,255,255,.065)) !important;
+  border-color:rgba(255,255,255,.38) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 6px 14px rgba(0,0,0,.2) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .top-button-container button,
+#hummingProxyApp.hummingproxy-embedded .utility-controls-container button {
+  min-width:0 !important;
+  min-height:34px !important;
+  padding:7px 13px !important;
+  margin:0 !important;
+  font-size:13px !important;
+}
+#hummingProxyApp.hummingproxy-embedded #status {
+  color:var(--page-muted,rgba(243,250,245,.72)) !important;
+  text-shadow:none !important;
+}
+#hummingProxyApp.hummingproxy-embedded .search-bar,
+#hummingProxyApp.hummingproxy-embedded .browser-form input,
+#hummingProxyApp.hummingproxy-embedded .empty-tab-form input,
+#hummingProxyApp.hummingproxy-embedded .field select,
+#hummingProxyApp.hummingproxy-embedded .custom-search-setting input,
+#hummingProxyApp.hummingproxy-embedded .appearance-options input[type="url"] {
+  width:100% !important;
+  min-width:0 !important;
+  color:var(--page-text,#f3faf5) !important;
+  background:rgba(0,0,0,.18) !important;
+  border:1px solid var(--panel-border,rgba(255,255,255,.22)) !important;
+  border-radius:var(--corner-radius,9px) !important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.22) !important;
+  font-family:inherit !important;
+}
+#hummingProxyApp.hummingproxy-embedded .search-bar::placeholder,
+#hummingProxyApp.hummingproxy-embedded input::placeholder {
+  color:var(--page-muted,rgba(243,250,245,.72)) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .search-bar:focus {
+  border-color:var(--accent,#A1FCA7) !important;
+  outline:none !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#A1FCA7) 20%,transparent) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .setup-error {
+  width:min(700px,100%) !important;
+  max-width:700px !important;
+  margin:10px auto !important;
+  color:var(--page-text,#f3faf5) !important;
+}
+#hummingProxyApp.hummingproxy-embedded #openTabs,
+#hummingProxyApp.hummingproxy-embedded #repairProxy {
+  min-width:140px !important;
+  margin:8px auto !important;
+}
 #hummingProxyApp.hummingproxy-embedded .browser.browser:not(.hidden) {
-  position:absolute !important; inset:0 !important; width:100% !important;
-  height:100% !important; min-height:0 !important; margin:0 !important;
-  border:0 !important; border-radius:0 !important;
+  position:absolute !important;
+  inset:0 !important;
+  z-index:10 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  overflow:hidden !important;
 }
-#hummingProxyApp.hummingproxy-embedded .loader { position:absolute; inset:0; }
+#hummingProxyApp.hummingproxy-embedded .browser .tabs-header,
+#hummingProxyApp.hummingproxy-embedded .browser .bookmark-bar,
+#hummingProxyApp.hummingproxy-embedded .browser .viewport-navbar {
+  flex:0 0 auto !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(0,0,0,.12)) !important;
+  color:var(--page-text,#f3faf5) !important;
+  border-color:var(--panel-border,rgba(255,255,255,.22)) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .browser .tab {
+  background:rgba(255,255,255,.07) !important;
+  border-color:var(--panel-border,rgba(255,255,255,.22)) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .browser .tab.active {
+  background:rgba(255,255,255,.15) !important;
+  border-color:var(--accent,#A1FCA7) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .browser .iframe-sandbox-container {
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  background:transparent !important;
+}
+#hummingProxyApp.hummingproxy-embedded .empty-tab {
+  background:transparent !important;
+}
 #hummingProxyApp.hummingproxy-embedded .settings-panel,
 #hummingProxyApp.hummingproxy-embedded .diagnostics-panel,
-#hummingProxyApp.hummingproxy-embedded .recovery-help { position:absolute; }
-#hummingProxyApp.hummingproxy-embedded .settings-panel,
-#hummingProxyApp.hummingproxy-embedded .diagnostics-panel { top:62px; }
-#hummingProxyApp.hummingproxy-embedded .iframe-sandbox-container { min-height:0; }
-@media(max-width:760px) {
- #hummingProxyApp.hummingproxy-embedded { min-height:calc(100dvh - 72px); }
- #hummingProxyApp.hummingproxy-embedded .shell { min-height:calc(100dvh - 72px); }
+#hummingProxyApp.hummingproxy-embedded .recovery-help {
+  background:color-mix(in srgb,#1b2025 92%,transparent) !important;
+  color:var(--page-text,#f3faf5) !important;
+  border:1px solid var(--panel-border,rgba(255,255,255,.22)) !important;
+  border-radius:var(--corner-radius,9px) !important;
 }
-
-
-/* Root preference classes are hosted on the mount itself, not on a document html element. */
-#hummingProxyApp.no-motion,
-#hummingProxyApp.no-motion .loading-bird { animation:none !important; }
-#hummingProxyApp.no-motion button,
-#hummingProxyApp.no-motion .tab { transition:none !important; }
-#hummingProxyApp.no-button-hover button:hover { transform:none !important; }
-
-
-/* Charcoal-first fallback: never flash the retired green canvas while the site
-   preferences and linked background are being applied. */
-#hummingProxyApp.hummingproxy-embedded {
-  background-color:#30363b;
-  background-image:linear-gradient(145deg,#30363b,#20272d 58%,#151a1f);
-  background-size:320% 320%;
-  background-position:0% 48%;
+#hummingProxyApp.hummingproxy-embedded .settings-panel small,
+#hummingProxyApp.hummingproxy-embedded .diagnostics-panel p,
+#hummingProxyApp.hummingproxy-embedded .settings-note,
+#hummingProxyApp.hummingproxy-embedded .field small,
+#hummingProxyApp.hummingproxy-embedded .toggle small {
+  color:var(--page-muted,rgba(243,250,245,.72)) !important;
+}
+#hummingProxyApp.hummingproxy-embedded footer { display:none !important; }
+#hummingProxyApp.hummingproxy-embedded .loader {
+  background:rgba(23,27,31,.94) !important;
+  color:var(--page-text,#f3faf5) !important;
+}
+#hummingProxyApp.hummingproxy-embedded .no-motion body,
+#hummingProxyApp.hummingproxy-embedded.no-motion .loading-bird {
+  animation:none !important;
+}
+@media(max-width:760px) {
+  #hummingProxyApp.hummingproxy-embedded { min-height:calc(100dvh - 90px) !important; padding:10px 5px !important; }
+  #hummingProxyApp.hummingproxy-embedded .shell { min-height:calc(100dvh - 110px) !important; }
+  #hummingProxyApp.hummingproxy-embedded .home { padding:35px 10px 28px !important; }
+  #hummingProxyApp.hummingproxy-embedded h1 { font-size:clamp(22px,5vw,32px) !important; }
+  #hummingProxyApp.hummingproxy-embedded .top-button-container,
+  #hummingProxyApp.hummingproxy-embedded .utility-controls-container { gap:5px !important; }
 }
