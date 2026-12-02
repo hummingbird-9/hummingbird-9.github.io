@@ -8,8 +8,8 @@
   <meta name="app-host" content="github-pages">
   <base href="/HummingEngine/">
   <title>HummingProxy</title>
-  <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
-  <script src="app-runtime-v8.js?v=20261202-anura-fastest-relay-runtime-aliases-v1" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261202-png-background-guidance-v1">
+  <script src="app-runtime-v8.js?v=20261202-png-background-guidance-v1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -32,7 +32,7 @@
           <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
           <button id="go" type="button">Search</button>
         </form>
-        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
+        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, use CTRL + SHIFT + R. If that does not work, clear your cache in Site settings --> Usage --> Delete data.</p>
         <p id="setupError" class="setup-error hidden" role="alert"></p>
         <button id="openTabs" type="button">Open tabs</button>
         <button id="repairProxy" type="button" class="hidden">Repair proxy storage</button>
@@ -118,6 +118,7 @@
       </details>
       <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Use if HummingProxy stops working after Render sleeps or a deployment. Removes locally stored tabs, bookmarks, customizations, cache, IndexedDB, and proxy service workers. Does not clear other websites.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
       <p class="settings-note">Bookmarks are stored on this device. Tor requires the Docker backend and may start slowly.</p>
+      <p class="settings-note"><b>HummingEngine tip:</b> If you encounter a problem, use CTRL + SHIFT + R. If that does not work, clear your cache in Site settings --&gt; Usage --&gt; Delete data.</p>
     </aside>
     <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
       <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
