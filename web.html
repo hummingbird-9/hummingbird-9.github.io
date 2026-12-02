@@ -21,16 +21,45 @@
       min-height:100vh;
       min-height:100dvh;
       height:auto;
-      padding:76px 10px 0;
+      padding:76px 10px 12px;
       overflow-x:hidden;
       overflow-y:auto;
       text-align:left;
     }
+    .web-controls {
+      display:flex;
+      flex:0 0 auto;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      width:min(1400px,100%);
+      min-height:30px;
+      margin:0 auto 4px;
+      color:var(--page-muted);
+      font-size:.82rem;
+    }
+    .web-controls button { min-height:30px; padding:5px 11px; }
     #hummingProxyApp {
       flex:1 0 auto;
-      width:100%;
+      width:min(1400px,100%);
       min-width:0;
-      max-width:100%;
+      max-width:1400px;
+      min-height:calc(100dvh - 125px);
+      margin:0 auto;
+    }
+    #hummingProxyApp:fullscreen {
+      width:100vw;
+      max-width:none;
+      min-height:100vh;
+      min-height:100dvh;
+      margin:0;
+      padding:12px;
+      background:transparent !important;
+      border:0 !important;
+      border-radius:0 !important;
+    }
+    #hummingProxyApp:fullscreen .shell {
+      min-height:calc(100dvh - 24px) !important;
     }
     @media(max-width:760px) {
       body.web-page { padding:72px 5px 0; }
@@ -38,6 +67,7 @@
   </style>
 </head>
 <body class="web-page">
+  <div class="web-controls"><span>HummingWeb</span><button id="webFullscreenBtn" class="utility-btn" type="button">Fullscreen</button></div>
   <div id="hummingProxyApp" class="hummingproxy-embedded">
     <div class="shell">
         <header class="top-button-container">
@@ -167,5 +197,24 @@
   </div>
   <script src="global-utils.js?v=20261202-exact-site-canvas-3"></script>
   <script src="HummingEngine/app.js?v=20261202-integrated-clear-site-style-v3"></script>
+  <script>
+    (() => {
+      const app = document.getElementById('hummingProxyApp');
+      const button = document.getElementById('webFullscreenBtn');
+      if (!app || !button) return;
+      button.addEventListener('click', async () => {
+        try {
+          if (document.fullscreenElement === app) await document.exitFullscreen();
+          else await app.requestFullscreen();
+        } catch (error) {
+          console.warn('Could not toggle HummingWeb fullscreen:', error);
+          button.textContent = 'Fullscreen unavailable';
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        button.textContent = document.fullscreenElement === app ? 'Exit fullscreen' : 'Fullscreen';
+      });
+    })();
+  </script>
 </body>
 </html>
