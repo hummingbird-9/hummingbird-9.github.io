@@ -742,7 +742,7 @@ async function initializeV2(){
       const oldV2Registration=await navigator.serviceWorker.getRegistration(appPath('/v2/'));
       const appScope=new URL(appPath('/'),location.origin).href;
       if(oldV2Registration&&oldV2Registration.scope!==appScope)await oldV2Registration.unregister();
-      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js?v=20261201-controller-shared-scope-1'),{scope:appPath('/'),updateViaCache:'none'});
+      const registration=await navigator.serviceWorker.register(appPath('/sw-v2.js?v=20261201-controller-wisp-recovery-2'),{scope:appPath('/'),updateViaCache:'none'});
       const activatedWorker=await waitForWorker(registration);
       const {default: Transport}=await loadV2Transport(settings.transport);
       const initialRoute=route();
