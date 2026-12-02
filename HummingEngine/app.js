@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'epoxy',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'libcurl',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
@@ -37,20 +37,11 @@ const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
-const migratePagesEpoxyDefault = isPagesHost && !read('hummingproxy-pages-epoxy-default-v1',false);
-if(migratePagesEpoxyDefault){
-  settings.transport='epoxy';
-  try{localStorage.setItem('hummingproxy-pages-epoxy-default-v1','true');}catch{}
-  persist();
-}
-if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
-  settings.scramjetVersion='2';
-  try{localStorage.setItem('hummingproxy-pages-scramjet2-default','true');}catch{}
-  persist();
-}
-if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default-v2',false)){
-  settings.scramjetVersion='2';
-  try{localStorage.setItem('hummingproxy-pages-scramjet2-default-v2','true');}catch{}
+// Migrate Pages users away from the previously recommended but unreliable Epoxy default.
+const forcePagesLibcurlDefault = isPagesHost && !read('hummingproxy-pages-libcurl-fixed-v2',false);
+if(forcePagesLibcurlDefault){
+  settings.transport='libcurl';
+  try{localStorage.setItem('hummingproxy-pages-libcurl-fixed-v2','true');}catch{}
   persist();
 }
 const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
