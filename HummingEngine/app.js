@@ -18,7 +18,7 @@ const APP_BASE = (() => {
   catch{return '';}
 })();
 const appPath = path => APP_BASE + (String(path).startsWith('/')?String(path):'/'+String(path));
-const runtimeAsset = path => {const url=new URL(path,location.origin);url.searchParams.set('humming-runtime','20261202-cache-recovery-1');return url.href;};
+const runtimeAsset = path => {const url=new URL(path,location.origin);url.searchParams.set('humming-runtime','20261202-scramjet-runtime-refresh-3');return url.href;};
 const launchParams = new URLSearchParams(location.search);
 const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
@@ -528,6 +528,15 @@ async function navigate(input,push=true){
   }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
 }
 async function refreshTor(){
+  // GitHub Pages is static and has no /api/config endpoint; avoid a noisy 404.
+  if(isPagesHost){
+    torEndpoint='';
+    if(settings.tor){settings.tor=false;activeTransport='';persist();}
+    $('tor').disabled=true;
+    $('tor').checked=false;
+    $('torNote').textContent='Tor requires the optional server backend and is unavailable on GitHub Pages.';
+    return;
+  }
   try{
     const response=await fetch(appPath('/api/config'),{cache:'no-store'});if(!response.ok)throw Error('Backend unavailable');
     const c=await response.json();torEndpoint=c.torAvailable?(c.torWispUrl==='__LOCAL_TOR__'?`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/tor-wisp/`:c.torWispUrl):'';
