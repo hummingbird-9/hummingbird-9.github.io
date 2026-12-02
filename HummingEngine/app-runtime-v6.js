@@ -27,8 +27,6 @@ const runtimeAsset = path => {
     '/HummingEngine/v2-controller/controller.inject.js':'/scramjet-runtime/v2/controller/controller.inject.js',
     '/HummingEngine/v2-controller/controller.sw.js':'/scramjet-runtime/v2/controller/controller.sw.js',
     '/HummingEngine/v2-utils/scramjet-utils.js':'/scramjet-runtime/v2/utils/scramjet-utils.js',
-    '/HummingEngine/v2-epoxy/index.mjs':'/scramjet-runtime/v2/epoxy/index.mjs',
-    '/HummingEngine/v2-libcurl/index.mjs':'/scramjet-runtime/v2/libcurl/index.mjs',
     '/HummingEngine/v2-scram/scramjet.wasm':'/scramjet-runtime/v2/scramjet.wasm',
     '/HummingEngine/scram/scramjet.all.js':'/scramjet-runtime/v1/scramjet.all.js',
     '/HummingEngine/scram/scramjet.sync.js':'/scramjet-runtime/v1/scramjet.sync.js',
