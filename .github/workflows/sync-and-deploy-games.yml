@@ -155,8 +155,20 @@ jobs:
           test -s scramjet-runtime/v1/scramjet.all.js
           test -s scramjet-runtime/v1/scramjet.sync.js
           test -s scramjet-runtime/v1/scramjet.wasm.wasm
-          echo "Staged Scramjet runtime aliases at /scramjet-runtime/."
-          echo "Staged HummingEngine at /HummingEngine/ with its Pages subpath and Scramjet 2 assets."
+          # Publish the v2 controller, utilities, and transport modules at stable root aliases.
+          mkdir -p scramjet-runtime/v2/controller scramjet-runtime/v2/utils scramjet-runtime/v2/epoxy scramjet-runtime/v2/libcurl
+          cp -a HummingEngine/v2-controller/. scramjet-runtime/v2/controller/
+          cp -a HummingEngine/v2-utils/. scramjet-runtime/v2/utils/
+          cp -a HummingEngine/v2-epoxy/. scramjet-runtime/v2/epoxy/
+          cp -a HummingEngine/v2-libcurl/. scramjet-runtime/v2/libcurl/
+          test -s scramjet-runtime/v2/controller/controller.api.js
+          test -s scramjet-runtime/v2/controller/controller.inject.js
+          test -s scramjet-runtime/v2/controller/controller.sw.js
+          test -s scramjet-runtime/v2/utils/scramjet-utils.js
+          test -s scramjet-runtime/v2/epoxy/index.mjs
+          test -s scramjet-runtime/v2/libcurl/index.mjs
+          echo "Staged Scramjet v1/v2 engine, controller, utility, and transport aliases at /scramjet-runtime/."
+          echo "Staged HummingEngine at /HummingEngine/ with versioned service workers and root aliases."
 
       - name: Commit and push the game mirror
         shell: bash
