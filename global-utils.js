@@ -632,75 +632,37 @@
       body.prepend(backdrop);
     }
 
-    // Two identical, edge-matched tiles make the right-to-left animation loop seamlessly.
-    if (backdrop.dataset.loopVersion !== '3') {
-      const tile =
-        '<svg class="liquid-glass-tile" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
-          '<defs>' +
-            '<linearGradient id="hbLiquidBgV3" x1="0" y1="0" x2="1" y2="0">' +
-              '<stop offset="0" style="stop-color:var(--liquid-wave-0)"/>' +
-              '<stop offset=".25" style="stop-color:var(--liquid-wave-1)"/>' +
-              '<stop offset=".5" style="stop-color:var(--liquid-wave-2)"/>' +
-              '<stop offset=".75" style="stop-color:var(--liquid-wave-3)"/>' +
-              '<stop offset="1" style="stop-color:var(--liquid-wave-0)"/>' +
-            '</linearGradient>' +
-            '<linearGradient id="hbLiquidSheetAV3" x1="0" y1="0" x2="1" y2="0">' +
-              '<stop offset="0" style="stop-color:var(--liquid-wave-1)" stop-opacity=".46"/>' +
-              '<stop offset=".25" style="stop-color:var(--liquid-wave-2)" stop-opacity=".62"/>' +
-              '<stop offset=".5" style="stop-color:var(--liquid-wave-3)" stop-opacity=".56"/>' +
-              '<stop offset=".75" style="stop-color:var(--liquid-wave-4)" stop-opacity=".64"/>' +
-              '<stop offset="1" style="stop-color:var(--liquid-wave-1)" stop-opacity=".46"/>' +
-            '</linearGradient>' +
-            '<linearGradient id="hbLiquidSheetBV3" x1="0" y1="0" x2="1" y2="0">' +
-              '<stop offset="0" style="stop-color:var(--liquid-wave-3)" stop-opacity=".34"/>' +
-              '<stop offset=".25" style="stop-color:var(--liquid-wave-4)" stop-opacity=".56"/>' +
-              '<stop offset=".5" style="stop-color:var(--liquid-wave-1)" stop-opacity=".52"/>' +
-              '<stop offset=".75" style="stop-color:var(--liquid-wave-2)" stop-opacity=".58"/>' +
-              '<stop offset="1" style="stop-color:var(--liquid-wave-3)" stop-opacity=".34"/>' +
-            '</linearGradient>' +
-            '<linearGradient id="hbLiquidSheetCV3" x1="0" y1="0" x2="1" y2="0">' +
-              '<stop offset="0" style="stop-color:var(--liquid-wave-2)" stop-opacity=".24"/>' +
-              '<stop offset=".25" style="stop-color:var(--liquid-wave-3)" stop-opacity=".48"/>' +
-              '<stop offset=".5" style="stop-color:var(--liquid-wave-4)" stop-opacity=".42"/>' +
-              '<stop offset=".75" style="stop-color:var(--liquid-wave-1)" stop-opacity=".48"/>' +
-              '<stop offset="1" style="stop-color:var(--liquid-wave-2)" stop-opacity=".24"/>' +
-            '</linearGradient>' +
-            '<linearGradient id="hbLiquidRimV3" x1="0" y1="0" x2="1" y2="0">' +
-              '<stop offset="0" stop-color="#ffffff" stop-opacity=".04"/>' +
-              '<stop offset=".25" stop-color="#ffffff" stop-opacity=".64"/>' +
-              '<stop offset=".5" stop-color="#ffffff" stop-opacity=".92"/>' +
-              '<stop offset=".75" stop-color="#ffffff" stop-opacity=".58"/>' +
-              '<stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>' +
-            '</linearGradient>' +
-            '<linearGradient id="hbLiquidReflectionV3" x1="0" y1="0" x2="0" y2="1">' +
-              '<stop offset="0" stop-color="#ffffff" stop-opacity=".68"/>' +
-              '<stop offset=".18" stop-color="#ffffff" stop-opacity=".20"/>' +
-              '<stop offset=".52" stop-color="#ffffff" stop-opacity=".015"/>' +
-              '<stop offset="1" stop-color="#071019" stop-opacity=".28"/>' +
-            '</linearGradient>' +
-            '<radialGradient id="hbLiquidGlowV3" cx="50%" cy="50%" r="50%">' +
-              '<stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>' +
-              '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
-            '</radialGradient>' +
-          '</defs>' +
-          '<rect width="1600" height="1000" fill="url(#hbLiquidBgV3)"/>' +
-          '<ellipse cx="800" cy="500" rx="920" ry="600" fill="url(#hbLiquidGlowV3)"/>' +
-          '<path d="M0 330 C200 210 200 210 400 330 S600 450 800 330 S1000 210 1200 330 S1400 450 1600 330 L1600 570 C1400 690 1400 690 1200 570 S1000 450 800 570 S600 690 400 570 S200 450 0 570Z" fill="url(#hbLiquidSheetAV3)"/>' +
-          '<path d="M0 330 C200 210 200 210 400 330 S600 450 800 330 S1000 210 1200 330 S1400 450 1600 330" fill="none" stroke="url(#hbLiquidRimV3)" stroke-width="5" stroke-linecap="butt"/>' +
-          '<path d="M0 347 C200 227 200 227 400 347 S600 467 800 347 S1000 227 1200 347 S1400 467 1600 347" fill="none" stroke="url(#hbLiquidReflectionV3)" stroke-width="18" stroke-linecap="butt" opacity=".48"/>' +
-          '<path d="M0 570 C200 690 200 690 400 570 S600 450 800 570 S1000 690 1200 570 S1400 450 1600 570" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="2.2" stroke-linecap="butt"/>' +
-          '<path d="M0 610 C200 500 200 500 400 610 S600 720 800 610 S1000 500 1200 610 S1400 720 1600 610 L1600 850 C1400 960 1400 960 1200 850 S1000 740 800 850 S600 960 400 850 S200 740 0 850Z" fill="url(#hbLiquidSheetBV3)"/>' +
-          '<path d="M0 610 C200 500 200 500 400 610 S600 720 800 610 S1000 500 1200 610 S1400 720 1600 610" fill="none" stroke="url(#hbLiquidRimV3)" stroke-width="4" stroke-linecap="butt" opacity=".84"/>' +
-          '<path d="M0 626 C200 516 200 516 400 626 S600 736 800 626 S1000 516 1200 626 S1400 736 1600 626" fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width="16" stroke-linecap="butt"/>' +
-          '<path d="M0 850 C200 960 200 960 400 850 S600 740 800 850 S1000 960 1200 850 S1400 740 1600 850" fill="none" stroke="#ffffff" stroke-opacity=".23" stroke-width="2" stroke-linecap="butt"/>' +
-          '<path d="M0 145 C200 65 200 65 400 145 S600 225 800 145 S1000 65 1200 145 S1400 225 1600 145 L1600 330 C1400 410 1400 410 1200 330 S1000 250 800 330 S600 410 400 330 S200 250 0 330Z" fill="url(#hbLiquidSheetCV3)"/>' +
-          '<path d="M0 145 C200 65 200 65 400 145 S600 225 800 145 S1000 65 1200 145 S1400 225 1600 145" fill="none" stroke="url(#hbLiquidRimV3)" stroke-width="3.2" stroke-linecap="butt" opacity=".76"/>' +
-          '<path d="M0 162 C200 82 200 82 400 162 S600 242 800 162 S1000 82 1200 162 S1400 242 1600 162" fill="none" stroke="#ffffff" stroke-opacity=".27" stroke-width="13" stroke-linecap="butt"/>' +
-        '</svg>';
+    // Use the pre-rendered PNG artwork for the selected preset instead of drawing SVG waves.
+    const availableLiquidBackgrounds = new Set([
+      'classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean',
+      'charcoal', 'lavender', 'sand', 'paper', 'plain',
+      'solid-black', 'solid-dark-gray', 'solid-gray', 'solid-red',
+      'solid-orange', 'solid-yellow', 'solid-green', 'solid-blue',
+      'solid-purple', 'solid-pink', 'custom'
+    ]);
+    const selectedBackground = availableLiquidBackgrounds.has(settings.background)
+      ? settings.background : 'charcoal';
+    const imageName = selectedBackground === 'custom' ? 'custom' : selectedBackground;
+    const imageUrl = '/img/liquid-glass-bg/' + imageName + '.png';
 
-      backdrop.innerHTML = '<div class="liquid-glass-track">' + tile + tile + '</div>';
-      backdrop.dataset.loopVersion = '3';
+    let track = backdrop.querySelector('.liquid-glass-track');
+    if (backdrop.dataset.loopVersion !== '4' || !track || track.children.length !== 2) {
+      backdrop.replaceChildren();
+      track = document.createElement('div');
+      track.className = 'liquid-glass-track';
+      for (let index = 0; index < 2; index += 1) {
+        const panel = document.createElement('div');
+        panel.className = 'liquid-glass-panel';
+        panel.setAttribute('aria-hidden', 'true');
+        track.appendChild(panel);
+      }
+      backdrop.appendChild(track);
+      backdrop.dataset.loopVersion = '4';
     }
+
+    track.querySelectorAll('.liquid-glass-panel').forEach(panel => {
+      panel.style.backgroundImage = 'url("' + imageUrl + '")';
+    });
     backdrop.classList.toggle('is-visible', settings.backgroundStyle === 'liquid');
   }
 
