@@ -50,13 +50,18 @@
       margin:0;
     }
     #hummingProxyApp:fullscreen {
-      width:100vw;
-      max-width:none;
-      min-height:100vh;
-      min-height:100dvh;
-      margin:0;
-      padding:12px;
-      background:transparent !important;
+      width:100vw !important;
+      max-width:none !important;
+      min-height:100vh !important;
+      min-height:100dvh !important;
+      height:100dvh !important;
+      margin:0 !important;
+      padding:12px !important;
+      background-color:#30363b !important;
+      background-image:var(--page-bg,linear-gradient(145deg,#30363b,#20272d 58%,#151a1f)) !important;
+      background-size:cover !important;
+      background-position:center !important;
+      background-repeat:no-repeat !important;
       border:0 !important;
       border-radius:0 !important;
     }
@@ -366,16 +371,16 @@
   display:block !important;
   width:100% !important;
   max-width:100% !important;
-  margin:14px 0 24px !important;
+  margin:10px 0 18px !important;
   color:var(--page-text,#f3faf5) !important;
   font-family:inherit !important;
-  font-size:clamp(24px,3.2vw,42px) !important;
-  line-height:1.25 !important;
-  font-weight:500 !important;
+  font-size:clamp(18px,2vw,24px) !important;
+  line-height:1.35 !important;
+  font-weight:400 !important;
   text-align:center !important;
   text-wrap:balance;
   overflow-wrap:anywhere;
-  text-shadow:0 1px 5px rgba(0,0,0,.18) !important;
+  text-shadow:none !important;
 }
 #hummingProxyApp.hummingproxy-embedded .search-container {
   display:flex !important;
@@ -607,6 +612,22 @@
     }
 
 
+
+    #hummingProxyApp.hummingproxy-embedded .web-fullscreen-btn {
+      flex:0 0 auto !important;
+      min-width:100px !important;
+      width:auto !important;
+      min-height:34px !important;
+      margin:0 !important;
+      padding:7px 12px !important;
+      white-space:nowrap !important;
+      font-size:13px !important;
+    }
+    #hummingProxyApp:fullscreen .shell {
+      min-height:calc(100dvh - 24px) !important;
+      height:100% !important;
+    }
+
     /* Keep the HummingWeb viewport at an 18:9 maximum shape while leaving just enough
        document flow below it for the shared HRUL footer. */
     body.web-page {
@@ -664,12 +685,9 @@
   </style>
 </head>
 <body class="web-page">
-  <div class="web-controls"><span>HummingWeb</span><button id="webFullscreenBtn" class="utility-btn" type="button">Fullscreen</button></div>
+  <div class="web-controls"><span>HummingWeb</span></div>
   <div id="hummingProxyApp" class="hummingproxy-embedded">
     <div class="shell">
-        <header class="top-button-container">
-          <button type="button" id="homeBtnTop">Home</button>
-        </header>
         <div class="utility-controls-container">
           <span id="status" role="status">Starting proxy…</span>
           <button type="button" id="diagnosticsBtn">Diagnostics</button>
@@ -698,7 +716,7 @@
                 <button id="back" type="button" title="Back">←</button>
                 <button id="forward" type="button" title="Forward">→</button>
                 <button id="reload" type="button" title="Reload">↻</button>
-                <button id="homeBtn" type="button" title="Home">Home</button>
+                <button id="webFullscreenBtn" class="web-fullscreen-btn" type="button" title="Fullscreen">Fullscreen</button>
               </div>
               <form id="browserForm" class="browser-form">
                 <input id="browserAddress" type="text" autocomplete="off" spellcheck="false" aria-label="Browser address">
@@ -706,7 +724,6 @@
               </form>
               <button id="browserSettings" type="button" title="Settings">⚙</button>
               <button id="bookmarkToggle" type="button" title="Bookmark this page">☆</button>
-              <button id="expand" type="button" title="Fullscreen">⛶</button>
             </nav>
             <div id="bookmarkBar" class="bookmark-bar"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
             <div id="frameHost" class="iframe-sandbox-container">
@@ -793,25 +810,6 @@
       </div>
   </div>
   <script src="global-utils.js?v=20261202-exact-site-canvas-3"></script>
-  <script src="HummingEngine/app.js?v=20261201-integrated-tab-controls-v1"></script>
-  <script>
-    (() => {
-      const app = document.getElementById('hummingProxyApp');
-      const button = document.getElementById('webFullscreenBtn');
-      if (!app || !button) return;
-      button.addEventListener('click', async () => {
-        try {
-          if (document.fullscreenElement === app) await document.exitFullscreen();
-          else await app.requestFullscreen();
-        } catch (error) {
-          console.warn('Could not toggle HummingWeb fullscreen:', error);
-          button.textContent = 'Fullscreen unavailable';
-        }
-      });
-      document.addEventListener('fullscreenchange', () => {
-        button.textContent = document.fullscreenElement === app ? 'Exit fullscreen' : 'Fullscreen';
-      });
-    })();
-  </script>
+  <script src="HummingEngine/app.js?v=20261202-enter-fullscreen-heading-v2"></script>
 </body>
 </html>
