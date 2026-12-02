@@ -524,6 +524,36 @@
   #hummingProxyApp.hummingproxy-embedded .utility-controls-container { gap:5px !important; }
 }
 
+
+/* Integrated browser tabs: keep the close glyph visually inside the tab surface. */
+#hummingProxyApp.hummingproxy-embedded .browser .tab { gap:0 !important; }
+#hummingProxyApp.hummingproxy-embedded .browser .tab .tab-pick {
+  display:flex !important; align-items:center !important; gap:6px !important;
+  flex:1 1 auto !important; min-width:0 !important; min-height:32px !important;
+  margin:0 !important; padding:7px 9px !important;
+  border:0 !important; border-radius:0 !important;
+  background:transparent !important; box-shadow:none !important;
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  transform:none !important; text-align:left !important;
+}
+#hummingProxyApp.hummingproxy-embedded .browser .tab .tab-close {
+  display:grid !important; place-items:center !important;
+  flex:0 0 30px !important; width:30px !important; min-width:30px !important;
+  min-height:32px !important; height:auto !important;
+  margin:0 !important; padding:0 !important;
+  border:0 !important; border-radius:0 !important;
+  background:transparent !important; box-shadow:none !important;
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  transform:none !important; font-size:16px !important;
+  font-weight:500 !important; line-height:1 !important;
+}
+#hummingProxyApp.hummingproxy-embedded .browser .tab .tab-pick:hover,
+#hummingProxyApp.hummingproxy-embedded .browser .tab .tab-close:hover {
+  background:rgba(255,255,255,.10) !important;
+  border:0 !important; box-shadow:none !important; transform:none !important;
+}
+
+
     /* Critical visibility guard: keep the source app's hidden panels hidden even if another
        site stylesheet changes display rules. */
     #hummingProxyApp .hidden,
@@ -664,7 +694,7 @@
       </div>
   </div>
   <script src="global-utils.js?v=20261202-exact-site-canvas-3"></script>
-  <script src="HummingEngine/app.js?v=20261202-runtime-cache-recovery-v6"></script>
+  <script src="HummingEngine/app.js?v=20261201-integrated-tab-controls-v1"></script>
   <script>
     (() => {
       const app = document.getElementById('hummingProxyApp');
