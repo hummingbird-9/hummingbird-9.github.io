@@ -68,7 +68,7 @@ function readDirectSiteAppearance(){
     const declaredBackground=bodyStyle.getPropertyValue('--page-bg').trim();
     const baseMatch=declaredBackground.match(/#[0-9a-f]{3,8}/i);
     const baseColor=bodyStyle.getPropertyValue('--liquid-base').trim()||baseMatch?.[0]||'#30363b';
-    const backgroundStyle=['gradient','flat','liquid'].find(style=>body.classList.contains('background-style-'+style))||'gradient';
+    const backgroundStyle=['gradient','flat','liquid','image'].find(style=>body.classList.contains('background-style-'+style))||'gradient';
     const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>body.classList.contains('background-'+name))||'charcoal';
     return {
       baseColor,
