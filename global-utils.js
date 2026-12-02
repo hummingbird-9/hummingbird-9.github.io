@@ -288,12 +288,25 @@
     try {
       const bodyStyle = getComputedStyle(body);
       const rootStyle = getComputedStyle(document.documentElement);
+      const liquidTop = bodyStyle.getPropertyValue('--liquid-scene-top').trim();
+      const liquidMid = bodyStyle.getPropertyValue('--liquid-scene-mid').trim();
+      const liquidBottom = bodyStyle.getPropertyValue('--liquid-scene-bottom').trim();
+      const flatColor = bodyStyle.backgroundColor;
+      const flatIsTransparent = !flatColor || /rgba?\\(\\s*0\\s*,\\s*0\\s*,\\s*0\\s*,\\s*0\\s*\\)/i.test(flatColor);
+      const pageBackground = settings.backgroundStyle === 'liquid'
+        ? (liquidTop && liquidMid && liquidBottom
+          ? `linear-gradient(165deg,${liquidTop} 0%,${liquidMid} 48%,${liquidBottom} 100%)`
+          : (baseColor || backgroundSampleColor()))
+        : settings.backgroundStyle === 'flat'
+          ? (flatIsTransparent ? (baseColor || backgroundSampleColor()) : flatColor)
+          : (bodyStyle.getPropertyValue('--page-bg').trim() || baseColor || backgroundSampleColor());
       const appearance = {
         baseColor: bodyStyle.getPropertyValue('--liquid-base').trim() || baseColor || backgroundSampleColor(),
         accent: rootStyle.getPropertyValue('--accent').trim() || bodyStyle.getPropertyValue('--accent').trim() || '#A1FCA7',
         background: settings.background,
         backgroundStyle: settings.backgroundStyle,
-        pageBackground: bodyStyle.getPropertyValue('--page-bg').trim(),
+        pageBackground,
+        pageBackgroundVersion: 2,
         isLight: body.classList.contains('light-background'),
         updatedAt: Date.now()
       };
@@ -306,7 +319,6 @@
       console.info('Could not publish Hummingbird appearance:', error);
     }
   }
-
   function normalizeBackgroundForStyle(style) {
     const allowed = style === 'gradient'
       ? GRADIENT_BACKGROUND_PRESETS
