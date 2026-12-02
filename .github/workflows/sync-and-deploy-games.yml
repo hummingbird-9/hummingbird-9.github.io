@@ -66,47 +66,60 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import shutil
 
           root = Path.cwd()
           source = root / "games-source"
           stage = root / "games-stage"
           target = root / "games"
-
-          if stage.exists():
-              shutil.rmtree(stage)
-          stage.mkdir()
+          excluded_folders = {"GTA San Andreas", "PolyTrack  0.6.3 Ranked"}
+          ignored_names = {"_ext", ".git", "node_modules"}
 
           folders = sorted(
               folder for folder in source.iterdir()
-              if folder.is_dir() and (folder / "index.html").is_file()
+              if folder.is_dir()
+              and (folder / "index.html").is_file()
+              and folder.name not in excluded_folders
           )
           if not folders:
-              raise SystemExit("No game folders with index.html were found.")
+              raise SystemExit("No eligible game folders with index.html were found.")
 
-          def ignore_assets(directory, names):
-              return [name for name in names if name in {"_ext", ".git", "node_modules"}]
-
+          # Measure before copying. If the remaining mirror is still too large,
+          # preserve the existing games folder but continue to the HummingEngine build.
           file_count = 0
           total_bytes = 0
           for folder in folders:
-              destination = stage / folder.name
-              shutil.copytree(folder, destination, ignore=ignore_assets)
-              for file in destination.rglob("*"):
-                  if file.is_file():
-                      file_count += 1
-                      total_bytes += file.stat().st_size
+              for current, directories, filenames in os.walk(folder):
+                  directories[:] = [name for name in directories if name not in ignored_names]
+                  for filename in filenames:
+                      path = Path(current) / filename
+                      if path.is_file():
+                          file_count += 1
+                          total_bytes += path.stat().st_size
 
           mib = total_bytes / (1024 * 1024)
-          print(f"Prepared {len(folders)} games, {file_count} files, {mib:.1f} MiB.")
-          if total_bytes > 900 * 1024 * 1024:
-              raise SystemExit("Game mirror exceeds the 900 MiB GitHub Pages safety threshold.")
+          print(f"Eligible games: {len(folders)} folders, {file_count} files, {mib:.1f} MiB.")
+          print("Excluded user-requested folders: GTA San Andreas; PolyTrack  0.6.3 Ranked.")
 
-          if target.exists():
-              shutil.rmtree(target)
-          stage.rename(target)
-          (root / ".nojekyll").write_text("", encoding="utf-8")
-          print("Installed game folders in ./games for branch-based Pages publishing.")
+          if total_bytes > 900 * 1024 * 1024:
+              print("Game mirror still exceeds 900 MiB; keeping the previous ./games mirror and continuing with HummingEngine.")
+          else:
+              if stage.exists():
+                  shutil.rmtree(stage)
+              stage.mkdir()
+
+              def ignore_assets(directory, names):
+                  return [name for name in names if name in ignored_names]
+
+              for folder in folders:
+                  shutil.copytree(folder, stage / folder.name, ignore=ignore_assets)
+
+              if target.exists():
+                  shutil.rmtree(target)
+              stage.rename(target)
+              (root / ".nojekyll").write_text("", encoding="utf-8")
+              print("Installed eligible game folders in ./games for branch-based Pages publishing.")
           PY
 
       - name: Build HummingEngine for same-origin GitHub Pages hosting
