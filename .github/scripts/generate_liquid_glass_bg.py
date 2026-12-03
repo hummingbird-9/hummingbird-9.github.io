@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create the site's subdued 32:9 Liquid Glass backgrounds from one master."""
+"""Create the site's subdued 32:9 Liquid Glass backgrounds from one master at 2x resolution."""
 from pathlib import Path
 import argparse
 import numpy as np
@@ -41,7 +41,7 @@ def smooth_loop_edges(arr: np.ndarray, edge: int, edge_strip: int):
         np.clip(common_raw[:, None, :], 0, 255).astype("uint8"), "RGB"
     )
     common = np.asarray(
-        common_img.filter(ImageFilter.GaussianBlur(radius=22))
+        common_img.filter(ImageFilter.GaussianBlur(radius=44))
     ).astype(np.float32)[:, 0, :]
     for i in range(edge):
         t = i / (edge - 1)
@@ -73,15 +73,15 @@ def main():
     target_height = round(width * 9 / 32)
     top = max(0, (height - target_height) // 2)
     master = master.crop((0, top, width, top + target_height))
-    master = master.resize((2560, 720), Image.Resampling.LANCZOS)
+    master = master.resize((5120, 1440), Image.Resampling.LANCZOS)
     arr = np.asarray(master).astype(np.float32)
     height, width = arr.shape[:2]
 
     # Add only a tiny amount of organic surface ripple, not extra colored bands.
     x = np.arange(width, dtype=np.float32)[None, :]
     y = np.arange(height, dtype=np.float32)[:, None]
-    ripple = (1.10 * np.sin(2*np.pi*x/310 + 0.35*np.sin(2*np.pi*x/910)) +
-              0.48 * np.sin(2*np.pi*x/137 + 2*np.pi*y/520))
+    ripple = (2.20 * np.sin(2*np.pi*x/620 + 0.35*np.sin(2*np.pi*x/1820)) +
+              0.96 * np.sin(2*np.pi*x/274 + 2*np.pi*y/1040))
     region = np.exp(-((y - height*0.64) / (height*0.33)) ** 2)
     y_map = np.clip(y + ripple*region, 0, height-1)
     y0 = np.floor(y_map).astype(np.int32)
@@ -92,7 +92,7 @@ def main():
            (1 - np.broadcast_to(frac, (height,width)))[:, :, None] +
            arr[np.broadcast_to(y1, (height,width)), cols] *
            np.broadcast_to(frac, (height,width))[:, :, None])
-    edge, edge_strip = 210, 72
+    edge, edge_strip = 420, 144
     arr = smooth_loop_edges(arr, edge, edge_strip)
 
     luma = 0.2126*arr[:,:,0] + 0.7152*arr[:,:,1] + 0.0722*arr[:,:,2]
@@ -102,7 +102,7 @@ def main():
     palettes = {**GRADIENTS, **FLATS}
     for name, stops in palettes.items():
         image = colorize(tone, stops)
-        image = image.filter(ImageFilter.UnsharpMask(radius=1.2, percent=28, threshold=7))
+        image = image.filter(ImageFilter.UnsharpMask(radius=2.4, percent=32, threshold=7))
         pixels = np.asarray(image).copy()
         a = pixels[:, :edge_strip].mean(axis=1).astype(np.float32)
         b = pixels[:, -edge_strip:].mean(axis=1).astype(np.float32)
@@ -118,9 +118,9 @@ def main():
         pixels[:,0] = np.clip(seam,0,255).astype(np.uint8)
         pixels[:,-1] = pixels[:,0]
         path = output / f"{name}.png"
-        Image.fromarray(pixels, "RGB").save(path, "PNG", compress_level=2)
+        Image.fromarray(pixels, "RGB").save(path, "PNG", compress_level=3)
         check = np.asarray(Image.open(path).convert("RGB"))
-        if check.shape != (720,2560,3):
+        if check.shape != (1440,5120,3):
             raise SystemExit(f"Bad image dimensions: {path.name}: {check.shape}")
         if not np.array_equal(check[:,0], check[:,-1]):
             raise SystemExit(f"Loop edges do not match: {path.name}")
@@ -129,7 +129,7 @@ def main():
     actual = {p.stem for p in output.glob("*.png")}
     if actual != expected:
         raise SystemExit(f"PNG set mismatch: missing={expected-actual}, extra={actual-expected}")
-    print(f"Generated and verified {len(expected)} 2560x720 PNGs (32:9).")
+    print(f"Generated and verified {len(expected)} 5120x1440 PNGs (32:9).")
 
 if __name__ == "__main__":
     main()
