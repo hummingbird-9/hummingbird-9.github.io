@@ -644,7 +644,7 @@
     const selectedBackground = availableLiquidBackgrounds.has(settings.background)
       ? settings.background : 'charcoal';
     const imageName = selectedBackground === 'custom' ? 'custom' : selectedBackground;
-    const imageUrl = '/img/liquid-glass-bg/' + imageName + '.png?v=20261203-liquid-glass-new-v1';
+    const imageUrl = '/img/liquid-glass-bg/' + imageName + '.png?v=20261203-liquid-glass-2x-v1';
 
     let track = backdrop.querySelector('.liquid-glass-track');
     if (backdrop.dataset.loopVersion !== '5' || !track || track.children.length !== 2) {
