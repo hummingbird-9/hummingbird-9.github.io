@@ -783,6 +783,7 @@
       }
       updateGameAddress(game, activeHtml);
       applySearch();
+      document.body.classList.add('game-viewer-open');
       viewer.classList.add('is-open');
       viewer.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
@@ -804,6 +805,7 @@
       updateGameAddress(null);
       viewer.classList.remove('is-open');
       viewer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('game-viewer-open');
       document.body.style.overflow = '';
       activeGame = null;
       activeLoadToken++;
