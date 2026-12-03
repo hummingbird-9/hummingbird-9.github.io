@@ -3789,3 +3789,10 @@ body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liqui
   -webkit-mask-image:none !important;
   mask-image:none !important;
 }
+
+
+/* Hide the persistent site navigation while an embedded game is occupying the
+   screen. Keep the in-player game title and Close/Open-in-new-tab controls visible. */
+body.game-viewer-open #siteHeader {
+  display:none !important;
+}
