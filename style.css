@@ -3796,6 +3796,9 @@ body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel + .liqui
 body.game-viewer-open #siteHeader {
   display:none !important;
 }
+body.game-viewer-open #siteLegalFooter {
+  display:none !important;
+}
 
 
 /* Green & Blue is a restrained teal-to-blue gradient, not a rainbow palette. */
