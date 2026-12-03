@@ -203,3 +203,38 @@ body.theme-normal #siteHeader .site-header-actions a.site-tab {
     font-size:10.5px !important;
   }
 }
+
+
+/* Smaller navigation tabs — deliberately overrides theme-specific tab sizing. */
+:root body #siteHeader .site-header-actions a.site-tab {
+  box-sizing:border-box !important;
+  height:25px !important;
+  min-height:25px !important;
+  max-height:25px !important;
+  padding:1px 5px !important;
+  font-size:10px !important;
+  line-height:1 !important;
+}
+#siteHeader .site-header-actions {
+  min-height:29px !important;
+  height:29px !important;
+  gap:3px !important;
+}
+@media (max-width:900px) {
+  :root body #siteHeader .site-header-actions a.site-tab {
+    height:24px !important;
+    min-height:24px !important;
+    max-height:24px !important;
+    padding:1px 4px !important;
+    font-size:9.5px !important;
+  }
+}
+@media (max-width:540px) {
+  :root body #siteHeader .site-header-actions a.site-tab {
+    height:23px !important;
+    min-height:23px !important;
+    max-height:23px !important;
+    padding:1px 4px !important;
+    font-size:9px !important;
+  }
+}
