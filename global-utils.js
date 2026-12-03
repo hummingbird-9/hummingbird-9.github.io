@@ -769,8 +769,8 @@
       <a class="site-brand" href="index.html" aria-label="Home"><img src="${LOGO_URL}" alt="Home" width="270" height="124"></a>
       <nav class="site-header-actions" aria-label="Main navigation">
         <a class="site-tab" href="index.html">Home</a>
-        <a class="site-tab" href="gallery.html">View applications and projects</a>
-        <a class="site-tab" href="games.html">Browse games</a>
+        <a class="site-tab" href="gallery.html">Applications and projects</a>
+        <a class="site-tab" href="games.html">Games</a>
         <a class="site-tab" href="submit.html">Game feedback</a>
         <a class="site-tab" href="web.html">Search the HummingWeb</a>
         <a class="site-tab" href="chat.html">Chat</a>
