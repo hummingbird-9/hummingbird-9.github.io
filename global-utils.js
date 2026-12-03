@@ -19,6 +19,8 @@
     background: 'charcoal',
     backgroundStyle: 'gradient',
     movingBackground: 'flurry',
+    spaceBackground: 'andromeda-edge',
+    landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
     customBackground: '#ffffff',
     cornerRadius: 9,
@@ -132,12 +134,16 @@
     if (background === 'original' || background === 'gradient') background = 'classic';
     const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving'].includes(source.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
       ? source.backgroundStyle
       : DEFAULTS.backgroundStyle;
-    const movingBackground = ['flurry', 'andromeda-rotating', 'andromeda-edge', 'aurora', 'nebula', 'yosemite-sunset', 'yosemite-lake', 'snowy-lake'].includes(source.movingBackground)
+    const movingBackground = ['flurry', 'andromeda-rotating', 'snowy-lake'].includes(source.movingBackground)
       ? source.movingBackground
       : DEFAULTS.movingBackground;
+    const spaceBackground = ['andromeda-edge', 'andromeda-faceon', 'blue-rays', 'nebula'].includes(source.spaceBackground)
+      ? source.spaceBackground : DEFAULTS.spaceBackground;
+    const landscapeBackground = ['half-dome', 'yosemite-lake', 'snowy-lake'].includes(source.landscapeBackground)
+      ? source.landscapeBackground : DEFAULTS.landscapeBackground;
 
     // The legacy-compatible "auto" accent value is authoritative when old and new
     // preference fields disagree. New installs default to automatic accent as well.
@@ -160,6 +166,8 @@
       background,
       backgroundStyle,
       movingBackground,
+      spaceBackground,
+      landscapeBackground,
       autoAccent,
       surfaceStyle: ['glass', 'solid', 'minimal', 'flat'].includes(source.surfaceStyle)
         ? source.surfaceStyle
@@ -363,7 +371,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261203-moving-backgrounds-v2', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261203-moving-backgrounds-v3', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
@@ -483,6 +491,8 @@
         background: settings.background,
         backgroundStyle: settings.backgroundStyle,
         movingBackground: settings.movingBackground,
+        spaceBackground: settings.spaceBackground,
+        landscapeBackground: settings.landscapeBackground,
         pageBackground,
         backgroundSize: bodyStyle.backgroundSize || (settings.backgroundStyle === 'gradient' ? '320% 320%' : 'cover'),
         backgroundPosition: bodyStyle.backgroundPosition || (settings.backgroundStyle === 'gradient' ? '0% 48%' : 'center center'),
@@ -519,7 +529,7 @@
       'plain-background', 'background-classic', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
       'background-sand', 'background-green-blue', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
-      'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image', 'background-style-moving',
+      'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image', 'background-style-moving', 'background-style-space', 'background-style-landscapes',
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
@@ -529,7 +539,7 @@
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving'].includes(settings.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
@@ -698,7 +708,7 @@
   }
 
   function backgroundSampleColor() {
-    if (settings.backgroundStyle === 'moving') return '#142336';
+    if (['moving', 'space', 'landscapes'].includes(settings.backgroundStyle)) return '#142336';
     const samples = {
       classic: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
@@ -858,22 +868,34 @@
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
               <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
               <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false" disabled>PNG image</button>
+              <button class="settings-background-style-option" type="button" data-background-style="space" aria-pressed="false">Space</button>
+              <button class="settings-background-style-option" type="button" data-background-style="landscapes" aria-pressed="false">Landscapes</button>
               <button class="settings-background-style-option" type="button" data-background-style="moving" aria-pressed="false">Moving backgrounds</button>
             </div>
           </div>
+          <label class="settings-field settings-space-background-field" id="spaceBackgroundField"><span>Space background</span>
+            <select id="settingSpaceBackground" aria-label="Space background">
+              <option value="andromeda-edge">Andromeda — edge-on</option>
+              <option value="andromeda-faceon">Andromeda — face-on</option>
+              <option value="blue-rays">Blue star field</option>
+              <option value="nebula">Blue nebula</option>
+            </select>
+          </label>
+          <label class="settings-field settings-landscape-background-field" id="landscapeBackgroundField"><span>Landscape background</span>
+            <select id="settingLandscapeBackground" aria-label="Landscape background">
+              <option value="half-dome">Yosemite — Half Dome sunset</option>
+              <option value="yosemite-lake">Yosemite — clear lake</option>
+              <option value="snowy-lake">Snowy lake</option>
+            </select>
+          </label>
           <label class="settings-field settings-moving-background-field" id="movingBackgroundField"><span>Moving background</span>
             <select id="settingMovingBackground" aria-label="Moving background">
               <option value="flurry">Flurry — classic macOS</option>
               <option value="andromeda-rotating">Andromeda — slow rotation</option>
-              <option value="andromeda-edge">Andromeda — deep blue</option>
-              <option value="aurora">Blue aurora</option>
-              <option value="nebula">Nebula</option>
-              <option value="yosemite-sunset">Yosemite — Half Dome sunset</option>
-              <option value="yosemite-lake">Yosemite — Mirror Lake</option>
-              <option value="snowy-lake">Snowfall — winter lake</option>
+              <option value="snowy-lake">Snowfall — falling snow</option>
             </select>
           </label>
-          <p class="settings-description settings-moving-description">Andromeda rotates very slowly in place, with the surrounding star field held still. Snow falls over the winter lake. Flurry recreates the classic Mac screensaver.</p>
+          <p class="settings-description settings-moving-description">Flurry recreates the classic Mac screensaver. Andromeda's disk rotates over a fixed star field. Snow falls over the exact snowy lake photo.</p>
           <div class="settings-field settings-background-field"><span>Background</span>
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
@@ -1004,7 +1026,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
+      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingSpaceBackground: 'spaceBackground', settingLandscapeBackground: 'landscapeBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -1028,7 +1050,7 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
-        if (!['gradient', 'flat', 'liquid', 'image', 'moving'].includes(nextStyle)) return;
+        if (!['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(nextStyle)) return;
         if (nextStyle === 'image' && !customBackgroundImage) return;
         settings.backgroundStyle = nextStyle;
         normalizeBackgroundForStyle(nextStyle);
@@ -1170,7 +1192,7 @@
     if (!picker || !select) return;
     const mode = settings.backgroundStyle;
     const visibleGroup = mode === 'gradient' ? 'gradient' : mode === 'flat' ? 'flat' : 'all';
-    const isSpecialBackground = mode === 'image' || mode === 'moving';
+    const isSpecialBackground = ['image', 'moving', 'space', 'landscapes'].includes(mode);
     const backgroundField = document.querySelector('.settings-background-field');
     if (backgroundField) backgroundField.hidden = isSpecialBackground;
     picker.hidden = isSpecialBackground;
@@ -1178,6 +1200,10 @@
     if (movingField) movingField.hidden = mode !== 'moving';
     const movingDescription = document.querySelector('.settings-moving-description');
     if (movingDescription) movingDescription.hidden = mode !== 'moving';
+    const spaceField = document.getElementById('spaceBackgroundField');
+    if (spaceField) spaceField.hidden = mode !== 'space';
+    const landscapeField = document.getElementById('landscapeBackgroundField');
+    if (landscapeField) landscapeField.hidden = mode !== 'landscapes';
 
     picker.querySelectorAll('.settings-background-group').forEach(group => {
       group.hidden = visibleGroup !== 'all' && group.dataset.backgroundGroup !== visibleGroup;
@@ -1869,7 +1895,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingLandscapeBackground: settings.landscapeBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur, settingSurfaceStyle: settings.surfaceStyle,

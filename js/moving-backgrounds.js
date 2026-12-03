@@ -2,31 +2,29 @@
   'use strict';
   const currentScriptUrl = document.currentScript?.src || new URL('js/moving-backgrounds.js', location.href).href;
   const scriptBase = new URL('.', currentScriptUrl);
-  const imageSources = {
-    'andromeda-rotating': 'https://upload.wikimedia.org/wikipedia/commons/0/05/The_Andromeda_Galaxy_M31.jpg',
-    'andromeda-edge': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Andromeda_Galaxy_M31_-_Heic1502a_Full_resolution.jpg/1920px-Andromeda_Galaxy_M31_-_Heic1502a_Full_resolution.jpg',
-    aurora: 'https://images.unsplash.com/photo-1671991400325-9c60d839b375?auto=format&fit=crop&fm=jpg&q=80&w=2560',
-    nebula: 'https://images.unsplash.com/photo-1778352890441-6f0aa52003e0?auto=format&fit=crop&fm=jpg&q=80&w=2560',
-    'yosemite-sunset': 'https://images.unsplash.com/photo-1781824093311-803b9f9b7c5c?auto=format&fit=crop&fm=jpg&q=80&w=2560',
-    'yosemite-lake': 'https://images.unsplash.com/photo-1767304393462-a17ca5ff6b91?auto=format&fit=crop&fm=jpg&q=80&w=2560',
-    'snowy-lake': 'https://images.unsplash.com/photo-1768727552523-b1a2efe39512?auto=format&fit=crop&fm=jpg&q=80&w=2560'
+  const assetBase = new URL('../img/backgrounds/', scriptBase);
+  const spaceScenes = {
+    'andromeda-edge': 'andromeda-edge.webp',
+    'andromeda-faceon': 'andromeda-faceon.webp',
+    'blue-rays': 'blue-rays.webp',
+    nebula: 'nebula.webp'
   };
-  const scenes = {
+  const landscapeScenes = {
+    'half-dome': 'half-dome.webp',
+    'yosemite-lake': 'yosemite-lake.webp',
+    'snowy-lake': 'snowy-lake.webp'
+  };
+  const movingScenes = {
     flurry: { type: 'flurry' },
-    'andromeda-rotating': { type: 'galaxy', image: 'andromeda-rotating' },
-    'andromeda-edge': { type: 'photo', image: 'andromeda-edge' },
-    aurora: { type: 'photo', image: 'aurora' },
-    nebula: { type: 'photo', image: 'nebula' },
-    'yosemite-sunset': { type: 'photo', image: 'yosemite-sunset' },
-    'yosemite-lake': { type: 'photo', image: 'yosemite-lake' },
-    'snowy-lake': { type: 'snow', image: 'snowy-lake' }
+    'andromeda-rotating': { type: 'galaxy' },
+    'snowy-lake': { type: 'snow' }
   };
   let root = null;
   let activeKey = '';
   let cleanups = [];
   let flurryLoadPromise = null;
 
-  function asset(name) { return imageSources[name] || name; }
+  function asset(name) { return new URL(name, assetBase).href; }
   function addImage(parent, file, className) {
     const img = document.createElement('img');
     img.className = className;
@@ -50,7 +48,7 @@
     if (flurryLoadPromise) return flurryLoadPromise;
     flurryLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('flurry-background.js?v=20261203-moving-backgrounds-v2', scriptBase).href;
+      script.src = new URL('flurry-background.js?v=20261203-moving-backgrounds-v3', scriptBase).href;
       script.async = true;
       script.onload = () => typeof window.HBFlurryBackground === 'function'
         ? resolve() : reject(new Error('Flurry renderer did not initialize.'));
@@ -58,10 +56,6 @@
       document.head.appendChild(script);
     });
     return flurryLoadPromise;
-  }
-  function sizeGalaxy(disk) {
-    disk.style.width = '100%';
-    disk.style.height = '100%';
   }
   function startSnow(canvas) {
     const ctx = canvas.getContext('2d', { alpha: true });
@@ -121,20 +115,34 @@
     };
   }
   function apply(settings) {
-    if (!settings || settings.backgroundStyle !== 'moving') { stop(); return; }
-    const preset = scenes[settings.movingBackground] || scenes.flurry;
-    const animate = !settings.reducedMotion && !settings.lightweight
+    const mode = settings?.backgroundStyle;
+    const supported = mode === 'moving' || mode === 'space' || mode === 'landscapes';
+    if (!supported) { stop(); return; }
+    let kind = mode;
+    let choice;
+    if (mode === 'space') choice = settings.spaceBackground;
+    else if (mode === 'landscapes') choice = settings.landscapeBackground;
+    else choice = settings.movingBackground;
+    if (mode === 'space' && !spaceScenes[choice]) choice = 'andromeda-edge';
+    if (mode === 'landscapes' && !landscapeScenes[choice]) choice = 'half-dome';
+    if (mode === 'moving' && !movingScenes[choice]) choice = 'flurry';
+    const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
+      : mode === 'landscapes' ? { type: 'photo', image: landscapeScenes[choice] }
+      : movingScenes[choice];
+    const animate = mode === 'moving' && !settings.reducedMotion && !settings.lightweight
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const key = settings.movingBackground + ':' + (animate ? 'animated' : 'static');
+    const key = kind + ':' + choice + ':' + (animate ? 'animated' : 'static');
     if (root && activeKey === key && root.isConnected) return;
     stop();
     activeKey = key;
     root = document.createElement('div');
     root.id = 'hbMovingBackground';
-    root.dataset.preset = settings.movingBackground;
+    root.dataset.category = mode;
+    root.dataset.preset = choice;
     root.setAttribute('aria-hidden', 'true');
     document.body.prepend(root);
     if (animate) root.classList.add('is-animated');
+
     if (preset.type === 'flurry') {
       root.classList.add('is-flurry');
       if (!animate) { root.style.background = '#020711'; return; }
@@ -150,9 +158,8 @@
       return;
     }
     if (preset.type === 'galaxy') {
-      addImage(root, preset.image, 'hb-moving-photo');
-      const disk = addImage(root, preset.image, 'hb-galaxy-disk');
-      sizeGalaxy(disk);
+      addImage(root, 'andromeda-faceon.webp', 'hb-moving-photo');
+      addImage(root, 'andromeda-disk.webp', 'hb-galaxy-disk');
       return;
     }
     addImage(root, preset.image, 'hb-moving-photo');

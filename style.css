@@ -3893,3 +3893,72 @@ body.lightweight-mode #hbMovingBackground .hb-galaxy-disk { animation:none !impo
 @media(prefers-reduced-motion:reduce) {
   #hbMovingBackground .hb-galaxy-disk { animation:none !important; }
 }
+
+
+/* Local, user-supplied Space / Landscape images and their animation layers. */
+body.background-style-space,
+body.background-style-landscapes,
+body.background-style-moving {
+  position:relative;
+  isolation:isolate;
+  background:#07101c !important;
+  background-image:none !important;
+}
+body.background-style-space::before,
+body.background-style-space::after,
+body.background-style-landscapes::before,
+body.background-style-landscapes::after,
+body.background-style-moving::before,
+body.background-style-moving::after {
+  display:none !important;
+  content:none !important;
+  animation:none !important;
+}
+#hbMovingBackground {
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  pointer-events:none;
+  contain:strict;
+  background:#02050c;
+}
+#hbMovingBackground img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center center;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+#hbMovingBackground canvas {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+}
+#hbMovingBackground .hb-galaxy-disk {
+  opacity:.55;
+  transform:rotate(0deg);
+  transform-origin:50% 50%;
+  will-change:transform;
+}
+#hbMovingBackground.is-animated .hb-galaxy-disk {
+  animation:hbAndromedaRotation 21600s linear infinite;
+}
+#hbMovingBackground .hb-snow-canvas { z-index:2; }
+@keyframes hbAndromedaRotation {
+  from { transform:rotate(0deg); }
+  to { transform:rotate(360deg); }
+}
+body.game-viewer-open #hbMovingBackground { opacity:0; }
+body.reduced-motion #hbMovingBackground .hb-galaxy-disk,
+body.lightweight-mode #hbMovingBackground .hb-galaxy-disk { animation:none !important; }
+@media(prefers-reduced-motion:reduce) {
+  #hbMovingBackground .hb-galaxy-disk { animation:none !important; }
+}
