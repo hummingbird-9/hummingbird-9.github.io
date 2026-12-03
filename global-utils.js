@@ -2,6 +2,8 @@
   'use strict';
 
   // Keep the preference key used by the latest published site version so existing settings migrate cleanly.
+  const SITE_SCRIPT_URL = document.currentScript?.src || new URL('global-utils.js', location.href).href;
+  const SITE_ROOT_URL = new URL('.', SITE_SCRIPT_URL);
   const SETTINGS_KEY = 'hummingbird_site_preferences_v1';
   const LEGACY_SETTINGS_KEY = 'hummingbird-site-settings-v2';
   const LOGO_URL = 'img/humminglogo.png';
@@ -16,6 +18,7 @@
     brightness: 'normal',
     background: 'charcoal',
     backgroundStyle: 'gradient',
+    movingBackground: 'flurry',
     surfaceStyle: 'glass',
     customBackground: '#ffffff',
     cornerRadius: 9,
@@ -129,9 +132,12 @@
     if (background === 'original' || background === 'gradient') background = 'classic';
     const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image'].includes(source.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving'].includes(source.backgroundStyle)
       ? source.backgroundStyle
       : DEFAULTS.backgroundStyle;
+    const movingBackground = ['flurry', 'andromeda-rotating', 'andromeda-edge', 'aurora', 'nebula', 'yosemite-sunset', 'yosemite-lake', 'snowy-lake'].includes(source.movingBackground)
+      ? source.movingBackground
+      : DEFAULTS.movingBackground;
 
     // The legacy-compatible "auto" accent value is authoritative when old and new
     // preference fields disagree. New installs default to automatic accent as well.
@@ -153,6 +159,7 @@
       brightness: 'normal',
       background,
       backgroundStyle,
+      movingBackground,
       autoAccent,
       surfaceStyle: ['glass', 'solid', 'minimal', 'flat'].includes(source.surfaceStyle)
         ? source.surfaceStyle
@@ -349,6 +356,21 @@
     updateBackgroundImageControl();
   }
 
+  function ensureMovingBackgroundRuntime() {
+    if (window.HBMovingBackgrounds) {
+      window.HBMovingBackgrounds.apply(settings);
+      return;
+    }
+    if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
+    const script = document.createElement('script');
+    script.src = new URL('js/moving-backgrounds.js?v=20261203-moving-backgrounds-v2', SITE_ROOT_URL).href;
+    script.async = true;
+    script.dataset.hbMovingBackgrounds = 'true';
+    script.onload = () => window.HBMovingBackgrounds?.apply(settings);
+    script.onerror = () => console.warn('Moving background effects could not be loaded.');
+    document.head.appendChild(script);
+  }
+
   function initialize() {
     clearLegacyAccountData();
     clearHardRefreshMarker();
@@ -363,6 +385,7 @@
     }
     iconLinks.forEach(icon => { icon.href = DEFAULT_FAVICON; });
     applySettings();
+    ensureMovingBackgroundRuntime();
     readStoredBackgroundImage().then(blob => {
       if (blob) customBackgroundImage = URL.createObjectURL(blob);
       else if (settings.backgroundStyle === 'image') {
@@ -459,6 +482,7 @@
         accent: rootStyle.getPropertyValue('--accent').trim() || bodyStyle.getPropertyValue('--accent').trim() || '#A1FCA7',
         background: settings.background,
         backgroundStyle: settings.backgroundStyle,
+        movingBackground: settings.movingBackground,
         pageBackground,
         backgroundSize: bodyStyle.backgroundSize || (settings.backgroundStyle === 'gradient' ? '320% 320%' : 'cover'),
         backgroundPosition: bodyStyle.backgroundPosition || (settings.backgroundStyle === 'gradient' ? '0% 48%' : 'center center'),
@@ -495,7 +519,7 @@
       'plain-background', 'background-classic', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
       'background-sand', 'background-green-blue', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
-      'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image',
+      'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image', 'background-style-moving',
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
@@ -505,7 +529,7 @@
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image'].includes(settings.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
@@ -602,6 +626,7 @@
     body.style.setProperty('--accent', activeAccent);
     body.style.setProperty('--custom-page-background', settings.customBackground);
     applyBackgroundReadability(body);
+    window.HBMovingBackgrounds?.apply(settings);
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
     if (browserThemeColor) browserThemeColor.content = settings.backgroundStyle === 'liquid'
       ? liquidPalette['scene-mid']
@@ -673,6 +698,7 @@
   }
 
   function backgroundSampleColor() {
+    if (settings.backgroundStyle === 'moving') return '#142336';
     const samples = {
       classic: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
@@ -832,8 +858,22 @@
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
               <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
               <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false" disabled>PNG image</button>
+              <button class="settings-background-style-option" type="button" data-background-style="moving" aria-pressed="false">Moving backgrounds</button>
             </div>
           </div>
+          <label class="settings-field settings-moving-background-field" id="movingBackgroundField"><span>Moving background</span>
+            <select id="settingMovingBackground" aria-label="Moving background">
+              <option value="flurry">Flurry — classic macOS</option>
+              <option value="andromeda-rotating">Andromeda — slow rotation</option>
+              <option value="andromeda-edge">Andromeda — deep blue</option>
+              <option value="aurora">Blue aurora</option>
+              <option value="nebula">Nebula</option>
+              <option value="yosemite-sunset">Yosemite — Half Dome sunset</option>
+              <option value="yosemite-lake">Yosemite — Mirror Lake</option>
+              <option value="snowy-lake">Snowfall — winter lake</option>
+            </select>
+          </label>
+          <p class="settings-description settings-moving-description">Andromeda rotates very slowly in place, with the surrounding star field held still. Snow falls over the winter lake. Flurry recreates the classic Mac screensaver.</p>
           <div class="settings-field settings-background-field"><span>Background</span>
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
@@ -964,7 +1004,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBackground: 'background', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
+      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -988,7 +1028,7 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
-        if (!['gradient', 'flat', 'liquid', 'image'].includes(nextStyle)) return;
+        if (!['gradient', 'flat', 'liquid', 'image', 'moving'].includes(nextStyle)) return;
         if (nextStyle === 'image' && !customBackgroundImage) return;
         settings.backgroundStyle = nextStyle;
         normalizeBackgroundForStyle(nextStyle);
@@ -1130,9 +1170,14 @@
     if (!picker || !select) return;
     const mode = settings.backgroundStyle;
     const visibleGroup = mode === 'gradient' ? 'gradient' : mode === 'flat' ? 'flat' : 'all';
+    const isSpecialBackground = mode === 'image' || mode === 'moving';
     const backgroundField = document.querySelector('.settings-background-field');
-    if (backgroundField) backgroundField.hidden = mode === 'image';
-    picker.hidden = mode === 'image';
+    if (backgroundField) backgroundField.hidden = isSpecialBackground;
+    picker.hidden = isSpecialBackground;
+    const movingField = document.getElementById('movingBackgroundField');
+    if (movingField) movingField.hidden = mode !== 'moving';
+    const movingDescription = document.querySelector('.settings-moving-description');
+    if (movingDescription) movingDescription.hidden = mode !== 'moving';
 
     picker.querySelectorAll('.settings-background-group').forEach(group => {
       group.hidden = visibleGroup !== 'all' && group.dataset.backgroundGroup !== visibleGroup;
@@ -1143,7 +1188,7 @@
     });
 
     const customField = document.getElementById('customBackgroundField');
-    if (customField) customField.hidden = mode === 'image' || (mode !== 'flat' && settings.background !== 'custom');
+    if (customField) customField.hidden = isSpecialBackground || (mode !== 'flat' && settings.background !== 'custom');
     updateBackgroundImageControl();
 
     const trigger = picker.querySelector('#settingBackgroundTrigger');
@@ -1824,7 +1869,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur, settingSurfaceStyle: settings.surfaceStyle,

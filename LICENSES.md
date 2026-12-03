@@ -34,3 +34,18 @@ The credit must be prominent and link to the official project at https://ghp.hum
 ## Prior versions
 
 Earlier versions were previously published with MIT and, briefly, GNU AGPL notices, followed by HRUL v1.0 and v1.1. HRUL v1.2 applies to the current version going forward; it does not claim to revoke rights already granted for copies of earlier releases under their original terms.
+
+
+## Moving background image credits and licenses
+
+The optional photo backgrounds load directly from their creators' image hosts when selected.
+
+- **Andromeda — rotating:** "The Andromeda Galaxy M31" by Benjamin Inouye, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Andromeda_Galaxy_M31.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The photo is cropped around the central disk and slowly rotated; the surrounding sky stays stationary.
+- **Andromeda — deep blue:** NASA, ESA, J. Dalcanton, B.F. Williams, and L.C. Johnson (University of Washington), the PHAT team, and R. Gendler, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_M31_-_Heic1502a_Full_resolution.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Image credit: ESA/Hubble.
+- **Aurora:** Juho Luomala, [Unsplash](https://unsplash.com/photos/a-green-and-blue-aurora-over-a-snow-covered-field-cajr--7cYps), Unsplash License.
+- **Nebula:** Steve Busch, [Unsplash](https://unsplash.com/photos/a-blue-nebula-surrounded-by-stars-in-space-iwYjHg-kPv0), Unsplash License.
+- **Yosemite — Half Dome sunset:** Deep Doshi, [Unsplash](https://unsplash.com/photos/half-dome-mountain-at-sunset-with-pine-trees-A-k7E3u0-Gc), Unsplash License.
+- **Yosemite — Mirror Lake:** Frank, [Unsplash](https://unsplash.com/photos/mountain-landscape-with-a-reflective-lake-and-evergreen-trees-b60Etg8nVUg), Unsplash License.
+- **Snowfall — winter lake:** Norbert Buduczki, [Unsplash](https://unsplash.com/photos/a-serene-lake-during-a-heavy-snowfall-neGT8u50IGI), Unsplash License.
+
+The Flurry WebGL effect in `js/flurry-background.js` is adapted from [orta/flurry](https://github.com/orta/flurry) and distributed under the BSD 3-Clause License. Original work Copyright (c) 2002, Calum Robinson; modified work Copyright (c) 2026, Orta Therox. The full upstream license is preserved in `js/FLURRY-LICENSE.txt`.
