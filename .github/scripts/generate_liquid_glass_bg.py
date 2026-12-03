@@ -109,7 +109,7 @@ def main():
         seam_img = Image.fromarray(
             np.clip(((a+b)*0.5)[:,None,:],0,255).astype("uint8"), "RGB"
         )
-        seam = np.asarray(seam_img.filter(ImageFilter.GaussianBlur(radius=22))).astype(np.float32)[:,0,:]
+        seam = np.asarray(seam_img.filter(ImageFilter.GaussianBlur(radius=44))).astype(np.float32)[:,0,:]
         for i in range(edge):
             u = i/(edge-1)
             u = u*u*(3-2*u)
