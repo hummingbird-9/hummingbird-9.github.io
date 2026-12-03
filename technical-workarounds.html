@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#15171b">
+  <meta name="description" content="Practical guides for streaming your PC to a Chromebook and getting more out of your hardware.">
+  <title>Technical Workarounds | humming[bird]Tech</title>
+  <link rel="stylesheet" href="style.css?v=20261202-liquid-glass-32x9-v6">
+  <link rel="stylesheet" href="navigation.css?v=20261201-settings-headings-no-button-shine-1">
+  <link rel="shortcut icon" href="img/humming.png">
+  <style>
+    .workarounds-main{width:min(1040px,calc(100% - 36px));margin:52px auto 70px;color:var(--page-text);text-align:left}
+    .workarounds-heading{margin-bottom:28px}
+    .workarounds-eyebrow{margin:0 0 8px;color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .workarounds-heading h1{margin:0 0 10px;font-size:clamp(2rem,5vw,3.1rem);letter-spacing:-.035em}
+    .workarounds-lede{max-width:760px;margin:0;color:var(--page-muted);font-size:1.05rem;line-height:1.7}
+    .workaround-card{margin:18px 0;padding:clamp(18px,3vw,28px);border:1px solid var(--card-border,rgba(255,255,255,.13));border-radius:12px;background:var(--card-bg,rgba(255,255,255,.045));box-shadow:0 8px 28px rgba(0,0,0,.10)}
+    .workaround-card h2{margin:0 0 12px;font-size:1.42rem;letter-spacing:-.02em}
+    .workaround-card h3{margin:22px 0 8px;font-size:1.04rem}
+    .workaround-card p,.workaround-card li{line-height:1.7}
+    .workaround-card p{margin:9px 0}
+    .workaround-card ul,.workaround-card ol{padding-left:1.35rem}
+    .workaround-card li+li{margin-top:7px}
+    .workaround-note{margin:15px 0;padding:13px 15px;border-left:3px solid var(--accent);border-radius:7px;background:rgba(161,252,167,.07);line-height:1.65}
+    .workaround-warning{border-left-color:#e5b65c;background:rgba(229,182,92,.08)}
+    .workaround-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+    .workaround-links a{display:inline-flex;align-items:center;padding:9px 12px;border:1px solid var(--card-border,rgba(255,255,255,.18));border-radius:8px;color:var(--page-text);text-decoration:none;font-weight:700}
+    .workaround-links a:hover{border-color:var(--accent);color:var(--accent)}
+    .workaround-steps{counter-reset:steps;list-style:none;padding:0!important}
+    .workaround-steps li{position:relative;padding-left:42px;min-height:30px}
+    .workaround-steps li+li{margin-top:14px}
+    .workaround-steps li::before{counter-increment:steps;content:counter(steps);position:absolute;left:0;top:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#152018;font-size:.85rem;font-weight:900}
+    .workaround-card code{padding:2px 5px;border-radius:5px;background:rgba(127,127,127,.17);overflow-wrap:anywhere}
+    .workaround-muted{color:var(--page-muted);font-size:.92rem}
+    @media(max-width:600px){.workarounds-main{width:calc(100% - 24px);margin-top:32px}.workaround-card{padding:17px}}
+  </style>
+</head>
+<body class="gallery-body">
+  <main class="workarounds-main">
+    <header class="workarounds-heading">
+      <p class="workarounds-eyebrow">Guides · Compatibility · Workarounds</p>
+      <h1>Technical Workarounds</h1>
+      <p class="workarounds-lede">Practical ways to get around device limitations, make older hardware more useful, and connect your devices. Start with the simplest supported method before trying more advanced Chromebook setups.</p>
+    </header>
+
+    <section class="workaround-card" aria-labelledby="moonlight-title">
+      <h2 id="moonlight-title">Stream your gaming PC to a Chromebook</h2>
+      <p><strong>Recommended: MoonlightWeb.</strong> Install MoonlightWeb on the gaming PC, then open its stream page in Chrome on your Chromebook. The Chromebook does not need a Linux install, a special ChromeOS build, or Sh1mmer/Shimboot for this method.</p>
+      <div class="workaround-note"><strong>How it works:</strong> your PC does the game rendering and video encoding. The Chromebook acts as the browser-based screen, keyboard, mouse, and controller. Keep both devices on the same Wi-Fi network for the easiest first setup.</div>
+
+      <h3>1. Install MoonlightWeb on your PC</h3>
+      <ol class="workaround-steps">
+        <li>On the gaming PC, open the <a href="https://github.com/linckosz/moonlight-web/releases" target="_blank" rel="noopener noreferrer">MoonlightWeb releases page</a>.</li>
+        <li>Download the installer for your PC's operating system: Windows, macOS, or Linux. Install and launch it.</li>
+        <li>Complete the first-run setup. On Windows, allow MoonlightWeb through the firewall on your private/home network when prompted.</li>
+        <li>Keep MoonlightWeb running. Its host page shows the PC's available display(s); use its local-network address or the connection link it provides.</li>
+      </ol>
+
+      <h3>2. Connect from your Chromebook</h3>
+      <ol class="workaround-steps">
+        <li>Connect the Chromebook to the same home network as the PC.</li>
+        <li>Open the host address/link in Chrome on the Chromebook. Use the HTTPS/local link shown by MoonlightWeb rather than guessing an address or port.</li>
+        <li>If prompted, enter the access PIN shown by the host/admin page. Choose the PC display or desktop and start streaming.</li>
+        <li>Use fullscreen for a larger picture. Connect a controller to the Chromebook if you want gamepad input; keyboard and mouse input are also supported.</li>
+      </ol>
+
+      <h3>3. Tune the stream</h3>
+      <ul>
+        <li>Start at 720p and 30 or 60 FPS, then raise quality if the Chromebook and Wi-Fi can keep up.</li>
+        <li>Use 5 GHz Wi-Fi or Ethernet where possible. A wired gaming PC and a Chromebook close to the access point usually help.</li>
+        <li>If the picture stutters, lower bitrate or resolution before changing anything on the Chromebook.</li>
+        <li>For streaming away from home, use MoonlightWeb's explicit Internet Access setup and read its security guidance. Do not expose random ports or share your access PIN publicly.</li>
+      </ul>
+      <div class="workaround-links">
+        <a href="https://moonlightweb.top/" target="_blank" rel="noopener noreferrer">MoonlightWeb website ↗</a>
+        <a href="https://github.com/linckosz/moonlight-web/releases" target="_blank" rel="noopener noreferrer">Download releases ↗</a>
+        <a href="https://github.com/linckosz/moonlight-web" target="_blank" rel="noopener noreferrer">Source & documentation ↗</a>
+      </div>
+      <p class="workaround-muted">MoonlightWeb's release page lists current installers and requirements. The browser is the client; only the gaming PC needs the MoonlightWeb application.</p>
+    </section>
+
+    <section class="workaround-card" aria-labelledby="linux-title">
+      <h2 id="linux-title">Want Linux on the Chromebook?</h2>
+      <p>For the MoonlightWeb browser-streaming method above, you can skip this section. A Linux environment is only useful if you have another reason to run Linux applications or want to experiment with a different client.</p>
+      <h3>Shimboot</h3>
+      <p>Shimboot can boot a Debian-based Linux environment from a USB drive on supported Chromebook models. Compatibility depends on the Chromebook's board and firmware; it is not a universal Chromebook installer.</p>
+      <ol>
+        <li>Identify the Chromebook's board name and check whether the project supports it.</li>
+        <li>Read the current build and boot instructions before downloading or writing an image.</li>
+        <li>Use a spare USB drive and follow the project's instructions for preparing and booting the image.</li>
+        <li>Once Linux is running, use it for Linux applications you actually need. You can still use MoonlightWeb directly in ChromeOS for browser streaming.</li>
+      </ol>
+      <div class="workaround-links">
+        <a href="https://shimboot.ading.dev/" target="_blank" rel="noopener noreferrer">Shimboot guide ↗</a>
+        <a href="https://github.com/ading2210/shimboot" target="_blank" rel="noopener noreferrer">Shimboot source ↗</a>
+      </div>
+
+      <h3>Sh1mmer</h3>
+      <p>Sh1mmer is a model- and firmware-dependent Chromebook recovery-shim project, not a normal Linux installer. Its compatibility is limited and newer firmware may block the techniques it relies on. Read the project documentation carefully before doing anything.</p>
+      <div class="workaround-note workaround-warning"><strong>Important:</strong> only experiment on a Chromebook you own and are authorized to modify. Developer Mode and recovery operations can erase local data, reduce device security, or make a device unusable if the wrong image is used. Do not use these methods to bypass school or workplace management, enrollment, or device policies. Back up important files first and check compatibility for the exact model.</div>
+      <div class="workaround-links">
+        <a href="https://github.com/MercuryWorkshop/sh1mmer" target="_blank" rel="noopener noreferrer">Sh1mmer project & compatibility notes ↗</a>
+      </div>
+    </section>
+
+    <section class="workaround-card" aria-labelledby="troubleshooting-title">
+      <h2 id="troubleshooting-title">Quick troubleshooting</h2>
+      <ul>
+        <li><strong>Chromebook cannot open the host page:</strong> confirm MoonlightWeb is running, both devices are on the same network, and the PC firewall allows the connection.</li>
+        <li><strong>It connects but the stream is choppy:</strong> lower resolution/bitrate, move closer to the router, or use Ethernet for the PC.</li>
+        <li><strong>No gamepad input:</strong> reconnect the controller and check that ChromeOS recognizes it before opening the stream.</li>
+        <li><strong>Linux/USB boot does not work:</strong> stop and re-check the exact board, firmware, and project compatibility notes. Do not try random images from another Chromebook model.</li>
+      </ul>
+    </section>
+  </main>
+  <script src="global-utils.js?v=20261202-technical-workarounds-tab-v1"></script>
+</body>
+</html>
