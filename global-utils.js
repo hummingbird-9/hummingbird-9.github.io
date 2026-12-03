@@ -788,7 +788,7 @@
       navLayoutStyle.textContent = `
         @media (min-width:761px) {
           #siteHeader#siteHeader.site-header {
-            width:min(1700px,calc(100% - 48px)) !important;
+            width:min(1760px,calc(100% - 32px)) !important;
             max-width:none !important;
             height:34px !important;
             min-height:34px !important;
@@ -811,16 +811,17 @@
             overflow:visible !important;
           }
           #siteHeader#siteHeader .site-header-actions > a.site-tab {
-            display:flex !important;
-            flex:1 1 0 !important;
-            width:auto !important;
-            min-width:0 !important;
-            height:21px !important;
-            min-height:21px !important;
-            max-height:21px !important;
+            display:inline-flex !important;
+            flex:0 0 auto !important;
+            width:max-content !important;
+            min-width:max-content !important;
+            max-width:none !important;
+            height:22px !important;
+            min-height:22px !important;
+            max-height:22px !important;
             margin:0 !important;
-            padding:1px 3px !important;
-            font-size:9px !important;
+            padding:1px 6px !important;
+            font-size:10px !important;
             line-height:1 !important;
             white-space:nowrap !important;
             text-align:center !important;
