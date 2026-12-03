@@ -1,0 +1,63 @@
+name: Generate Liquid Glass wallpapers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/assets/liquid-glass-master-q50.webp.b64.part*"
+      - ".github/scripts/generate_liquid_glass_bg.py"
+      - ".github/workflows/build-liquid-glass-bg.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: liquid-glass-wallpapers
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decode source and generate PNG colorways
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check pillow numpy
+          cat .github/assets/liquid-glass-master-q50.webp.b64.part* | tr -d '\r\n' | base64 --decode > /tmp/liquid-glass-master.webp
+          python .github/scripts/generate_liquid_glass_bg.py --source /tmp/liquid-glass-master.webp --output img/liquid-glass-bg
+
+      - name: Commit the generated backgrounds
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add img/liquid-glass-bg/*.png
+          if git diff --cached --quiet; then
+            echo "Liquid Glass wallpapers are already up to date."
+            exit 0
+          fi
+          git commit -m "Replace Liquid Glass with refined 32:9 wallpapers"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            git fetch origin main
+            git rebase origin/main
+          done
+          echo "::error::Could not push generated Liquid Glass wallpapers."
+          exit 1
