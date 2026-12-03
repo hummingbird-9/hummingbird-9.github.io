@@ -772,7 +772,6 @@
         <a class="site-tab" href="gallery.html">View applications and projects</a>
         <a class="site-tab" href="games.html">Browse games</a>
         <a class="site-tab" href="submit.html">Game feedback</a>
-        <a class="site-tab" href="technical-workarounds.html">Technical Workarounds</a>
         <a class="site-tab" href="web.html">Search the HummingWeb</a>
         <a class="site-tab" href="chat.html">Chat</a>
         <a class="site-tab site-settings-tab" href="settings.html">Settings</a>
