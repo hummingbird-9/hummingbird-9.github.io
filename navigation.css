@@ -131,3 +131,38 @@ body.theme-normal #siteHeader .site-header-actions a.site-tab:not(.is-current):h
 body.theme-normal #siteHeader .site-header-actions a.site-settings-tab:not(.is-current)[aria-expanded="true"] {
   border-bottom:0 !important;
 }
+
+
+/* Compact the desktop masthead tabs without changing the wordmark artwork. */
+@media (min-width:761px) {
+  body.theme-normal #siteHeader.site-header {
+    height:48px !important;
+    min-height:48px !important;
+    padding:0 !important;
+  }
+  body.theme-normal #siteHeader .site-header-actions {
+    min-height:40px !important;
+    padding:0 !important;
+    gap:4px !important;
+  }
+}
+body.theme-normal #siteHeader .site-header-actions a.site-tab {
+  min-height:34px !important;
+  padding:3px 8px 4px !important;
+  font-size:12px !important;
+  line-height:1.1 !important;
+}
+@media (max-width:900px) {
+  body.theme-normal #siteHeader .site-header-actions a.site-tab {
+    min-height:32px !important;
+    padding:3px 6px !important;
+    font-size:11px !important;
+  }
+}
+@media (max-width:540px) {
+  body.theme-normal #siteHeader .site-header-actions a.site-tab {
+    min-height:30px !important;
+    padding:3px 5px !important;
+    font-size:10.5px !important;
+  }
+}
