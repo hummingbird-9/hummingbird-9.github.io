@@ -58,7 +58,7 @@
   };
   const GRADIENT_BACKGROUND_PRESETS = [
     'classic', 'forest', 'midnight', 'slate', 'sunrise',
-    'ocean', 'charcoal', 'lavender', 'sand'
+    'ocean', 'charcoal', 'lavender', 'sand', 'green-blue'
   ];
   const FLAT_BACKGROUND_PRESETS = [
     'paper', 'plain', 'custom', ...Object.keys(SOLID_BACKGROUND_COLORS)
@@ -127,7 +127,7 @@
     const brightness = 'normal';
     let background = source.background || DEFAULTS.background;
     if (background === 'original' || background === 'gradient') background = 'classic';
-    const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
+    const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
     const backgroundStyle = ['gradient', 'flat', 'liquid', 'image'].includes(source.backgroundStyle)
       ? source.backgroundStyle
@@ -494,7 +494,7 @@
       'theme-normal', 'theme-dark', 'theme-light', 'theme-contrast',
       'plain-background', 'background-classic', 'background-forest', 'background-midnight', 'background-slate',
       'background-sunrise', 'background-ocean', 'background-charcoal', 'background-lavender',
-      'background-sand', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
+      'background-sand', 'background-green-blue', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
       'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image',
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
@@ -572,7 +572,8 @@
       ocean: ['#032c3b', '#087f96', '#95e7df', '#20a3c0', '#032c3b'],
       charcoal: ['#090c10', '#46515b', '#d6dce3', '#56616c', '#090c10'],
       lavender: ['#211d3a', '#6a55a4', '#d3b2ef', '#866ed0', '#211d3a'],
-      sand: ['#473522', '#997247', '#f1d59c', '#ae8752', '#473522']
+      sand: ['#473522', '#997247', '#f1d59c', '#ae8752', '#473522'],
+      'green-blue': ['#042c24', '#155b63', '#a0d6e4', '#2d748c', '#042c24']
     };
     const liquidWavePalette = GRADIENT_BACKGROUND_PRESETS.includes(settings.background)
       ? (liquidGradientWavePalettes[settings.background] || liquidGradientWavePalettes.charcoal)
@@ -635,7 +636,7 @@
     // Use the pre-rendered PNG artwork for the selected preset instead of drawing SVG waves.
     const availableLiquidBackgrounds = new Set([
       'classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean',
-      'charcoal', 'lavender', 'sand', 'paper', 'plain',
+      'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'plain',
       'solid-black', 'solid-dark-gray', 'solid-gray', 'solid-red',
       'solid-orange', 'solid-yellow', 'solid-green', 'solid-blue',
       'solid-purple', 'solid-pink', 'custom'
@@ -643,10 +644,10 @@
     const selectedBackground = availableLiquidBackgrounds.has(settings.background)
       ? settings.background : 'charcoal';
     const imageName = selectedBackground === 'custom' ? 'custom' : selectedBackground;
-    const imageUrl = '/img/liquid-glass-bg/' + imageName + '.png';
+    const imageUrl = '/img/liquid-glass-bg/' + imageName + '.png?v=20261203-liquid-glass-new-v1';
 
     let track = backdrop.querySelector('.liquid-glass-track');
-    if (backdrop.dataset.loopVersion !== '4' || !track || track.children.length !== 2) {
+    if (backdrop.dataset.loopVersion !== '5' || !track || track.children.length !== 2) {
       backdrop.replaceChildren();
       track = document.createElement('div');
       track.className = 'liquid-glass-track';
@@ -657,7 +658,7 @@
         track.appendChild(panel);
       }
       backdrop.appendChild(track);
-      backdrop.dataset.loopVersion = '4';
+      backdrop.dataset.loopVersion = '5';
     }
 
     track.querySelectorAll('.liquid-glass-panel').forEach(panel => {
@@ -675,7 +676,7 @@
     const samples = {
       classic: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
-      sand: '#e3d2b2', paper: '#f4f1e8', plain: '#ffffff'
+      sand: '#e3d2b2', 'green-blue': '#147c89', paper: '#f4f1e8', plain: '#ffffff'
     };
     if (settings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(settings.customBackground)) return settings.customBackground;
     return SOLID_BACKGROUND_COLORS[settings.background] || samples[settings.background] || '#30363b';
@@ -837,7 +838,7 @@
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
                 <optgroup label="Gradient presets">
-                  <option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option>
+                  <option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="slate">Slate</option><option value="sunrise">Sunset</option><option value="ocean">Ocean</option><option value="charcoal">Charcoal</option><option value="lavender">Lavender</option><option value="sand">Sand</option><option value="green-blue">Green &amp; blue</option>
                 </optgroup>
                 <optgroup label="Flat colors">
                   <option value="paper">Paper</option><option value="plain">Plain white</option>
