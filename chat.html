@@ -40,13 +40,33 @@
       line-height:1.25;
       text-align:left;
     }
-    .chat-page-main > .content {
+    .chat-intro-row {
+      display:flex;
       flex:0 0 auto;
-      align-self:stretch;
-      width:100%;
-      max-width:none;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:8px 14px;
       margin:0 0 5px;
+    }
+    .chat-intro-row > .content {
+      flex:1 1 220px;
+      align-self:center;
+      width:auto;
+      max-width:none;
+      margin:0;
       text-align:left;
+    }
+    .chat-open-link {
+      display:inline-flex;
+      flex:0 0 auto;
+      align-items:center;
+      justify-content:center;
+      min-height:32px;
+      padding:6px 12px;
+      text-decoration:none;
+      font-size:.84rem;
+      white-space:nowrap;
     }
     .chat-frame {
       display:block;
@@ -69,7 +89,10 @@
 <body class="gallery-body chat-page">
   <main class="chat-page-main">
     <h1>Chat</h1>
-    <p class="content">Community discussion and messages.</p>
+    <div class="chat-intro-row">
+      <p class="content">Community discussion and messages.</p>
+      <a class="utility-btn chat-open-link" href="https://padlet.com/hummingbird9/hummingtech" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
+    </div>
     <iframe class="comments-frame chat-frame" src="https://padlet.com/hummingbird9/hummingtech" title="HummingbirdTech chat" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-write"></iframe>
   </main>
   <script src="global-utils.js?v=20261203-flurry-render-optimized-v1"></script>
