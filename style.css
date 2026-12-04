@@ -4128,5 +4128,66 @@ body.settings-page .site-settings-panel .settings-background-field .settings-bac
 }
 
 
+/* Keep native select popups readable; use the current accent for the active item. */
+select {
+  color-scheme:dark;
+}
+select option,
+select optgroup {
+  color:#f2f6f3 !important;
+  background-color:#1b2420 !important;
+}
+select option:checked {
+  color:#101710 !important;
+  background-color:var(--accent) !important;
+}
+select option:hover,
+select option:focus {
+  color:#fff !important;
+  background-color:color-mix(in srgb,var(--accent) 48%,#1b2420) !important;
+}
+body.theme-light select,
+body.plain-background select,
+body.background-paper select {
+  color-scheme:light;
+}
+body.theme-light select option,
+body.plain-background select option,
+body.background-paper select option,
+body.theme-light select optgroup,
+body.plain-background select optgroup,
+body.background-paper select optgroup {
+  color:#202820 !important;
+  background-color:#f4f7f3 !important;
+}
+body.theme-light select option:checked,
+body.plain-background select option:checked,
+body.background-paper select option:checked {
+  color:#101710 !important;
+  background-color:var(--accent) !important;
+}
 
-
+/* The custom background menu stays dark and readable, with selection states
+   driven by the user's active accent instead of a fixed green tint. */
+body.settings-page #siteSettingsPanel .settings-background-menu {
+  border-color:color-mix(in srgb,var(--accent) 40%,rgba(255,255,255,.2)) !important;
+  background:rgba(17,24,20,.97) !important;
+  color:#f3f7f4 !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-group-heading {
+  color:#aebbb1 !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option {
+  color:#f3f7f4 !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option:hover,
+body.settings-page #siteSettingsPanel .settings-background-option:focus-visible {
+  border-color:color-mix(in srgb,var(--accent) 72%,transparent) !important;
+  background:color-mix(in srgb,var(--accent) 26%,#172019) !important;
+  color:#fff !important;
+}
+body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
+  border-color:var(--accent) !important;
+  background:color-mix(in srgb,var(--accent) 38%,#172019) !important;
+  color:#fff !important;
+}

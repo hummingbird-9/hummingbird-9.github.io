@@ -17,7 +17,7 @@
   const DEFAULTS = {
     brightness: 'normal',
     background: 'charcoal',
-    backgroundStyle: 'gradient',
+    backgroundStyle: 'moving',
     movingBackground: 'flurry',
     spaceBackground: 'andromeda-edge',
     landscapeBackground: 'half-dome',
@@ -127,6 +127,19 @@
         stored.customContextMenu = false;
         localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, customContextMenu: false }));
         localStorage.setItem(contextMenuMigrationKey, '1');
+      }
+    } catch (_) {}
+    // Make the former untouched Charcoal + Gradient default become Flurry once.
+    // Explicitly chosen non-default background presets and styles remain unchanged.
+    try {
+      const flurryDefaultMigrationKey = 'hummingbird_flurry_default_background_v1';
+      if (!localStorage.getItem(flurryDefaultMigrationKey)) {
+        if (source.backgroundStyle === 'gradient' && source.background === 'charcoal') {
+          source.backgroundStyle = 'moving';
+          stored.backgroundStyle = 'moving';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, backgroundStyle: 'moving' }));
+        }
+        localStorage.setItem(flurryDefaultMigrationKey, '1');
       }
     } catch (_) {}
     // Appearance is controlled by the selected background now; old theme values are ignored.
