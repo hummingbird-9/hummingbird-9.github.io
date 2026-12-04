@@ -133,33 +133,33 @@ body.theme-normal #siteHeader .site-header-actions a.site-settings-tab:not(.is-c
 }
 
 
-/* Lighter, more transparent dark glass for bright/image backgrounds. */
+/* Very light smoky glass over bright wallpapers: keep the image clearly visible through tabs. */
 body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab,
 body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab,
 body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab {
-  background:linear-gradient(180deg,rgba(0,0,0,.27) 0%,rgba(0,0,0,.37) 54%,rgba(0,0,0,.45) 100%) !important;
-  background-color:rgba(0,0,0,.36) !important;
-  background-image:linear-gradient(180deg,rgba(0,0,0,.27) 0%,rgba(0,0,0,.37) 54%,rgba(0,0,0,.45) 100%) !important;
+  background:linear-gradient(180deg,rgba(8,12,18,.07) 0%,rgba(8,12,18,.11) 54%,rgba(8,12,18,.16) 100%) !important;
+  background-color:rgba(8,12,18,.11) !important;
+  background-image:linear-gradient(180deg,rgba(8,12,18,.07) 0%,rgba(8,12,18,.11) 54%,rgba(8,12,18,.16) 100%) !important;
   color:#fff !important;
-  border-color:rgba(255,255,255,.19) !important;
+  border-color:rgba(255,255,255,.22) !important;
   opacity:1 !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.19),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.15) !important;
-  backdrop-filter:blur(9px) saturate(115%) !important;
-  -webkit-backdrop-filter:blur(9px) saturate(115%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 2px 7px rgba(0,0,0,.08) !important;
+  backdrop-filter:blur(13px) saturate(128%) !important;
+  -webkit-backdrop-filter:blur(13px) saturate(128%) !important;
 }
 body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab:hover,
 body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab:hover,
 body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab:hover {
-  background:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.53)) !important;
-  background-color:rgba(0,0,0,.45) !important;
-  background-image:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.53)) !important;
+  background:linear-gradient(180deg,rgba(8,12,18,.13),rgba(8,12,18,.21)) !important;
+  background-color:rgba(8,12,18,.16) !important;
+  background-image:linear-gradient(180deg,rgba(8,12,18,.13),rgba(8,12,18,.21)) !important;
 }
 body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab.is-current,
 body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab.is-current,
 body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab.is-current {
-  background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.46)) !important;
-  background-color:rgba(0,0,0,.39) !important;
-  background-image:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.46)) !important;
+  background:linear-gradient(180deg,rgba(8,12,18,.09),rgba(8,12,18,.17)) !important;
+  background-color:rgba(8,12,18,.13) !important;
+  background-image:linear-gradient(180deg,rgba(8,12,18,.09),rgba(8,12,18,.17)) !important;
   color:var(--accent) !important;
   border-bottom-color:var(--accent) !important;
 }
