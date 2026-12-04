@@ -786,12 +786,14 @@
       || brightPhoto
       || relativeLuminance(backgroundSampleColor()) > 0.18;
     body.classList.toggle('light-background', isLight);
-    body.style.setProperty('--page-text', isLight ? '#111214' : '#f3faf5');
-    body.style.setProperty('--page-muted', isLight ? 'rgba(17,18,20,.78)' : 'rgba(243,250,245,.72)');
-    body.style.setProperty('--card-text', isLight ? '#111214' : '#f3faf5');
-    body.style.setProperty('--card-title', isLight ? '#111214' : 'var(--accent)');
-    body.style.setProperty('--panel-border', isLight ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.22)');
-    body.style.setProperty('color-scheme', isLight ? 'light' : 'dark');
+    // Keep the original white typography on every background. Contrast is
+    // provided by a soft shadow on glyphs, not by switching the text to black.
+    body.style.setProperty('--page-text', '#f3faf5');
+    body.style.setProperty('--page-muted', 'rgba(243,250,245,.82)');
+    body.style.setProperty('--card-text', '#f3faf5');
+    body.style.setProperty('--card-title', '#f3faf5');
+    body.style.setProperty('--panel-border', 'rgba(255,255,255,.22)');
+    body.style.setProperty('color-scheme', 'dark');
   }
 
   function accentColor(name) {
