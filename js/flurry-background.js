@@ -1,7 +1,7 @@
 // Flurry screensaver - WebGL port
 // Original by Calum Robinson, ported from C/OpenGL to WebGL
 
-window.HBFlurryBackground = function(canvas, timeline = {}) {
+window.HBFlurryBackground = function(canvas) {
 if (!canvas) return () => {};
 const lowPowerDevice = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 const gl = canvas.getContext('webgl', {
@@ -14,29 +14,11 @@ const gl = canvas.getContext('webgl', {
 if (!gl) return () => {};
 const pixelRatio = Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 0.8 : 1.25);
 const frameInterval = lowPowerDevice ? 1000 / 30 : 1000 / 60;
-const timelineSeed = Number.isFinite(timeline.seed) ? (Math.trunc(timeline.seed) >>> 0) : ((Math.random() * 4294967296) >>> 0);
-const timelineElapsed = Number.isFinite(timeline.elapsedSeconds) ? Math.max(0, timeline.elapsedSeconds) : 0;
-let randomState = timelineSeed || 0x6d2b79f5;
+const flurrySeed = (Math.random() * 4294967296) >>> 0;
+let randomState = flurrySeed || 0x6d2b79f5;
 function random() {
   randomState = (Math.imul(1664525, randomState) + 1013904223) >>> 0;
   return randomState / 4294967296;
-}
-function advanceRandom(steps) {
-  let remaining = Math.max(0, Math.floor(steps));
-  let accumulatedMultiplier = 1;
-  let accumulatedIncrement = 0;
-  let currentMultiplier = 1664525;
-  let currentIncrement = 1013904223;
-  while (remaining > 0) {
-    if (remaining % 2 === 1) {
-      accumulatedMultiplier = Math.imul(accumulatedMultiplier, currentMultiplier) >>> 0;
-      accumulatedIncrement = (Math.imul(accumulatedIncrement, currentMultiplier) + currentIncrement) >>> 0;
-    }
-    currentIncrement = Math.imul(currentMultiplier + 1, currentIncrement) >>> 0;
-    currentMultiplier = Math.imul(currentMultiplier, currentMultiplier) >>> 0;
-    remaining = Math.floor(remaining / 2);
-  }
-  randomState = (Math.imul(accumulatedMultiplier, randomState) + accumulatedIncrement) >>> 0;
 }
 
 // --- Constants (from Gl_saver.h / source) ---
@@ -89,7 +71,7 @@ const state = {
   glWidth: 0,
   glHeight: 0,
   streamExpansion: 100,
-  flurryRandomSeed: (timelineSeed / 4294967296) * 1000,
+  flurryRandomSeed: (flurrySeed / 4294967296) * 1000,
 };
 
 // --- Star ---
@@ -655,48 +637,6 @@ function buildSmokeGeometry() {
   return vertexCount;
 }
 
-// Rebuild the recent particle trail from the shared session timeline after a
-// page change, so Flurry continues at the same point instead of restarting.
-function primeSimulation(elapsedSeconds) {
-  const totalFrames = Math.max(0, Math.floor(elapsedSeconds * 60));
-  if (totalFrames === 0) return;
-  const warmFrames = Math.min(totalFrames, lowPowerDevice ? 36 : 90);
-  const firstFrame = totalFrames - warmFrames;
-
-  // Each earlier frame updates 12 sparks (108 random values); after the first
-  // frame, each update also emits five smoke particles (65 more random values).
-  const skippedRandomValues = firstFrame * 108 + Math.max(0, firstFrame - 1) * 65;
-  advanceRandom(skippedRandomValues);
-
-  smoke.frame = firstFrame;
-  smoke.nextParticle = (Math.max(0, firstFrame - 1) * NUM_STREAMS) % NUMSMOKEPARTICLES;
-  smoke.firstTime = firstFrame === 0;
-
-  if (firstFrame > 0) {
-    const previousTime = firstFrame / 60.0 + 0.001 + state.flurryRandomSeed;
-    state.fTime = previousTime;
-    state.fOldTime = previousTime;
-    state.fDeltaTime = 1 / 60;
-    updateStar(star);
-    smoke.old[0] = star.position[0];
-    smoke.old[1] = star.position[1];
-    smoke.old[2] = star.position[2];
-    smoke.lastParticleTime = previousTime;
-  }
-
-  for (let frame = firstFrame + 1; frame <= totalFrames; frame++) {
-    state.fOldTime = state.fTime;
-    state.fTime = frame / 60.0 + 0.001 + state.flurryRandomSeed;
-    state.fDeltaTime = 1 / 60;
-    state.drag = Math.pow(0.9965, state.fDeltaTime * 85.0);
-    state.dframe++;
-    updateStar(star);
-    for (let i = 0; i < sparks.length; i++) updateSpark(sparks[i]);
-    updateSmoke(smoke, star, sparks);
-  }
-}
-primeSimulation(timelineElapsed);
-
 // --- Main loop ---
 let startTime = null;
 let oldFrameTime = 0;
@@ -710,7 +650,7 @@ function animate(timestamp) {
   if (timestamp - lastDrawTimestamp < frameInterval) return;
   lastDrawTimestamp = timestamp;
 
-  if (startTime === null) startTime = timestamp - timelineElapsed * 1000.0;
+  if (startTime === null) startTime = timestamp;
   const t = (timestamp - startTime) / 1000.0 + 0.001;
 
   state.fOldTime = state.fTime;
