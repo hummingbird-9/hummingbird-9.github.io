@@ -64,7 +64,7 @@ body.theme-light {
 body.background-forest { --page-bg:radial-gradient(ellipse at 50% 0%,#1b6038,#0b321d 58%,#03140b); }
 body.background-midnight { --page-bg:radial-gradient(ellipse at 50% 0%,#293f70,#111d39 55%,#050914); }
 body.background-slate { --page-bg:linear-gradient(145deg,#30495e,#1c2d3d 55%,#0d151e); }
-body.background-sunrise { --page-bg:linear-gradient(135deg,#873638,#a84932 48%,#b96b2e); }
+body.background-sunrise { --page-bg:linear-gradient(135deg,#913b3b 0%,#c26a36 32%,#ae526c 68%); }
 body.custom-background { --page-bg: var(--custom-page-background,#ffffff); background: var(--page-bg); animation: none; }
 body.background-forest, body.background-midnight, body.background-slate, body.background-sunrise { background: var(--page-bg); }
 
@@ -1502,7 +1502,7 @@ body.theme-normal .site-settings-panel .settings-field input[type="color"] {
 body.background-forest { --page-bg:radial-gradient(ellipse at 50% 0%,#1b6038,#0b321d 58%,#03140b); }
 body.background-midnight { --page-bg:radial-gradient(ellipse at 50% 0%,#293f70,#111d39 55%,#050914); }
 body.background-slate { --page-bg:linear-gradient(145deg,#30495e,#1c2d3d 55%,#0d151e); }
-body.background-sunrise { --page-bg:linear-gradient(135deg,#873638,#a84932 48%,#b96b2e); }
+body.background-sunrise { --page-bg:linear-gradient(135deg,#913b3b 0%,#c26a36 32%,#ae526c 68%); }
 body.background-ocean { --page-bg:linear-gradient(145deg,#0a3445,#126170 55%,#061f30); }
 body.background-charcoal { --page-bg:linear-gradient(145deg,#333d47,#202933 58%,#10151b); }
 body.background-lavender { --page-bg:linear-gradient(145deg,#51436f,#65527f 55%,#2e283e); }
