@@ -592,26 +592,24 @@
       'background-sand', 'background-green-blue', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
       'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image', 'background-style-moving', 'background-style-space', 'background-style-landscapes',
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
-      'reduced-motion', 'compact-cards', 'hide-game-thumbnails', 'flurry-background'
+      'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
     const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
-    // Flurry is a dark screensaver scene, so keep its controls dark and glass-like.
-    // Saved brightness and surface preferences resume on other backgrounds.
-    const theme = flurryBackground ? 'dark' : (
+    // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
+    // The saved brightness preference is left untouched and resumes on other backgrounds.
+    const theme = flurryBackground ? 'normal' : (
       ['normal', 'dark', 'light', 'contrast'].includes(settings.brightness)
         ? settings.brightness : 'normal'
     );
     const surfaceStyle = ['glass', 'solid', 'minimal', 'flat'].includes(settings.surfaceStyle)
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
-    const activeSurfaceStyle = flurryBackground ? 'glass' : surfaceStyle;
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
-    body.classList.add(`theme-${theme}`, `surface-${activeSurfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
-    if (flurryBackground) body.classList.add('flurry-background');
+    body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
     if (backgroundStyle === 'image' && customBackgroundImage) {
       body.style.setProperty('background-image', 'url("' + customBackgroundImage + '")', 'important');
       body.style.setProperty('background-size', 'cover', 'important');
@@ -634,7 +632,7 @@
       body.style.setProperty('--solid-page-background', SOLID_BACKGROUND_COLORS[settings.background]);
     } else if (settings.background === 'custom') body.classList.add('custom-background');
     if (settings.lightweight) body.classList.add('lightweight-mode');
-    if (activeSurfaceStyle !== 'glass') body.classList.add('no-glass');
+    if (surfaceStyle !== 'glass') body.classList.add('no-glass');
     if (settings.reducedMotion) body.classList.add('reduced-motion');
     if (settings.compactCards) body.classList.add('compact-cards');
     if (settings.hideGameThumbnails) body.classList.add('hide-game-thumbnails');

@@ -3873,7 +3873,7 @@ body.background-style-moving::after {
   will-change:transform;
 }
 #hbMovingBackground.is-animated .hb-galaxy-disk {
-  animation:hbAndromedaRotation 240s linear infinite;
+  animation:hbAndromedaRotation 21600s linear infinite;
 }
 #hbMovingBackground .hb-snow-canvas { z-index:2; }
 @keyframes hbAndromedaRotation {
@@ -3942,7 +3942,7 @@ body.background-style-moving::after {
   will-change:transform;
 }
 #hbMovingBackground.is-animated .hb-galaxy-disk {
-  animation:hbAndromedaRotation 240s linear infinite;
+  animation:hbAndromedaRotation 21600s linear infinite;
 }
 #hbMovingBackground .hb-snow-canvas { z-index:2; }
 @keyframes hbAndromedaRotation {
@@ -4190,10 +4190,4 @@ body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
   border-color:var(--accent) !important;
   background:color-mix(in srgb,var(--accent) 38%,#172019) !important;
   color:#fff !important;
-}
-
-
-/* Preserve the original square navigation tabs while Flurry is selected. */
-body.flurry-background #siteHeader .site-tab {
-  border-radius:0 !important;
 }
