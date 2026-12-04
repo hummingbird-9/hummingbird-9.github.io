@@ -371,7 +371,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261203-flurry-soften-v1', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261203-flurry-normal-controls-v1', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
@@ -533,8 +533,13 @@
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
-    const theme = ['normal', 'dark', 'light', 'contrast'].includes(settings.brightness)
-      ? settings.brightness : 'normal';
+    const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+    // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
+    // The saved brightness preference is left untouched and resumes on other backgrounds.
+    const theme = flurryBackground ? 'normal' : (
+      ['normal', 'dark', 'light', 'contrast'].includes(settings.brightness)
+        ? settings.brightness : 'normal'
+    );
     const surfaceStyle = ['glass', 'solid', 'minimal', 'flat'].includes(settings.surfaceStyle)
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
     settings.surfaceStyle = surfaceStyle;
@@ -821,9 +826,12 @@
         && ['half-dome', 'yosemite-lake', 'snowy-lake'].includes(settings.landscapeBackground)) ||
       (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowy-lake') ||
       (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
-    const isLight = settings.brightness === 'light'
+    const flurryBackground = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+    const isLight = !flurryBackground && (
+      settings.brightness === 'light'
       || brightPhoto
-      || relativeLuminance(backgroundSampleColor()) > 0.18;
+      || relativeLuminance(backgroundSampleColor()) > 0.18
+    );
     body.classList.toggle('light-background', isLight);
     applyBrightNavigationGlass(body);
     // Keep the original white typography on every background. Contrast is

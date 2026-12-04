@@ -56,7 +56,7 @@
     if (flurryLoadPromise) return flurryLoadPromise;
     flurryLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('flurry-background.js?v=20261203-flurry-soften-v1', scriptBase).href;
+      script.src = new URL('flurry-background.js?v=20261203-flurry-normal-controls-v1', scriptBase).href;
       script.async = true;
       script.onload = () => typeof window.HBFlurryBackground === 'function'
         ? resolve() : reject(new Error('Flurry renderer did not initialize.'));

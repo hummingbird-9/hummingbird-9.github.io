@@ -19,7 +19,7 @@ const COLOR_INCOHERENCE = 0.15;
 const STREAM_SPEED = 450.0;
 const FIELD_SPEED = 12.0;
 const SERAPH_DISTANCE = 2000.0;
-const STREAM_SIZE = 18000.0;
+const STREAM_SIZE = 25000.0;
 const FIELD_RANGE = 1000.0;
 const STREAM_BIAS = 7.0;
 const FIELD_COHERENCE = 0;
@@ -262,7 +262,7 @@ function updateSmoke(smoke, star, sparks) {
         p.color[0] = sparks[i].color[0] * (1.0 + randBell(COLOR_INCOHERENCE));
         p.color[1] = sparks[i].color[1] * (1.0 + randBell(COLOR_INCOHERENCE));
         p.color[2] = sparks[i].color[2] * (1.0 + randBell(COLOR_INCOHERENCE));
-        p.color[3] = 0.78 * (1.0 + randBell(0.5 * COLOR_INCOHERENCE));
+        p.color[3] = 0.85 * (1.0 + randBell(0.5 * COLOR_INCOHERENCE));
         p.time = state.fTime;
         p.dead = false;
         p.animFrame = (Math.random() * 64) | 0;
@@ -460,7 +460,7 @@ const fragSrc = `
   uniform sampler2D uTexture;
   void main() {
     vec4 tex = texture2D(uTexture, vTexCoord);
-    gl_FragColor = vec4(vColor.rgb * tex.r * 1.8, vColor.a * tex.g * 1.05);
+    gl_FragColor = vec4(vColor.rgb * tex.r * 2.5, vColor.a * tex.g * 1.5);
   }
 `;
 
