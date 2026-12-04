@@ -682,6 +682,29 @@
     #hummingProxyApp .settings-panel.hidden,
     #hummingProxyApp .recovery-help.hidden,
     #hummingProxyApp .loader.hidden { display:none !important; }
+
+    /* Low-power Chromebook mode: keep HummingWeb responsive while embedded pages run. */
+    #hummingProxyApp.hb-low-power-ui {
+      animation:none !important;
+      background-size:cover !important;
+    }
+    #hummingProxyApp.hb-low-power-ui .brand-logo {
+      filter:none !important;
+    }
+    #hummingProxyApp.hb-low-power-ui :is(
+      button,.search-bar,.settings-panel,.diagnostics-panel,.recovery-help,
+      .viewport-navbar,.tabs-header,.bookmark-bar
+    ) {
+      backdrop-filter:none !important;
+      -webkit-backdrop-filter:none !important;
+      box-shadow:none !important;
+      transition:none !important;
+    }
+    #hummingProxyApp.hb-low-power-ui .tab,
+    #hummingProxyApp.hb-low-power-ui .tab .tab-pick,
+    #hummingProxyApp.hb-low-power-ui .tab .tab-close {
+      transition:none !important;
+    }
   </style>
 </head>
 <body class="web-page">
@@ -809,6 +832,15 @@
         <footer>Do captchas slowly. The scramjets launching the humminigbirds are so fast, you might get stuck in a loop.</footer>
       </div>
   </div>
+  <script>
+    (() => {
+      const cores = navigator.hardwareConcurrency || 8;
+      const memory = navigator.deviceMemory || 8;
+      if (cores <= 4 || memory <= 4) {
+        document.getElementById('hummingProxyApp')?.classList.add('hb-low-power-ui');
+      }
+    })();
+  </script>
   <script src="global-utils.js?v=20261203-flurry-chromebook-v1"></script>
   <script src="HummingEngine/app-runtime-v8.js?v=20261202-anura-fastest-relay-runtime-aliases-v1"></script>
 </body>
