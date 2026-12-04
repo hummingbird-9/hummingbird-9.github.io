@@ -834,7 +834,8 @@
       // so Morrowind is launched as a top-level tab from our own CDN instead of inside the
       // normal game iframe. Other games keep using the existing in-page viewer.
       if (game.folder === 'Morrowind') {
-        const target = GAME_FILES_ROOT + encodePath(game.folder + '/' + requestedHtml);
+        const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
+        const target = GAME_FILES_ROOT + encodePath(game.folder + '/' + targetFile);
         const popup = window.open(target, '_blank');
         if (!popup) {
           setStatus('Morrowind needs its own tab. Allow pop-ups for this site, then select it again.');
