@@ -525,10 +525,8 @@
     try {
       const bodyStyle = getComputedStyle(body);
       const rootStyle = getComputedStyle(document.documentElement);
-      const gradientLayer = settings.backgroundStyle === 'gradient'
-        ? document.getElementById('hbGradientBackground') : null;
-      const gradientLayerStyle = gradientLayer ? getComputedStyle(gradientLayer) : null;
-      const computedImage = gradientLayerStyle?.backgroundImage || bodyStyle.backgroundImage;
+      const gradientLayerStyle = null;
+      const computedImage = bodyStyle.backgroundImage;
       const pageBackground = computedImage && computedImage !== 'none'
         ? computedImage
         : (bodyStyle.backgroundColor || baseColor || backgroundSampleColor());
@@ -693,7 +691,7 @@
     body.style.setProperty('--accent', activeAccent);
     body.style.setProperty('--custom-page-background', settings.customBackground);
     applyBackgroundReadability(body);
-    syncGradientBackdrop(body, theme);
+    syncGradientBackdrop(body);
     window.HBMovingBackgrounds?.apply(settings);
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
     if (browserThemeColor) browserThemeColor.content = settings.backgroundStyle === 'liquid'
@@ -707,75 +705,11 @@
     publishSiteAppearance(body, liquidBase);
   }
 
-  let gradientAnimationFrame = 0;
-  let gradientAnimationStartedAt = 0;
-
-  function stopGradientBackdropMotion(layer) {
-    if (gradientAnimationFrame) cancelAnimationFrame(gradientAnimationFrame);
-    gradientAnimationFrame = 0;
-    gradientAnimationStartedAt = 0;
-    if (layer) {
-      layer.style.backgroundPosition = '0 0, 50% 50%';
-      layer.classList.add('is-still');
-    }
-  }
-
-  function syncGradientBackdrop(body, theme) {
-    let layer = document.getElementById('hbGradientBackground');
-    if (!body.classList.contains('background-style-gradient')) {
-      stopGradientBackdropMotion(layer);
-      layer?.remove();
-      return;
-    }
-
-    if (!layer) {
-      layer = document.createElement('div');
-      layer.id = 'hbGradientBackground';
-      layer.setAttribute('aria-hidden', 'true');
-      body.prepend(layer);
-    }
-
-    // Remove the decorative line overlay from any previously initialized layer.
-    if (layer.childElementCount) layer.replaceChildren();
-
-    const bodyStyle = getComputedStyle(body);
-    const gradient = bodyStyle.getPropertyValue('--page-bg').trim()
-      || bodyStyle.backgroundImage;
-    const overlay = theme === 'dark'
-      ? 'linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42))'
-      : theme === 'light'
-        ? 'linear-gradient(rgba(255,255,255,.36),rgba(255,255,255,.36))'
-        : 'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))';
-
-    layer.style.backgroundImage = overlay + ', ' + gradient;
-
-    const motionDisabled = Boolean(settings.lightweight || settings.reducedMotion);
-    if (motionDisabled) {
-      stopGradientBackdropMotion(layer);
-      return;
-    }
-
-    layer.classList.remove('is-still');
-    if (gradientAnimationFrame) return;
-
-    gradientAnimationStartedAt = performance.now();
-    const duration = 42000;
-    const animate = now => {
-      if (!document.body.contains(layer)
-        || !document.body.classList.contains('background-style-gradient')
-        || settings.lightweight
-        || settings.reducedMotion) {
-        stopGradientBackdropMotion(layer);
-        return;
-      }
-      const phase = ((now - gradientAnimationStartedAt) % duration) / duration;
-      const cosine = Math.cos(phase * Math.PI * 2);
-      const horizontal = (0.5 - 0.5 * cosine) * 100;
-      const vertical = 48 + (1 - cosine) * 2;
-      layer.style.backgroundPosition = '0 0, ' + horizontal.toFixed(2) + '% ' + vertical.toFixed(2) + '%';
-      gradientAnimationFrame = requestAnimationFrame(animate);
-    };
-    gradientAnimationFrame = requestAnimationFrame(animate);
+  function syncGradientBackdrop(body) {
+    // Remove the old injected overlay entirely. Gradient presets are now painted
+    // directly by the page's existing --page-bg rules, with no SVG/line layer.
+    const layer = document.getElementById('hbGradientBackground');
+    layer?.remove();
   }
 
   function mixHexColors(fromHex, toHex, amount) {
