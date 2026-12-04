@@ -4183,3 +4183,34 @@ html body.background-style-image #siteHeader .site-header-actions > a.site-tab.i
   background-image:none !important;
   border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
 }
+
+
+/* Keep the custom Background chooser aligned and the same width as the other select controls. */
+body.settings-page .site-settings-panel .settings-background-field {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:18px !important;
+}
+body.settings-page .site-settings-panel .settings-background-field > .settings-background-picker {
+  flex:0 1 260px !important;
+  width:min(260px,52%) !important;
+  max-width:260px !important;
+  min-width:140px !important;
+}
+body.settings-page .site-settings-panel .settings-background-field .settings-background-trigger {
+  width:100% !important;
+}
+@media(max-width:760px) {
+  body.settings-page .site-settings-panel .settings-background-field {
+    align-items:stretch !important;
+    flex-direction:column !important;
+    gap:6px !important;
+  }
+  body.settings-page .site-settings-panel .settings-background-field > .settings-background-picker {
+    flex:0 1 auto !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+  }
+}
