@@ -430,7 +430,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261203-flurry-normal-controls-v1', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261203-flurry-continuous-v1', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);

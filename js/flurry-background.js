@@ -1,11 +1,35 @@
 // Flurry screensaver - WebGL port
 // Original by Calum Robinson, ported from C/OpenGL to WebGL
 
-window.HBFlurryBackground = function(canvas) {
+window.HBFlurryBackground = function(canvas, timeline = {}) {
 if (!canvas) return () => {};
 const gl = canvas.getContext('webgl', { alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
 if (!gl) return () => {};
 const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+const timelineSeed = Number.isFinite(timeline.seed) ? (Math.trunc(timeline.seed) >>> 0) : ((Math.random() * 4294967296) >>> 0);
+const timelineElapsed = Number.isFinite(timeline.elapsedSeconds) ? Math.max(0, timeline.elapsedSeconds) : 0;
+let randomState = timelineSeed || 0x6d2b79f5;
+function random() {
+  randomState = (Math.imul(1664525, randomState) + 1013904223) >>> 0;
+  return randomState / 4294967296;
+}
+function advanceRandom(steps) {
+  let remaining = Math.max(0, Math.floor(steps));
+  let accumulatedMultiplier = 1;
+  let accumulatedIncrement = 0;
+  let currentMultiplier = 1664525;
+  let currentIncrement = 1013904223;
+  while (remaining > 0) {
+    if (remaining % 2 === 1) {
+      accumulatedMultiplier = Math.imul(accumulatedMultiplier, currentMultiplier) >>> 0;
+      accumulatedIncrement = (Math.imul(accumulatedIncrement, currentMultiplier) + currentIncrement) >>> 0;
+    }
+    currentIncrement = Math.imul(currentMultiplier + 1, currentIncrement) >>> 0;
+    currentMultiplier = Math.imul(currentMultiplier, currentMultiplier) >>> 0;
+    remaining = Math.floor(remaining / 2);
+  }
+  randomState = (Math.imul(accumulatedMultiplier, randomState) + accumulatedIncrement) >>> 0;
+}
 
 // --- Constants (from Gl_saver.h / source) ---
 const PI = Math.PI;
@@ -26,11 +50,11 @@ const FIELD_COHERENCE = 0;
 
 // --- Random helpers (from Std.h) ---
 function randFlt(min, max) {
-  return min + (max - min) * Math.random();
+  return min + (max - min) * random();
 }
 
 function randBell(scale) {
-  return scale * (1.0 - (Math.random() + Math.random() + Math.random()) / 1.5);
+  return scale * (1.0 - (random() + random() + random()) / 1.5);
 }
 
 function fastDistance2D(x, y) {
@@ -57,7 +81,7 @@ const state = {
   glWidth: 0,
   glHeight: 0,
   streamExpansion: 100,
-  flurryRandomSeed: Math.random() * 1000,
+  flurryRandomSeed: (timelineSeed / 4294967296) * 1000,
 };
 
 // --- Star ---
@@ -265,7 +289,7 @@ function updateSmoke(smoke, star, sparks) {
         p.color[3] = 0.85 * (1.0 + randBell(0.5 * COLOR_INCOHERENCE));
         p.time = state.fTime;
         p.dead = false;
-        p.animFrame = (Math.random() * 64) | 0;
+        p.animFrame = (random() * 64) | 0;
 
         smoke.nextParticle++;
         if (smoke.nextParticle >= NUMSMOKEPARTICLES) {
@@ -359,12 +383,12 @@ function generateTexture() {
     for (let i = 2; i < 30; i++) {
       for (let j = 2; j < 30; j++) {
         let speck = 1;
-        while (speck <= 32 && Math.random() < 0.5) {
+        while (speck <= 32 && random() < 0.5) {
           small[i * 32 + j] = Math.min(255, small[i * 32 + j] + speck);
           speck += speck;
         }
         speck = 1;
-        while (speck <= 32 && Math.random() < 0.5) {
+        while (speck <= 32 && random() < 0.5) {
           small[i * 32 + j] = Math.max(0, small[i * 32 + j] - speck);
           speck += speck;
         }
@@ -623,6 +647,49 @@ function buildSmokeGeometry() {
   return vertexCount;
 }
 
+// Rebuild the recent particle trail from the shared session timeline after a
+// page change, so Flurry continues at the same point instead of restarting.
+function primeSimulation(elapsedSeconds) {
+  const totalFrames = Math.max(0, Math.floor(elapsedSeconds * 60));
+  if (totalFrames === 0) return;
+  const warmFrames = Math.min(totalFrames, 180);
+  const firstFrame = totalFrames - warmFrames;
+
+  // Each earlier frame updates 12 sparks (108 random values); after the first
+  // frame, each update also emits five smoke particles (65 more random values).
+  const skippedRandomValues = firstFrame * 108 + Math.max(0, firstFrame - 1) * 65;
+  advanceRandom(skippedRandomValues);
+
+  smoke.frame = firstFrame;
+  smoke.nextParticle = (Math.max(0, firstFrame - 1) * NUM_STREAMS) % NUMSMOKEPARTICLES;
+  smoke.firstTime = firstFrame === 0;
+
+  if (firstFrame > 0) {
+    const previousTime = firstFrame / 60.0 + 0.001 + state.flurryRandomSeed;
+    state.fTime = previousTime;
+    state.fOldTime = previousTime;
+    state.fDeltaTime = 1 / 60;
+    updateStar(star);
+    smoke.old[0] = star.position[0];
+    smoke.old[1] = star.position[1];
+    smoke.old[2] = star.position[2];
+    smoke.lastParticleTime = previousTime;
+  }
+
+  for (let frame = firstFrame + 1; frame <= totalFrames; frame++) {
+    state.fOldTime = state.fTime;
+    state.fTime = frame / 60.0 + 0.001 + state.flurryRandomSeed;
+    state.fDeltaTime = 1 / 60;
+    state.drag = Math.pow(0.9965, state.fDeltaTime * 85.0);
+    state.dframe++;
+    updateStar(star);
+    for (let i = 0; i < sparks.length; i++) updateSpark(sparks[i]);
+    updateSmoke(smoke, star, sparks);
+    buildSmokeGeometry();
+  }
+}
+primeSimulation(timelineElapsed);
+
 // --- Main loop ---
 let startTime = null;
 let oldFrameTime = 0;
@@ -633,7 +700,7 @@ function animate(timestamp) {
   if (stopped) return;
   animationFrame = requestAnimationFrame(animate);
 
-  if (startTime === null) startTime = timestamp;
+  if (startTime === null) startTime = timestamp - timelineElapsed * 1000.0;
   const t = (timestamp - startTime) / 1000.0 + 0.001;
 
   state.fOldTime = state.fTime;

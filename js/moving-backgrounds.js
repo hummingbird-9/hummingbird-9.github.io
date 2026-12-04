@@ -23,6 +23,30 @@
   let activeKey = '';
   let cleanups = [];
   let flurryLoadPromise = null;
+  const FLURRY_TIMELINE_KEY = 'hummingbird_flurry_timeline_v1';
+
+  function getFlurryTimeline() {
+    let saved = null;
+    try {
+      const raw = window.sessionStorage.getItem(FLURRY_TIMELINE_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (_) {}
+    if (!saved || !Number.isFinite(saved.startedAt) || !Number.isFinite(saved.seed)) {
+      saved = {
+        startedAt: Date.now(),
+        seed: (Math.random() * 4294967296) >>> 0
+      };
+      try { window.sessionStorage.setItem(FLURRY_TIMELINE_KEY, JSON.stringify(saved)); } catch (_) {}
+    }
+    return {
+      seed: saved.seed >>> 0,
+      elapsedSeconds: Math.max(0, (Date.now() - saved.startedAt) / 1000)
+    };
+  }
+
+  function clearFlurryTimeline() {
+    try { window.sessionStorage.removeItem(FLURRY_TIMELINE_KEY); } catch (_) {}
+  }
 
   function asset(name) {
     if (typeof name !== 'string' || !name.trim()) {
@@ -56,7 +80,7 @@
     if (flurryLoadPromise) return flurryLoadPromise;
     flurryLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('flurry-background.js?v=20261203-flurry-normal-controls-v1', scriptBase).href;
+      script.src = new URL('flurry-background.js?v=20261203-flurry-continuous-v1', scriptBase).href;
       script.async = true;
       script.onload = () => typeof window.HBFlurryBackground === 'function'
         ? resolve() : reject(new Error('Flurry renderer did not initialize.'));
@@ -147,7 +171,7 @@
   function apply(settings) {
     const mode = settings?.backgroundStyle;
     const supported = mode === 'moving' || mode === 'space' || mode === 'landscapes';
-    if (!supported) { stop(); return; }
+    if (!supported) { clearFlurryTimeline(); stop(); return; }
     let kind = mode;
     let choice;
     if (mode === 'space') choice = settings.spaceBackground;
@@ -159,6 +183,8 @@
     const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
       : mode === 'landscapes' ? { type: 'photo', image: landscapeScenes[choice] }
       : movingScenes[choice];
+    if (preset.type !== 'flurry') clearFlurryTimeline();
+    const flurryTimeline = preset.type === 'flurry' ? getFlurryTimeline() : null;
     const animate = mode === 'moving' && !settings.reducedMotion && !settings.lightweight
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const key = kind + ':' + choice + ':' + (animate ? 'animated' : 'static');
@@ -182,7 +208,7 @@
       const currentRoot = root;
       loadFlurry().then(() => {
         if (root !== currentRoot || !canvas.isConnected) return;
-        const dispose = window.HBFlurryBackground(canvas);
+        const dispose = window.HBFlurryBackground(canvas, flurryTimeline);
         if (typeof dispose === 'function') cleanups.push(dispose);
       }).catch(error => console.warn('Flurry background is unavailable:', error));
       return;
