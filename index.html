@@ -21,12 +21,28 @@
     <header class="release-history-header">
       <div>
         <p class="release-history-kicker">Release history</p>
-        <h2 id="releaseHistoryTitle">Alpha 0.26</h2>
-        <p class="release-history-subtitle">Current alpha · Updated November 28, 2026</p>
+        <h2 id="releaseHistoryTitle">Beta 0.27</h2>
+        <p class="release-history-subtitle">Current beta · Updated December 3, 2026</p>
       </div>
       <span class="release-history-current">Current version</span>
     </header>
     <details class="release-note" open>
+      <summary><time datetime="2026-12-03">December 3, 2026</time><span>Beta 0.27 — Game additions, animated backgrounds, and HummingWeb improvements</span></summary>
+      <ul>
+        <li>Added Mizzurna Falls as a browser-playable WebAssembly port, with its split game-data files, fullscreen support, loading progress, keyboard controls, and setup documentation.</li>
+        <li>Added the preloaded Morrowind game-data package, including its manifest and 20-part archive.</li>
+        <li>Introduced Flurry and animated background presets, made Flurry the default, and extended animation across the available gradient themes.</li>
+        <li>Refined the animated backgrounds with smoother motion, subtle moving line details, updated gradient palettes, and improved image-background support.</li>
+        <li>Improved performance on lower-powered devices, including reducing background work while games are open and optimizing Flurry rendering.</li>
+        <li>Improved navigation-tab appearance with brighter accent colors, more consistent glass transparency, and better contrast over light wallpapers.</li>
+        <li>Improved HummingEngine address-bar updates so the displayed URL follows the page being visited.</li>
+        <li>Fixed HummingEngine search submission so searches no longer fall back to a full-page reload.</li>
+        <li>Improved Scramjet 2 recovery after service-worker restarts and made HummingEngine tabs more reliable when switching between them.</li>
+        <li>Moved the HummingProxy runtime to a stable path so the Pages sync process no longer removes it when rebuilding the HummingEngine directory.</li>
+        <li>Added working per-tab Back and Forward navigation, with session history available even when saving browsing history across reloads is turned off.</li>
+      </ul>
+    </details>
+    <details class="release-note">
       <summary><time datetime="2026-11-29">November 29, 2026</time><span>Alpha 0.26 — Local-use build distribution</span></summary>
       <ul>
         <li>updated HRUL to v1.2.</li>
