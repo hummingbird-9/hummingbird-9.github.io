@@ -61,10 +61,10 @@ body.theme-light {
   --card-text: #193525;
   --card-title: var(--accent);
 }
-body.background-forest { --page-bg: linear-gradient(130deg,#073b2b 0%,#0d6945 26%,#24a66a 54%,#8bb85a 78%,#164b39 100%); }
-body.background-midnight { --page-bg: linear-gradient(128deg,#10152f 0%,#233c76 28%,#425fbb 54%,#654c9f 78%,#171b48 100%); }
-body.background-slate { --page-bg: linear-gradient(135deg,#253b52 0%,#4f6d86 32%,#91a8b8 58%,#526e82 80%,#2d4255 100%); }
-body.background-sunrise { --page-bg: linear-gradient(125deg,#ff7777 0%,#f49ab8 28%,#ffd1a1 52%,#ffe07b 74%,#ff9a55 100%); }
+body.background-forest { --page-bg:radial-gradient(ellipse at 50% 0%,#1b6038,#0b321d 58%,#03140b); }
+body.background-midnight { --page-bg:radial-gradient(ellipse at 50% 0%,#293f70,#111d39 55%,#050914); }
+body.background-slate { --page-bg:linear-gradient(145deg,#30495e,#1c2d3d 55%,#0d151e); }
+body.background-sunrise { --page-bg:linear-gradient(135deg,#8c414b,#92556b 48%,#a66d3e); }
 body.custom-background { --page-bg: var(--custom-page-background,#ffffff); background: var(--page-bg); animation: none; }
 body.background-forest, body.background-midnight, body.background-slate, body.background-sunrise { background: var(--page-bg); }
 
@@ -856,10 +856,10 @@ body.lightweight-mode #bookmarkFilter { background:var(--panel); box-shadow:none
 .site-settings-tab[aria-expanded="true"] { border-color:var(--accent); background:var(--panel); color:var(--page-text); }
 body.theme-contrast { color-scheme:dark; --page-text:#fff; --page-muted:#ddd; --panel:#111; --panel-border:#aaa; --accent:#f4d35e; --card-text:#fff; --card-title:#f4d35e; background-color:#000; animation:none; }
 body.theme-contrast .site-tab,body.theme-contrast button,body.theme-contrast .utility-btn { border-color:#aaa; color:#fff; }
-body.background-ocean { --page-bg:linear-gradient(130deg,#06394c 0%,#087c87 28%,#16b8bb 55%,#247db7 80%,#082f67 100%); background:var(--page-bg); }
-body.background-charcoal { --page-bg:linear-gradient(135deg,#161b21 0%,#34404b 28%,#74808a 52%,#3b4854 76%,#151d26 100%); background:var(--page-bg); }
-body.background-lavender { --page-bg:linear-gradient(130deg,#39245f 0%,#7751b6 27%,#ba8ee8 52%,#e3a0d2 76%,#55438f 100%); background:var(--page-bg); }
-body.background-sand { --page-bg:linear-gradient(130deg,#825231 0%,#c28a4d 27%,#f0d08b 53%,#d8a76d 76%,#735035 100%); background:var(--page-bg); }
+body.background-ocean { --page-bg:linear-gradient(145deg,#0a3445,#126170 55%,#061f30); background:var(--page-bg); }
+body.background-charcoal { --page-bg:linear-gradient(145deg,#333d47,#202933 58%,#10151b); background:var(--page-bg); }
+body.background-lavender { --page-bg:linear-gradient(145deg,#51436f,#65527f 55%,#2e283e); background:var(--page-bg); }
+body.background-sand { --page-bg:linear-gradient(135deg,#725438,#a17c4d 52%,#4d3d2d); background:var(--page-bg); }
 body.background-paper { --page-bg:#e9e7df; background:var(--page-bg); color-scheme:light; --page-text:#282a27; --page-muted:#62645e; --panel:rgba(255,255,255,.82); --panel-border:rgba(40,42,39,.16); }
 body.theme-dark.background-paper { background:#252522; --page-text:#eee; --page-muted:#bbb; --panel:#32322e; --panel-border:#555; }
 body.surface-solid { --panel:#20242a; --panel-border:rgba(255,255,255,.2); }
@@ -1499,14 +1499,14 @@ body.theme-normal .site-settings-panel .settings-field input[type="color"] {
 }
 
 /* Keep every selectable backdrop visible, including when High Contrast is selected. */
-body.background-forest { --page-bg:linear-gradient(130deg,#073b2b 0%,#0d6945 26%,#24a66a 54%,#8bb85a 78%,#164b39 100%); }
-body.background-midnight { --page-bg:linear-gradient(128deg,#10152f 0%,#233c76 28%,#425fbb 54%,#654c9f 78%,#171b48 100%); }
-body.background-slate { --page-bg:linear-gradient(135deg,#253b52 0%,#4f6d86 32%,#91a8b8 58%,#526e82 80%,#2d4255 100%); }
-body.background-sunrise { --page-bg:linear-gradient(125deg,#ff7777 0%,#f49ab8 28%,#ffd1a1 52%,#ffe07b 74%,#ff9a55 100%); }
-body.background-ocean { --page-bg:linear-gradient(130deg,#06394c 0%,#087c87 28%,#16b8bb 55%,#247db7 80%,#082f67 100%); }
-body.background-charcoal { --page-bg:linear-gradient(135deg,#161b21 0%,#34404b 28%,#74808a 52%,#3b4854 76%,#151d26 100%); }
-body.background-lavender { --page-bg:linear-gradient(130deg,#39245f 0%,#7751b6 27%,#ba8ee8 52%,#e3a0d2 76%,#55438f 100%); }
-body.background-sand { --page-bg:linear-gradient(130deg,#825231 0%,#c28a4d 27%,#f0d08b 53%,#d8a76d 76%,#735035 100%); }
+body.background-forest { --page-bg:radial-gradient(ellipse at 50% 0%,#1b6038,#0b321d 58%,#03140b); }
+body.background-midnight { --page-bg:radial-gradient(ellipse at 50% 0%,#293f70,#111d39 55%,#050914); }
+body.background-slate { --page-bg:linear-gradient(145deg,#30495e,#1c2d3d 55%,#0d151e); }
+body.background-sunrise { --page-bg:linear-gradient(135deg,#8c414b,#92556b 48%,#a66d3e); }
+body.background-ocean { --page-bg:linear-gradient(145deg,#0a3445,#126170 55%,#061f30); }
+body.background-charcoal { --page-bg:linear-gradient(145deg,#333d47,#202933 58%,#10151b); }
+body.background-lavender { --page-bg:linear-gradient(145deg,#51436f,#65527f 55%,#2e283e); }
+body.background-sand { --page-bg:linear-gradient(135deg,#725438,#a17c4d 52%,#4d3d2d); }
 body.background-paper { --page-bg:#e9e7df; }
 body.solid-background {
   --page-bg:var(--solid-page-background,#000);
@@ -2623,7 +2623,7 @@ body.background-style-flat {
   animation:none !important;
 }
 body.background-sand:not(.background-style-liquid):not(.background-style-flat) {
-  --page-bg:linear-gradient(130deg,#825231 0%,#c28a4d 27%,#f0d08b 53%,#d8a76d 76%,#735035 100%);
+  --page-bg:linear-gradient(135deg,#725438,#a17c4d 52%,#4d3d2d);
   background-color:#e3d2b2 !important;
   background-image:var(--page-bg) !important;
   background-repeat:no-repeat !important;
@@ -3794,7 +3794,7 @@ body.game-viewer-open #siteLegalFooter {
 
 /* Green & Blue is a restrained teal-to-blue gradient, not a rainbow palette. */
 body.background-green-blue {
-  --page-bg:linear-gradient(130deg,#063b38 0%,#07877f 32%,#20bcb0 60%,#3285c2 100%);
+  --page-bg:linear-gradient(138deg,#04302f 0%,#07535d 48%,#102f63 100%);
   background-color:#06232d !important;
   background-image:var(--page-bg) !important;
   background-repeat:no-repeat !important;
