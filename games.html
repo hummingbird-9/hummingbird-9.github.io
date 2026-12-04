@@ -516,7 +516,7 @@
               const response = await fetch(gameAssetUrl(game, item.path));
               if (!response.ok) throw new Error('HTTP ' + response.status);
               const data = await response.arrayBuffer();
-              zip.file(relativePath, data);
+              zip.file(item.path, data);
             } catch (error) {
               failed.push(item.path + ' (' + error.message + ')');
             }
