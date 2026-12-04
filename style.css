@@ -4191,3 +4191,9 @@ body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
   background:color-mix(in srgb,var(--accent) 38%,#172019) !important;
   color:#fff !important;
 }
+
+
+/* Preserve the original square navigation tabs while Flurry is selected. */
+body.flurry-background #siteHeader .site-tab {
+  border-radius:0 !important;
+}
