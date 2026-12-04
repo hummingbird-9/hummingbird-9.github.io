@@ -2623,7 +2623,7 @@ body.background-style-flat {
   animation:none !important;
 }
 body.background-sand:not(.background-style-liquid):not(.background-style-flat) {
-  --page-bg:linear-gradient(135deg,#d8c7a8 0%,#eee4d1 52%,#cabb9b 100%);
+  --page-bg:linear-gradient(130deg,#825231 0%,#c28a4d 27%,#f0d08b 53%,#d8a76d 76%,#735035 100%);
   background-color:#e3d2b2 !important;
   background-image:var(--page-bg) !important;
   background-repeat:no-repeat !important;
