@@ -592,7 +592,7 @@
       'background-sand', 'background-green-blue', 'background-paper', 'custom-background', 'solid-background', 'light-background', 'lightweight-mode',
       'background-style-gradient', 'background-style-flat', 'background-style-liquid', 'background-style-image', 'background-style-moving', 'background-style-space', 'background-style-landscapes',
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
-      'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
+      'reduced-motion', 'compact-cards', 'hide-game-thumbnails', 'flurry-background'
     );
     const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
@@ -611,6 +611,7 @@
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
     body.classList.add(`theme-${theme}`, `surface-${activeSurfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
+    if (flurryBackground) body.classList.add('flurry-background');
     if (backgroundStyle === 'image' && customBackgroundImage) {
       body.style.setProperty('background-image', 'url("' + customBackgroundImage + '")', 'important');
       body.style.setProperty('background-size', 'cover', 'important');
