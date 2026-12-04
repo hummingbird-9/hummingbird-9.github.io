@@ -852,7 +852,7 @@ body.lightweight-mode #bookmarkFilter { background:var(--panel); box-shadow:none
 .site-header-actions { display:flex; flex:1 1 auto; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:7px; min-width:0; overflow-x:auto; scrollbar-width:thin; }
 .site-tab { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:38px; margin:0; padding:8px 12px; border:1px solid var(--panel-border); border-radius:9px; background:var(--panel); color:var(--page-text); box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.08); backdrop-filter:blur(var(--glass-blur)) saturate(130%); -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(130%); font:inherit; font-size:12px; font-weight:600; line-height:1.2; text-decoration:none; white-space:nowrap; cursor:pointer; transition:background .14s ease,border-color .14s ease,color .14s ease; }
 .site-tab:hover { transform:none; border-color:var(--accent); background:color-mix(in srgb,var(--panel) 78%,var(--accent) 22%); color:var(--page-text); }
-.site-tab.is-current { border-color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent),0 2px 8px rgba(0,0,0,.08); }
+.site-tab.is-current { border-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important; box-shadow:inset 0 -2px 0 var(--accent),0 2px 8px rgba(0,0,0,.08); }
 .site-settings-tab[aria-expanded="true"] { border-color:var(--accent); background:var(--panel); color:var(--page-text); }
 body.theme-contrast { color-scheme:dark; --page-text:#fff; --page-muted:#ddd; --panel:#111; --panel-border:#aaa; --accent:#f4d35e; --card-text:#fff; --card-title:#f4d35e; background-color:#000; animation:none; }
 body.theme-contrast .site-tab,body.theme-contrast button,body.theme-contrast .utility-btn { border-color:#aaa; color:#fff; }
@@ -1450,9 +1450,9 @@ body.theme-normal #siteHeader .site-tab:hover {
 }
 body.theme-normal #siteHeader .site-tab.is-current {
   opacity:1;
-  color:var(--accent);
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   border-color:transparent;
-  border-bottom:3px solid var(--accent);
+  border-bottom:3px solid color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   background:transparent;
   box-shadow:none;
 }
@@ -2477,8 +2477,8 @@ body.theme-normal .settings-eyebrow {
   color:var(--accent) !important;
 }
 body.theme-normal .site-header .site-tab.is-current {
-  border-bottom-color:var(--accent) !important;
-  color:var(--accent) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
 }
 
 
@@ -3392,9 +3392,9 @@ body.theme-normal #siteHeader .site-tab:hover {
 }
 body.theme-normal #siteHeader .site-tab.is-current {
   opacity:1 !important;
-  color:var(--accent) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   border-color:transparent !important;
-  border-bottom:3px solid var(--accent) !important;
+  border-bottom:3px solid color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   background:transparent !important;
   box-shadow:none !important;
 }
@@ -4107,8 +4107,8 @@ body.light-background #siteHeader .site-tab[aria-expanded="true"] {
   border-color:rgba(0,0,0,.20) !important;
 }
 body.light-background #siteHeader .site-tab.is-current {
-  color:var(--accent) !important;
-  border-bottom-color:var(--accent) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   background:rgba(0,0,0,.30) !important;
 }
 
@@ -4142,8 +4142,8 @@ body.light-background #siteHeader .site-settings-tab:hover {
   border-color:rgba(0,0,0,.44) !important;
 }
 body.light-background #siteHeader .site-tab.is-current {
-  color:var(--accent) !important;
-  border-bottom-color:var(--accent) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   background:rgba(0,0,0,.70) !important;
 }
 
@@ -4177,9 +4177,9 @@ html body.background-style-image #siteHeader .site-header-actions > a.site-tab:h
 html body.light-background #siteHeader .site-header-actions > a.site-tab.is-current,
 html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab.is-current,
 html body.background-style-image #siteHeader .site-header-actions > a.site-tab.is-current {
-  color:var(--accent) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
   background:rgba(0,0,0,.78) !important;
   background-color:rgba(0,0,0,.78) !important;
   background-image:none !important;
-  border-bottom-color:var(--accent) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
 }
