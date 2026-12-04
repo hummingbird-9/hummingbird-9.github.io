@@ -4103,12 +4103,14 @@ body.light-background.background-style-liquid .liquid-glass-backdrop .liquid-gla
   filter:brightness(.68) saturate(.82) contrast(1.06);
 }
 
-/* Shadow follows the logo PNG's non-transparent pixels only; no container or
-   border shadow is added to the header or logo wrapper. */
+/* Keep the logo shadow tied to the artwork's alpha pixels.
+   Remove the image box's rounded clipping, which can make the shadow look like a block. */
 #siteHeader .site-brand > img,
 .brand-logo,
 .home-hero-logo img {
+  border-radius:0 !important;
+  background:transparent !important;
   filter:
-    drop-shadow(0 1px 2px rgba(0,0,0,.78))
-    drop-shadow(0 0 8px rgba(0,0,0,.50)) !important;
+    drop-shadow(0 1px 2px rgba(0,0,0,.58))
+    drop-shadow(0 0 5px rgba(0,0,0,.34)) !important;
 }
