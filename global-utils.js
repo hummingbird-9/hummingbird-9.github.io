@@ -775,14 +775,22 @@
   }
 
   function applyBackgroundReadability(body) {
-    // Text contrast follows the chosen background even while the glass style is active.
-    const isLight = relativeLuminance(backgroundSampleColor()) > 0.18;
+    // The image presets need their own contrast hint: their color sample is not
+    // representative of the photo's overall brightness.
+    const brightPhoto =
+      (settings.backgroundStyle === 'landscapes'
+        && ['half-dome', 'yosemite-lake', 'snowy-lake'].includes(settings.landscapeBackground)) ||
+      (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowy-lake') ||
+      (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
+    const isLight = settings.brightness === 'light'
+      || brightPhoto
+      || relativeLuminance(backgroundSampleColor()) > 0.18;
     body.classList.toggle('light-background', isLight);
-    body.style.setProperty('--page-text', isLight ? '#202124' : '#f3faf5');
-    body.style.setProperty('--page-muted', isLight ? 'rgba(32,33,36,.72)' : 'rgba(243,250,245,.72)');
-    body.style.setProperty('--card-text', isLight ? '#202124' : '#f3faf5');
-    body.style.setProperty('--card-title', 'var(--accent)');
-    body.style.setProperty('--panel-border', isLight ? 'rgba(32,33,36,.2)' : 'rgba(255,255,255,.22)');
+    body.style.setProperty('--page-text', isLight ? '#111214' : '#f3faf5');
+    body.style.setProperty('--page-muted', isLight ? 'rgba(17,18,20,.78)' : 'rgba(243,250,245,.72)');
+    body.style.setProperty('--card-text', isLight ? '#111214' : '#f3faf5');
+    body.style.setProperty('--card-title', isLight ? '#111214' : 'var(--accent)');
+    body.style.setProperty('--panel-border', isLight ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.22)');
     body.style.setProperty('color-scheme', isLight ? 'light' : 'dark');
   }
 

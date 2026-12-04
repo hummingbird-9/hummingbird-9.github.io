@@ -4048,3 +4048,67 @@ body.background-style-gradient.reduced-motion::after { animation:none !important
   body.background-style-gradient::before { bottom:13vh; height:22vh; left:-34vw; width:168vw; }
   body.background-style-gradient::after { bottom:-7vh; height:24vh; left:-40vw; width:180vw; }
 }
+
+
+/* Bright backgrounds use black-tinted glass and dark typography for contrast. */
+body.light-background {
+  --page-text:#111214;
+  --page-muted:rgba(17,18,20,.78);
+  --card-text:#111214;
+  --card-title:#111214;
+  --panel:rgba(0,0,0,.075);
+  --panel-border:rgba(0,0,0,.22);
+  color:#111214 !important;
+}
+body.light-background :is(
+  h1,h2,h3,h4,p,span,label,small,li,dt,dd,
+  .content,.site-brand,.site-tab,.site-footer,.site-footer a,
+  .game-card h3,.game-card p,.game-folder-name,
+  .settings-description,.settings-section > h3,.settings-panel-heading,
+  .settings-field > span,.settings-background-style-label
+) {
+  color:#111214 !important;
+  text-shadow:none !important;
+}
+body.light-background.surface-glass :is(
+  .site-header,.game-card,.site-settings-panel,.site-settings-dialog,
+  .search-bar,.web-viewport,.comments-frame,
+  button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn,
+  select,textarea,input[type="search"],input[type="text"]
+):not(.context-item,.emergency-overlay-hint) {
+  color:#111214 !important;
+  border-color:rgba(0,0,0,.22) !important;
+  background:
+    linear-gradient(145deg,rgba(0,0,0,.12),rgba(0,0,0,.065) 52%,rgba(0,0,0,.035)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.62),
+    inset 0 -1px 0 rgba(0,0,0,.09),
+    0 4px 16px rgba(0,0,0,.12) !important;
+  backdrop-filter:blur(14px) saturate(128%) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(128%) !important;
+}
+body.light-background.surface-glass :is(.site-header,.game-card,.site-settings-panel,.site-settings-dialog) {
+  background-color:rgba(0,0,0,.065) !important;
+}
+body.light-background.surface-glass :is(button,.site-tab,.utility-btn,.open-page-btn,.site-control-btn):hover {
+  background:rgba(0,0,0,.13) !important;
+  border-color:rgba(0,0,0,.34) !important;
+}
+body.light-background.surface-glass :is(input,textarea,select,.search-bar)::placeholder {
+  color:rgba(17,18,20,.58) !important;
+}
+
+/* Darken the Liquid Glass artwork itself when it is used over a bright palette. */
+body.light-background.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  filter:brightness(.68) saturate(.82) contrast(1.06);
+}
+
+/* Shadow follows the logo PNG's non-transparent pixels only; no container or
+   border shadow is added to the header or logo wrapper. */
+#siteHeader .site-brand > img,
+.brand-logo,
+.home-hero-logo img {
+  filter:
+    drop-shadow(0 1px 2px rgba(0,0,0,.78))
+    drop-shadow(0 0 8px rgba(0,0,0,.50)) !important;
+}
