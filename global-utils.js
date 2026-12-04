@@ -525,9 +525,10 @@
     try {
       const bodyStyle = getComputedStyle(body);
       const rootStyle = getComputedStyle(document.documentElement);
-      const computedImage = settings.backgroundStyle === 'gradient'
-        ? rootStyle.backgroundImage
-        : bodyStyle.backgroundImage;
+      const gradientLayer = settings.backgroundStyle === 'gradient'
+        ? document.getElementById('hbGradientBackground') : null;
+      const gradientLayerStyle = gradientLayer ? getComputedStyle(gradientLayer) : null;
+      const computedImage = gradientLayerStyle?.backgroundImage || bodyStyle.backgroundImage;
       const pageBackground = computedImage && computedImage !== 'none'
         ? computedImage
         : (bodyStyle.backgroundColor || baseColor || backgroundSampleColor());
@@ -543,9 +544,9 @@
         spaceBackground: settings.spaceBackground,
         landscapeBackground: settings.landscapeBackground,
         pageBackground,
-        backgroundSize: settings.backgroundStyle === 'gradient' ? rootStyle.backgroundSize : (bodyStyle.backgroundSize || 'cover'),
-        backgroundPosition: settings.backgroundStyle === 'gradient' ? rootStyle.backgroundPosition : (bodyStyle.backgroundPosition || 'center center'),
-        backgroundRepeat: settings.backgroundStyle === 'gradient' ? rootStyle.backgroundRepeat : (bodyStyle.backgroundRepeat || 'no-repeat'),
+        backgroundSize: gradientLayerStyle?.backgroundSize || bodyStyle.backgroundSize || 'cover',
+        backgroundPosition: gradientLayerStyle?.backgroundPosition || bodyStyle.backgroundPosition || 'center center',
+        backgroundRepeat: gradientLayerStyle?.backgroundRepeat || bodyStyle.backgroundRepeat || 'no-repeat',
         backgroundMotion,
         pageBackgroundVersion: 3,
         isLight: body.classList.contains('light-background'),
@@ -613,7 +614,7 @@
     }
     body.style.removeProperty('--solid-page-background');
     if (settings.background === 'plain') body.classList.add('plain-background');
-    else if (['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'paper'].includes(settings.background)) {
+    else if (['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper'].includes(settings.background)) {
       body.classList.add(`background-${settings.background}`);
     } else if (Object.prototype.hasOwnProperty.call(SOLID_BACKGROUND_COLORS, settings.background)) {
       body.classList.add('solid-background');
@@ -624,27 +625,6 @@
     if (settings.reducedMotion) body.classList.add('reduced-motion');
     if (settings.compactCards) body.classList.add('compact-cards');
     if (settings.hideGameThumbnails) body.classList.add('hide-game-thumbnails');
-
-    // Apply gradient presets to the root document canvas. This bypasses legacy
-    // body background declarations that were still preventing the motion from showing.
-    const root = document.documentElement;
-    const gradientBackgroundActive = backgroundStyle === 'gradient';
-    root.classList.toggle('hb-gradient-background-active', gradientBackgroundActive);
-    root.classList.toggle('hb-gradient-motion-disabled', Boolean(settings.lightweight || settings.reducedMotion));
-    if (gradientBackgroundActive) {
-      const resolvedGradient = getComputedStyle(body).getPropertyValue('--page-bg').trim()
-        || getComputedStyle(body).backgroundImage;
-      root.style.setProperty('--hb-gradient-page-bg', resolvedGradient);
-      const gradientOverlay = theme === 'dark'
-        ? 'linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42))'
-        : theme === 'light'
-          ? 'linear-gradient(rgba(255,255,255,.36),rgba(255,255,255,.36))'
-          : 'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))';
-      root.style.setProperty('--hb-gradient-overlay', gradientOverlay);
-    } else {
-      root.style.removeProperty('--hb-gradient-page-bg');
-      root.style.removeProperty('--hb-gradient-overlay');
-    }
 
     const liquidBase = backgroundSampleColor();
     const liquidBackgroundIsLight = relativeLuminance(liquidBase) > 0.18;
@@ -679,7 +659,7 @@
       slate: '#a8c1d0',
       sunrise: '#f2a18b',
       ocean: '#8dd5d9',
-      charcoal: '#b5c2cc',
+      charcoal: '#dce4eb',
       lavender: '#c5afea',
       sand: '#e8cc98',
       'green-blue': '#8acbd0'
@@ -713,6 +693,7 @@
     body.style.setProperty('--accent', activeAccent);
     body.style.setProperty('--custom-page-background', settings.customBackground);
     applyBackgroundReadability(body);
+    syncGradientBackdrop(body, theme);
     window.HBMovingBackgrounds?.apply(settings);
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
     if (browserThemeColor) browserThemeColor.content = settings.backgroundStyle === 'liquid'
@@ -724,6 +705,76 @@
     updateBackgroundPicker();
     applyTabDisguise();
     publishSiteAppearance(body, liquidBase);
+  }
+
+  let gradientAnimationFrame = 0;
+  let gradientAnimationStartedAt = 0;
+
+  function stopGradientBackdropMotion(layer) {
+    if (gradientAnimationFrame) cancelAnimationFrame(gradientAnimationFrame);
+    gradientAnimationFrame = 0;
+    gradientAnimationStartedAt = 0;
+    if (layer) {
+      layer.style.backgroundPosition = '0 0, 50% 50%';
+      layer.classList.add('is-still');
+    }
+  }
+
+  function syncGradientBackdrop(body, theme) {
+    let layer = document.getElementById('hbGradientBackground');
+    if (!body.classList.contains('background-style-gradient')) {
+      stopGradientBackdropMotion(layer);
+      layer?.remove();
+      return;
+    }
+
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'hbGradientBackground';
+      layer.setAttribute('aria-hidden', 'true');
+      body.prepend(layer);
+    }
+
+    const bodyStyle = getComputedStyle(body);
+    const gradient = bodyStyle.getPropertyValue('--page-bg').trim()
+      || bodyStyle.backgroundImage;
+    const waveColor = bodyStyle.getPropertyValue('--gradient-wave-color').trim() || '#dce4eb';
+    const overlay = theme === 'dark'
+      ? 'linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42))'
+      : theme === 'light'
+        ? 'linear-gradient(rgba(255,255,255,.36),rgba(255,255,255,.36))'
+        : 'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))';
+
+    layer.style.backgroundImage = overlay + ', ' + gradient;
+    layer.style.setProperty('--gradient-wave-color', waveColor);
+
+    const motionDisabled = Boolean(settings.lightweight || settings.reducedMotion);
+    if (motionDisabled) {
+      stopGradientBackdropMotion(layer);
+      return;
+    }
+
+    layer.classList.remove('is-still');
+    if (gradientAnimationFrame) return;
+
+    gradientAnimationStartedAt = performance.now();
+    const duration = 42000;
+    const animate = now => {
+      if (!document.body.contains(layer)
+        || !document.body.classList.contains('background-style-gradient')
+        || settings.lightweight
+        || settings.reducedMotion) {
+        stopGradientBackdropMotion(layer);
+        return;
+      }
+      const phase = ((now - gradientAnimationStartedAt) % duration) / duration;
+      const cosine = Math.cos(phase * Math.PI * 2);
+      const horizontal = (0.5 - 0.5 * cosine) * 100;
+      const vertical = 48 + (1 - cosine) * 2;
+      layer.style.backgroundPosition = '0 0, ' + horizontal.toFixed(2) + '% ' + vertical.toFixed(2) + '%';
+      gradientAnimationFrame = requestAnimationFrame(animate);
+    };
+    gradientAnimationFrame = requestAnimationFrame(animate);
   }
 
   function mixHexColors(fromHex, toHex, amount) {
