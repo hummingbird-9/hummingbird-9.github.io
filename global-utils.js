@@ -806,8 +806,8 @@
         background:rgba(8,14,22,.065) !important;
         background-color:rgba(8,14,22,.065) !important;
         background-image:none !important;
-        color:color-mix(in srgb,var(--accent) 72%,#fff 28%) !important;
-        border-bottom-color:color-mix(in srgb,var(--accent) 72%,#fff 28%) !important;
+        color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+        border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
       }
     `;
     if (!existing) document.head.appendChild(style);

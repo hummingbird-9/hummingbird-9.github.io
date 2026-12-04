@@ -168,10 +168,10 @@ body.theme-normal.background-style-image #siteHeader .site-header-actions a.site
 /* Lighten the active navigation square's accent without changing the site's
    actual accent variable or other accent-colored UI. */
 #siteHeader .site-header-actions > a.site-tab.is-current {
-  color:color-mix(in srgb,var(--accent) 72%,#fff 28%) !important;
-  border-bottom-color:color-mix(in srgb,var(--accent) 72%,#fff 28%) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
 }
 #siteHeader .site-header-actions > a.site-tab.is-current:hover {
-  color:color-mix(in srgb,var(--accent) 72%,#fff 28%) !important;
-  border-bottom-color:color-mix(in srgb,var(--accent) 72%,#fff 28%) !important;
+  color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
+  border-bottom-color:color-mix(in srgb,var(--accent) 28%,#fff 72%) !important;
 }
