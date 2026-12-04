@@ -735,6 +735,26 @@
       body.prepend(layer);
     }
 
+    // Thin, seamless SVG strokes from the earlier liquid-glass treatment.
+    // Keep the selected page gradient underneath; these are only moving line accents.
+    const track = layer.querySelector('.hb-gradient-lines-track');
+    if (layer.dataset.lineVersion !== '1' || !track || track.children.length !== 2) {
+      const tile =
+        '<svg class="hb-gradient-lines-tile" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
+          '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M0 330 C200 210 200 210 400 330 S600 450 800 330 S1000 210 1200 330 S1400 450 1600 330" stroke="var(--gradient-wave-color,#dce4eb)" stroke-width="7" stroke-opacity=".055"/>' +
+            '<path d="M0 330 C200 210 200 210 400 330 S600 450 800 330 S1000 210 1200 330 S1400 450 1600 330" stroke="var(--gradient-wave-color,#dce4eb)" stroke-width="1.8" stroke-opacity=".46"/>' +
+            '<path d="M0 347 C200 227 200 227 400 347 S600 467 800 347 S1000 227 1200 347 S1400 467 1600 347" stroke="#ffffff" stroke-width="1" stroke-opacity=".17"/>' +
+            '<path d="M0 610 C200 500 200 500 400 610 S600 720 800 610 S1000 500 1200 610 S1400 720 1600 610" stroke="var(--gradient-wave-color,#dce4eb)" stroke-width="6" stroke-opacity=".045"/>' +
+            '<path d="M0 610 C200 500 200 500 400 610 S600 720 800 610 S1000 500 1200 610 S1400 720 1600 610" stroke="var(--gradient-wave-color,#dce4eb)" stroke-width="1.6" stroke-opacity=".34"/>' +
+            '<path d="M0 626 C200 516 200 516 400 626 S600 736 800 626 S1000 516 1200 626 S1400 736 1600 626" stroke="#ffffff" stroke-width=".9" stroke-opacity=".13"/>' +
+            '<path d="M0 145 C200 65 200 65 400 145 S600 225 800 145 S1000 65 1200 145 S1400 225 1600 145" stroke="var(--gradient-wave-color,#dce4eb)" stroke-width="1.4" stroke-opacity=".23"/>' +
+          '</g>' +
+        '</svg>';
+      layer.innerHTML = '<div class="hb-gradient-lines-track">' + tile + tile + '</div>';
+      layer.dataset.lineVersion = '1';
+    }
+
     const bodyStyle = getComputedStyle(body);
     const gradient = bodyStyle.getPropertyValue('--page-bg').trim()
       || bodyStyle.backgroundImage;
