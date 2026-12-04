@@ -1007,27 +1007,26 @@
           </div>
           <label class="settings-field settings-space-background-field" id="spaceBackgroundField"><span>Space background</span>
             <select id="settingSpaceBackground" aria-label="Space background">
-              <option value="andromeda-edge">Andromeda — edge-on</option>
-              <option value="andromeda-faceon">Andromeda — face-on</option>
+              <option value="andromeda-edge">Andromeda Edge-on</option>
+              <option value="andromeda-faceon">Andromeda Face-on</option>
               <option value="blue-rays">Blue star field</option>
               <option value="nebula">Blue nebula</option>
             </select>
           </label>
           <label class="settings-field settings-landscape-background-field" id="landscapeBackgroundField"><span>Landscape background</span>
             <select id="settingLandscapeBackground" aria-label="Landscape background">
-              <option value="half-dome">Yosemite — Half Dome sunset</option>
-              <option value="yosemite-lake">Yosemite — clear lake</option>
-              <option value="snowy-lake">Snowy lake</option>
+              <option value="half-dome">Half Dome</option>
+              <option value="yosemite-lake">Yosemite Lake</option>
+              <option value="snowy-lake">Snowy Lake</option>
             </select>
           </label>
           <label class="settings-field settings-moving-background-field" id="movingBackgroundField"><span>Moving background</span>
             <select id="settingMovingBackground" aria-label="Moving background">
-              <option value="flurry">Flurry — classic macOS</option>
-              <option value="andromeda-rotating">Andromeda — slow rotation</option>
-              <option value="snowy-lake">Snowfall — falling snow</option>
+              <option value="flurry">Flurry</option>
+              <option value="andromeda-rotating">Andromeda</option>
+              <option value="snowy-lake">Snowy Lake</option>
             </select>
           </label>
-          <p class="settings-description settings-moving-description">Flurry recreates the classic Mac screensaver. Andromeda's disk rotates over a fixed star field. Snow falls over the exact snowy lake photo.</p>
           <div class="settings-field settings-background-field"><span>Background</span>
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
@@ -1340,8 +1339,6 @@
     picker.hidden = isSpecialBackground;
     const movingField = document.getElementById('movingBackgroundField');
     if (movingField) movingField.hidden = mode !== 'moving';
-    const movingDescription = document.querySelector('.settings-moving-description');
-    if (movingDescription) movingDescription.hidden = mode !== 'moving';
     const spaceField = document.getElementById('spaceBackgroundField');
     if (spaceField) spaceField.hidden = mode !== 'space';
     const landscapeField = document.getElementById('landscapeBackgroundField');
