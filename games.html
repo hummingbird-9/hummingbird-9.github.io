@@ -669,7 +669,8 @@
       })();
 
       if (!forceRefresh && cached && Array.isArray(cached.games) && Date.now() - cached.savedAt < CACHE_TTL) {
-        games = cached.games;
+        // Drop entries excluded after an older catalog was cached in this browser.
+        games = cached.games.filter(game => game && game.folder !== 'PolyTrack  0.6.3 Ranked');
         // Refresh the small cover manifest even when the larger game catalog is cached.
         // This lets browsers pick up newly indexed covers without waiting for catalog expiry.
         try {
