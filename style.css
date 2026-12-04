@@ -4129,7 +4129,7 @@ body.settings-page .site-settings-panel .settings-background-field .settings-bac
 
 /* A real fixed DOM backdrop avoids browser/body background propagation quirks.
    Every gradient preset gets the same slow drift and the same soft curved line detail. */
-body.background-style-gradient {
+html body.background-style-gradient:not(.background-style-liquid):not(.background-style-flat) {
   position:relative !important;
   isolation:isolate !important;
   background:transparent !important;
