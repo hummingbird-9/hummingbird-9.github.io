@@ -1530,8 +1530,9 @@ body.background-paper {
   background-image:var(--page-bg) !important;
   background-repeat:no-repeat !important;
   background-size:cover !important;
-  background-attachment:fixed !important;
-  animation:none !important;
+  background-attachment:scroll !important;
+  background-size:300% 300% !important;
+  animation:gradientBG 24s ease infinite !important;
 }
 body.theme-dark.background-forest,
 body.theme-dark.background-midnight,
@@ -3798,7 +3799,9 @@ body.background-green-blue {
   background-image:var(--page-bg) !important;
   background-repeat:no-repeat !important;
   background-size:cover !important;
-  background-attachment:fixed !important;
+  background-attachment:scroll !important;
+  background-size:300% 300% !important;
+  animation:gradientBG 24s ease infinite !important;
 }
 body.theme-dark.background-green-blue {
   background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--page-bg) !important;
