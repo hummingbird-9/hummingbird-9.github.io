@@ -3873,7 +3873,7 @@ body.background-style-moving::after {
   will-change:transform;
 }
 #hbMovingBackground.is-animated .hb-galaxy-disk {
-  animation:hbAndromedaRotation 21600s linear infinite;
+  animation:hbAndromedaRotation 240s linear infinite;
 }
 #hbMovingBackground .hb-snow-canvas { z-index:2; }
 @keyframes hbAndromedaRotation {
@@ -3942,7 +3942,7 @@ body.background-style-moving::after {
   will-change:transform;
 }
 #hbMovingBackground.is-animated .hb-galaxy-disk {
-  animation:hbAndromedaRotation 21600s linear infinite;
+  animation:hbAndromedaRotation 240s linear infinite;
 }
 #hbMovingBackground .hb-snow-canvas { z-index:2; }
 @keyframes hbAndromedaRotation {
