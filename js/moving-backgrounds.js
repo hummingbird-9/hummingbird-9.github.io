@@ -156,16 +156,11 @@
     if (mode === 'space' && !spaceScenes[choice]) choice = 'andromeda-edge';
     if (mode === 'landscapes' && !landscapeScenes[choice]) choice = 'half-dome';
     if (mode === 'moving' && !movingScenes[choice]) choice = 'flurry';
-    // Face-on Andromeda rotates in either the Space or Moving tab; its star field remains fixed.
-    const isAndromeda = (mode === 'space' && choice === 'andromeda-faceon')
-      || (mode === 'moving' && choice === 'andromeda-rotating');
-    const preset = isAndromeda ? { type: 'galaxy' }
-      : mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
+    const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
       : mode === 'landscapes' ? { type: 'photo', image: landscapeScenes[choice] }
       : movingScenes[choice];
-    const motionAllowed = !settings.reducedMotion && !settings.lightweight
+    const animate = mode === 'moving' && !settings.reducedMotion && !settings.lightweight
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animate = motionAllowed && (mode === 'moving' || isAndromeda);
     const key = kind + ':' + choice + ':' + (animate ? 'animated' : 'static');
     if (root && activeKey === key && root.isConnected) return;
     stop();
@@ -194,8 +189,7 @@
     }
     if (preset.type === 'galaxy') {
       addImage(root, 'andromeda-faceon.webp', 'hb-moving-photo');
-      const disk = addImage(root, 'andromeda-disk.webp', 'hb-galaxy-disk');
-      disk.style.animation = animate ? 'hbAndromedaRotation 1200s linear infinite' : 'none';
+      addImage(root, 'andromeda-disk.webp', 'hb-galaxy-disk');
       return;
     }
     addImage(root, preset.image, 'hb-moving-photo');

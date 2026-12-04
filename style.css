@@ -4146,3 +4146,40 @@ body.light-background #siteHeader .site-tab.is-current {
   border-bottom-color:var(--accent) !important;
   background:rgba(0,0,0,.70) !important;
 }
+
+
+/* Force genuinely dark translucent navigation tiles over light wallpapers.
+   This selector intentionally outranks the normal-theme transparent tab rule. */
+html body.light-background #siteHeader .site-header-actions > a.site-tab,
+html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab,
+html body.background-style-image #siteHeader .site-header-actions > a.site-tab {
+  color:#fff !important;
+  background:rgba(0,0,0,.74) !important;
+  background-color:rgba(0,0,0,.74) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.13) !important;
+  opacity:1 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.13),
+    inset 0 -1px 0 rgba(0,0,0,.36),
+    0 2px 8px rgba(0,0,0,.24) !important;
+  backdrop-filter:blur(9px) saturate(110%) !important;
+  -webkit-backdrop-filter:blur(9px) saturate(110%) !important;
+}
+html body.light-background #siteHeader .site-header-actions > a.site-tab:hover,
+html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab:hover,
+html body.background-style-image #siteHeader .site-header-actions > a.site-tab:hover {
+  background:rgba(0,0,0,.84) !important;
+  background-color:rgba(0,0,0,.84) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.20) !important;
+}
+html body.light-background #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.background-style-landscapes #siteHeader .site-header-actions > a.site-tab.is-current,
+html body.background-style-image #siteHeader .site-header-actions > a.site-tab.is-current {
+  color:var(--accent) !important;
+  background:rgba(0,0,0,.78) !important;
+  background-color:rgba(0,0,0,.78) !important;
+  background-image:none !important;
+  border-bottom-color:var(--accent) !important;
+}
