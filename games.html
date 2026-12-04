@@ -826,9 +826,29 @@
     }
 
     function openGame(game, requestedFile) {
+      const requestedHtml = requestedFile && game.htmlFiles.includes(requestedFile)
+        ? requestedFile
+        : (game.htmlFiles[0] || 'index.html');
+
+      // OpenMW needs cross-origin isolation. GitHub Pages cannot isolate this parent page,
+      // so Morrowind is launched as a top-level tab from our own CDN instead of inside the
+      // normal game iframe. Other games keep using the existing in-page viewer.
+      if (game.folder === 'Morrowind') {
+        const target = GAME_FILES_ROOT + encodePath(game.folder + '/' + requestedHtml);
+        const popup = window.open(target, '_blank');
+        if (!popup) {
+          setStatus('Morrowind needs its own tab. Allow pop-ups for this site, then select it again.');
+          return;
+        }
+        try { popup.opener = null; } catch (_) {}
+        recordRecentlyPlayed(game);
+        setStatus('Morrowind opened in a separate tab.');
+        return;
+      }
+
       recordRecentlyPlayed(game);
       activeGame = game;
-      activeHtml = game.htmlFiles[0] || 'index.html';
+      activeHtml = requestedHtml;
       viewerTitle.textContent = game.title;
       setHtmlChoices(game);
       if (requestedFile && game.htmlFiles.includes(requestedFile)) {
