@@ -371,7 +371,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261203-moving-backgrounds-v3', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261203-moving-backgrounds-v4', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
@@ -595,29 +595,31 @@
       'scene-bottom': mixHexColors(liquidBase, '#000000', 0.30)
     };
 
-    // Gradient presets get their own flowing color spectrum. Flat/custom presets use
-    // light and dark values of the exact same hue so the waves stay monochromatic.
-    const liquidGradientWavePalettes = {
-      classic: ['#083f19', '#238442', '#8de69c', '#3fae67', '#083f19'],
-      forest: ['#051d12', '#17613a', '#9ed6ae', '#2b8050', '#051d12'],
-      midnight: ['#07162b', '#2b4d7c', '#a4c6ee', '#4364a0', '#07162b'],
-      slate: ['#111e29', '#4c687b', '#c1d1d9', '#5f8195', '#111e29'],
-      sunrise: ['#70233b', '#d84456', '#ff9b66', '#ee5c91', '#70233b'],
-      ocean: ['#032c3b', '#087f96', '#95e7df', '#20a3c0', '#032c3b'],
-      charcoal: ['#090c10', '#46515b', '#d6dce3', '#56616c', '#090c10'],
-      lavender: ['#211d3a', '#6a55a4', '#d3b2ef', '#866ed0', '#211d3a'],
-      sand: ['#473522', '#997247', '#f1d59c', '#ae8752', '#473522'],
-      'green-blue': ['#042c24', '#155b63', '#a0d6e4', '#2d748c', '#042c24']
+    // Give each gradient a single wave hue; the page background uses its own
+    // separate multi-stop gradient so the waves stay monochromatic.
+    const gradientWaveColors = {
+      classic: '#89d99a',
+      forest: '#9bc9a5',
+      midnight: '#91b9eb',
+      slate: '#a8c1d0',
+      sunrise: '#f2a18b',
+      ocean: '#8dd5d9',
+      charcoal: '#b5c2cc',
+      lavender: '#c5afea',
+      sand: '#e8cc98',
+      'green-blue': '#8acbd0'
     };
-    const liquidWavePalette = GRADIENT_BACKGROUND_PRESETS.includes(settings.background)
-      ? (liquidGradientWavePalettes[settings.background] || liquidGradientWavePalettes.charcoal)
-      : [
-          mixHexColors(liquidBase, '#000000', 0.42),
-          mixHexColors(liquidBase, '#ffffff', 0.12),
-          mixHexColors(liquidBase, '#ffffff', 0.56),
-          mixHexColors(liquidBase, '#ffffff', 0.18),
-          mixHexColors(liquidBase, '#000000', 0.42)
-        ];
+    const gradientWaveColor = GRADIENT_BACKGROUND_PRESETS.includes(settings.background)
+      ? (gradientWaveColors[settings.background] || gradientWaveColors.charcoal)
+      : liquidBase;
+    const liquidWavePalette = [
+      mixHexColors(gradientWaveColor, '#000000', 0.34),
+      mixHexColors(gradientWaveColor, '#ffffff', 0.08),
+      gradientWaveColor,
+      mixHexColors(gradientWaveColor, '#ffffff', 0.20),
+      mixHexColors(gradientWaveColor, '#000000', 0.34)
+    ];
+    body.style.setProperty('--gradient-wave-color', gradientWaveColor);
     liquidWavePalette.forEach((color, index) => {
       body.style.setProperty('--liquid-wave-' + index, color);
     });

@@ -17,20 +17,28 @@
   const movingScenes = {
     flurry: { type: 'flurry' },
     'andromeda-rotating': { type: 'galaxy' },
-    'snowy-lake': { type: 'snow' }
+    'snowy-lake': { type: 'snow', image: 'snowy-lake.webp' }
   };
   let root = null;
   let activeKey = '';
   let cleanups = [];
   let flurryLoadPromise = null;
 
-  function asset(name) { return new URL(name, assetBase).href; }
+  function asset(name) {
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new TypeError('A background image filename is required.');
+    }
+    return new URL(name, assetBase).href;
+  }
   function addImage(parent, file, className) {
     const img = document.createElement('img');
     img.className = className;
     img.alt = '';
     img.decoding = 'async';
     img.draggable = false;
+    img.addEventListener('error', () => {
+      console.warn('Background image failed to load:', file);
+    }, { once: true });
     img.src = asset(file);
     parent.appendChild(img);
     return img;
@@ -48,7 +56,7 @@
     if (flurryLoadPromise) return flurryLoadPromise;
     flurryLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('flurry-background.js?v=20261203-moving-backgrounds-v3', scriptBase).href;
+      script.src = new URL('flurry-background.js?v=20261203-moving-backgrounds-v4', scriptBase).href;
       script.async = true;
       script.onload = () => typeof window.HBFlurryBackground === 'function'
         ? resolve() : reject(new Error('Flurry renderer did not initialize.'));
