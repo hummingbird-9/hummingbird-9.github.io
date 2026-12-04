@@ -80,7 +80,7 @@
     if (flurryLoadPromise) return flurryLoadPromise;
     flurryLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('flurry-background.js?v=20261203-flurry-continuous-v1', scriptBase).href;
+      script.src = new URL('flurry-background.js?v=20261203-flurry-chromebook-v1', scriptBase).href;
       script.async = true;
       script.onload = () => typeof window.HBFlurryBackground === 'function'
         ? resolve() : reject(new Error('Flurry renderer did not initialize.'));
@@ -185,6 +185,10 @@
       : movingScenes[choice];
     if (preset.type !== 'flurry') clearFlurryTimeline();
     const flurryTimeline = preset.type === 'flurry' ? getFlurryTimeline() : null;
+    if (preset.type === 'flurry' && document.body.classList.contains('web-page')) {
+      stop();
+      return;
+    }
     const animate = mode === 'moving' && !settings.reducedMotion && !settings.lightweight
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const key = kind + ':' + choice + ':' + (animate ? 'animated' : 'static');

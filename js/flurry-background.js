@@ -3,9 +3,17 @@
 
 window.HBFlurryBackground = function(canvas, timeline = {}) {
 if (!canvas) return () => {};
-const gl = canvas.getContext('webgl', { alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+const lowPowerDevice = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+const gl = canvas.getContext('webgl', {
+  alpha: false,
+  premultipliedAlpha: false,
+  preserveDrawingBuffer: true,
+  antialias: !lowPowerDevice,
+  powerPreference: 'low-power'
+});
 if (!gl) return () => {};
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+const pixelRatio = Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 0.8 : 1.25);
+const frameInterval = lowPowerDevice ? 1000 / 30 : 1000 / 60;
 const timelineSeed = Number.isFinite(timeline.seed) ? (Math.trunc(timeline.seed) >>> 0) : ((Math.random() * 4294967296) >>> 0);
 const timelineElapsed = Number.isFinite(timeline.elapsedSeconds) ? Math.max(0, timeline.elapsedSeconds) : 0;
 let randomState = timelineSeed || 0x6d2b79f5;
@@ -35,7 +43,7 @@ function advanceRandom(steps) {
 const PI = Math.PI;
 const BIGMYSTERY = 1800.0;
 const MAXANGLES = 16384;
-const NUMSMOKEPARTICLES = 3600;
+const NUMSMOKEPARTICLES = lowPowerDevice ? 1800 : 3600;
 const NUM_STREAMS = 5;
 const GRAVITY = 1500000.0;
 const INCOHESION = 0.07;
@@ -247,7 +255,7 @@ function createSmoke() {
 function updateSmoke(smoke, star, sparks) {
   const sx = star.position[0], sy = star.position[1], sz = star.position[2];
 
-  smoke.frame++;
+  smoke.frame += Math.max(1, Math.round(state.fDeltaTime * 60));
 
   if (!smoke.firstTime) {
     if (state.fTime - smoke.lastParticleTime >= 1.0 / 121.0) {
@@ -652,7 +660,7 @@ function buildSmokeGeometry() {
 function primeSimulation(elapsedSeconds) {
   const totalFrames = Math.max(0, Math.floor(elapsedSeconds * 60));
   if (totalFrames === 0) return;
-  const warmFrames = Math.min(totalFrames, 180);
+  const warmFrames = Math.min(totalFrames, lowPowerDevice ? 36 : 90);
   const firstFrame = totalFrames - warmFrames;
 
   // Each earlier frame updates 12 sparks (108 random values); after the first
@@ -685,7 +693,6 @@ function primeSimulation(elapsedSeconds) {
     updateStar(star);
     for (let i = 0; i < sparks.length; i++) updateSpark(sparks[i]);
     updateSmoke(smoke, star, sparks);
-    buildSmokeGeometry();
   }
 }
 primeSimulation(timelineElapsed);
@@ -695,10 +702,13 @@ let startTime = null;
 let oldFrameTime = 0;
 let stopped = false;
 let animationFrame = 0;
+let lastDrawTimestamp = 0;
 
 function animate(timestamp) {
   if (stopped) return;
   animationFrame = requestAnimationFrame(animate);
+  if (timestamp - lastDrawTimestamp < frameInterval) return;
+  lastDrawTimestamp = timestamp;
 
   if (startTime === null) startTime = timestamp - timelineElapsed * 1000.0;
   const t = (timestamp - startTime) / 1000.0 + 0.001;
