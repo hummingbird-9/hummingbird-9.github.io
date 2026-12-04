@@ -4127,7 +4127,7 @@ body.settings-page .site-settings-panel .settings-background-field .settings-bac
 
 
 
-/* Gradient backdrop with the earlier thin, continuously moving SVG line treatment. */
+/* Gradient backdrop: keep the slow color drift, with no decorative line overlays. */
 html body.background-style-gradient:not(.background-style-liquid):not(.background-style-flat) {
   position:relative !important;
   isolation:isolate !important;
@@ -4147,47 +4147,4 @@ html body.background-style-gradient:not(.background-style-liquid):not(.backgroun
   background-size:100% 100%,320% 320% !important;
   background-position:0 0,50% 50%;
   background-attachment:scroll,scroll !important;
-}
-#hbGradientBackground::before,
-#hbGradientBackground::after {
-  content:none !important;
-  display:none !important;
-  animation:none !important;
-}
-#hbGradientBackground .hb-gradient-lines-track {
-  position:absolute !important;
-  inset:0 auto auto 0 !important;
-  display:flex !important;
-  width:200% !important;
-  height:100% !important;
-  transform:translate3d(0,0,0);
-  animation:hbGradientLineDrift 190s linear infinite;
-  will-change:transform;
-}
-#hbGradientBackground .hb-gradient-lines-tile {
-  display:block !important;
-  flex:0 0 50% !important;
-  width:50% !important;
-  min-width:0 !important;
-  max-width:none !important;
-  height:100% !important;
-  overflow:visible;
-}
-@keyframes hbGradientLineDrift {
-  from { transform:translate3d(0,0,0); }
-  to { transform:translate3d(-50%,0,0); }
-}
-#hbGradientBackground.is-still .hb-gradient-lines-track,
-body.lightweight-mode #hbGradientBackground .hb-gradient-lines-track,
-body.reduced-motion #hbGradientBackground .hb-gradient-lines-track {
-  animation:none !important;
-  transform:none !important;
-  will-change:auto;
-}
-@media(prefers-reduced-motion:reduce) {
-  #hbGradientBackground .hb-gradient-lines-track {
-    animation:none !important;
-    transform:none !important;
-    will-change:auto;
-  }
 }
