@@ -350,23 +350,21 @@
   }
 
   function updateBackgroundImageControl() {
-    const status = document.getElementById('backgroundPngStatus');
     const clearButton = document.getElementById('clearBackgroundPng');
-    const imageButton = document.querySelector('[data-background-style="image"]');
     const hasImage = Boolean(customBackgroundImage);
-    if (status) status.textContent = hasImage
-      ? 'A custom PNG is saved in this browser and can be selected with the PNG image style.'
-      : 'Choose a PNG image to use it as your site background. The image is saved locally in this browser.';
-    if (clearButton) clearButton.disabled = !hasImage;
-    if (imageButton) {
-      imageButton.disabled = !hasImage;
-      imageButton.setAttribute('aria-disabled', String(!hasImage));
+    if (clearButton) {
+      clearButton.hidden = !hasImage;
+      clearButton.disabled = !hasImage;
+      const actionRow = clearButton.closest('.settings-action-row');
+      if (actionRow) actionRow.hidden = !hasImage;
     }
   }
 
   function initializeBackgroundImagePicker(panel) {
     const input = panel.querySelector('#settingBackgroundPng');
     const clearButton = panel.querySelector('#clearBackgroundPng');
+    // The PNG style tile is the only visible entry point for picking an image.
+    input?.setAttribute('hidden', '');
     input?.addEventListener('change', async event => {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -387,6 +385,7 @@
         saveSettings();
         applySettings();
         syncSettingsControls();
+        updateBackgroundImageControl();
       } catch (error) {
         window.alert(error.message || 'The PNG background could not be saved.');
       } finally {
@@ -403,6 +402,7 @@
         saveSettings();
         applySettings();
         syncSettingsControls();
+        updateBackgroundImageControl();
       } catch (error) {
         window.alert(error.message || 'The PNG background could not be removed.');
       }
@@ -978,7 +978,7 @@
               <button class="settings-background-style-option" type="button" data-background-style="gradient" aria-pressed="true">Gradient</button>
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
               <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
-              <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false" disabled>PNG image</button>
+              <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false">PNG image</button>
               <button class="settings-background-style-option" type="button" data-background-style="space" aria-pressed="false">Space</button>
               <button class="settings-background-style-option" type="button" data-background-style="landscapes" aria-pressed="false">Landscapes</button>
               <button class="settings-background-style-option" type="button" data-background-style="moving" aria-pressed="false">Moving backgrounds</button>
@@ -1022,9 +1022,8 @@
             </div>
           </div>
           <label class="settings-field" id="customBackgroundField"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
-          <label class="settings-field"><span>Upload a PNG background</span><input id="settingBackgroundPng" type="file" accept="image/png,.png"></label>
-          <p id="backgroundPngStatus" class="settings-description" role="status" aria-live="polite">Choose a PNG image to use it as your site background. The image is saved locally in this browser.</p>
-          <div class="settings-action-row"><button id="clearBackgroundPng" type="button" disabled>Remove PNG background</button></div>
+          <input id="settingBackgroundPng" type="file" accept="image/png,.png" hidden>
+          <div class="settings-action-row"><button id="clearBackgroundPng" type="button" hidden>Remove PNG background</button></div>
           <div class="settings-accent-controls">
             <label class="settings-check"><input id="settingAutoAccent" type="checkbox"><span>Automatically choose accent color from the background</span></label>
             <p id="settingAccentModeHelp" class="settings-description">Automatic accent is on. Choose a preset or custom color below to switch to manual mode.</p>
@@ -1163,7 +1162,17 @@
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
         if (!['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(nextStyle)) return;
-        if (nextStyle === 'image' && !customBackgroundImage) return;
+        if (nextStyle === 'image') {
+          // Select the saved image immediately when one exists, then open the picker to replace it.
+          if (customBackgroundImage) {
+            settings.backgroundStyle = 'image';
+            saveSettings();
+            applySettings();
+            syncSettingsControls();
+          }
+          document.getElementById('settingBackgroundPng')?.click();
+          return;
+        }
         settings.backgroundStyle = nextStyle;
         normalizeBackgroundForStyle(nextStyle);
         saveSettings();

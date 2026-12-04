@@ -2744,14 +2744,16 @@ body.settings-page .settings-background-style-label {
   font-weight:600;
 }
 body.settings-page .settings-background-style-options {
-  display:flex;
-  flex-wrap:wrap;
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
   gap:7px;
 }
 body.settings-page #siteSettingsPanel .settings-background-style-option {
-  flex:1 1 112px;
   min-width:0 !important;
+  width:100%;
   min-height:36px;
+  white-space:normal;
+  overflow-wrap:anywhere;
   margin:0 !important;
   padding:8px 10px !important;
   border:1px solid var(--panel-border) !important;
@@ -2773,8 +2775,15 @@ body.settings-page #siteSettingsPanel .settings-background-style-option[aria-pre
   color:var(--page-text) !important;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 42%,transparent) !important;
 }
+@media(max-width:900px) {
+  body.settings-page .settings-background-style-options {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}
 @media(max-width:480px) {
-  body.settings-page .settings-background-style-options { display:grid; grid-template-columns:1fr; }
+  body.settings-page .settings-background-style-options {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
 }
 
 
