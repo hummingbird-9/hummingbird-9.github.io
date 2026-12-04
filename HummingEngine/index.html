@@ -9,7 +9,7 @@
   <base href="/HummingEngine/">
   <title>HummingProxy</title>
   <link rel="stylesheet" href="style.css?v=20261203-active-tab-accent-fix">
-  <script src="app-runtime-v10.js?v=20261203-scramjet-revive-tabs-v1" defer></script>
+  <script src="app-runtime-v11.js?v=20261203-guarded-home-search-v1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -30,8 +30,30 @@
         <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
         <form id="searchForm" class="search-container">
           <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
-          <button id="go" type="button">Search</button>
+          <button id="go" type="submit">Search</button>
         </form>
+        <script>
+  (() => {
+    const form = document.getElementById('searchForm');
+    if (!form || form.dataset.hummingSearchGuard === 'true') return;
+    form.dataset.hummingSearchGuard = 'true';
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const query = String(document.getElementById('address')?.value || '').trim();
+      if (!query) return;
+      if (typeof window.HummingProxyNavigate === 'function') {
+        window.HummingProxyNavigate(query);
+        return;
+      }
+      window.__HummingProxyPendingSearch = query;
+      document.getElementById('home')?.classList.add('hidden');
+      document.getElementById('browser')?.classList.remove('hidden');
+      const status = document.getElementById('status');
+      if (status) status.textContent = 'Starting HummingEngine… your search is saved.';
+    }, true);
+  })();
+  </script>
         <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, use CTRL + SHIFT + R. If that does not work, clear your cache in Site settings --> Usage --> Delete data.</p>
         <p id="setupError" class="setup-error hidden" role="alert"></p>
         <button id="openTabs" type="button">Open tabs</button>
