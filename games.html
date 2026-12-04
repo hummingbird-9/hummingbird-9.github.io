@@ -7,6 +7,60 @@
   <link rel="stylesheet" href="style.css?v=20261203-flurry-select-contrast-v1">
   <link rel="shortcut icon" href="img/humming.png">
   <link rel="stylesheet" href="navigation.css?v=20261203-active-tab-accent-fix">
+  <style>
+    /* While a game is open, leave only the game viewer in the page tree. */
+    body.game-viewer-open {
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      background:#000 !important;
+      background-color:#000 !important;
+      background-image:none !important;
+      background-size:auto !important;
+      animation:none !important;
+      transition:none !important;
+    }
+    body.game-viewer-open::before,
+    body.game-viewer-open::after {
+      display:none !important;
+      content:none !important;
+      animation:none !important;
+    }
+    body.game-viewer-open > :not(.home-page-main) {
+      display:none !important;
+    }
+    body.game-viewer-open .home-page-main {
+      position:fixed !important;
+      inset:0 !important;
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      z-index:20000 !important;
+    }
+    body.game-viewer-open .home-page-main > :not(#gameViewer) {
+      display:none !important;
+    }
+    body.game-viewer-open #hbMovingBackground {
+      display:none !important;
+    }
+    body.game-viewer-open #gameViewer {
+      display:flex !important;
+      visibility:visible !important;
+      opacity:1 !important;
+      position:fixed !important;
+      inset:0 !important;
+    }
+  </style>
 </head>
 <body class="gallery-body">
   <main class="home-page-main">
@@ -75,7 +129,7 @@
     <div id="gameFrameWrap" class="game-frame-wrap"></div>
   </section>
 
-  <script src="global-utils.js?v=20261203-flurry-reset-v1"></script>
+  <script src="global-utils.js?v=20261203-game-render-pause-v1"></script>
   <script>
   (() => {
     'use strict';
@@ -784,6 +838,7 @@
       updateGameAddress(game, activeHtml);
       applySearch();
       document.body.classList.add('game-viewer-open');
+      window.HBMovingBackgrounds?.pause?.();
       viewer.classList.add('is-open');
       viewer.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
@@ -821,6 +876,7 @@
       htmlSelector.appendChild(option);
       htmlSelector.disabled = true;
       htmlSelector.title = 'Choose a game first';
+      window.HBMovingBackgrounds?.resume?.();
     }
 
     gameFileSourceSelect.addEventListener('change', () => {

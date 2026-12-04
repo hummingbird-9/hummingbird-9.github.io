@@ -23,6 +23,7 @@
   let activeKey = '';
   let cleanups = [];
   let flurryLoadPromise = null;
+  let currentSettings = null;
   function asset(name) {
     if (typeof name !== 'string' || !name.trim()) {
       throw new TypeError('A background image filename is required.');
@@ -144,6 +145,8 @@
     };
   }
   function apply(settings) {
+    if (settings) currentSettings = settings;
+    if (document.body.classList.contains('game-viewer-open')) { stop(); return; }
     const mode = settings?.backgroundStyle;
     const supported = mode === 'moving' || mode === 'space' || mode === 'landscapes';
     if (!supported) { stop(); return; }
@@ -206,5 +209,7 @@
       if (dispose) cleanups.push(dispose);
     }
   }
-  window.HBMovingBackgrounds = { apply, stop };
+  function pause() { stop(); }
+  function resume() { if (currentSettings) apply(currentSettings); }
+  window.HBMovingBackgrounds = { apply, stop, pause, resume };
 })();
