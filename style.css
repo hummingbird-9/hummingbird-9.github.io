@@ -4111,3 +4111,38 @@ body.light-background #siteHeader .site-tab.is-current {
   border-bottom-color:var(--accent) !important;
   background:rgba(0,0,0,.30) !important;
 }
+
+
+/* Make Andromeda's very slow disk rotation visible without moving its fixed stars. */
+#hbMovingBackground.is-animated .hb-galaxy-disk {
+  animation:hbAndromedaRotation 1200s linear infinite !important;
+  transform-origin:50% 50%;
+}
+
+/* Darker black glass for the top navigation tabs on bright backgrounds only. */
+body.light-background #siteHeader .site-tab,
+body.light-background #siteHeader .site-settings-tab {
+  color:#fff !important;
+  background:rgba(0,0,0,.64) !important;
+  background-image:linear-gradient(145deg,rgba(35,35,35,.22),rgba(0,0,0,.20)) !important;
+  border-color:rgba(0,0,0,.34) !important;
+  opacity:1 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.13),
+    inset 0 -1px 0 rgba(0,0,0,.28),
+    0 2px 9px rgba(0,0,0,.22) !important;
+  backdrop-filter:blur(8px) saturate(112%) !important;
+  -webkit-backdrop-filter:blur(8px) saturate(112%) !important;
+}
+body.light-background #siteHeader .site-tab:hover,
+body.light-background #siteHeader .site-tab[aria-expanded="true"],
+body.light-background #siteHeader .site-settings-tab:hover {
+  background:rgba(0,0,0,.74) !important;
+  background-image:linear-gradient(145deg,rgba(35,35,35,.18),rgba(0,0,0,.26)) !important;
+  border-color:rgba(0,0,0,.44) !important;
+}
+body.light-background #siteHeader .site-tab.is-current {
+  color:var(--accent) !important;
+  border-bottom-color:var(--accent) !important;
+  background:rgba(0,0,0,.70) !important;
+}
