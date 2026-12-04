@@ -71,6 +71,7 @@
 
   let settings = readSettings();
   let customBackgroundImage = '';
+  let customBackgroundImageIsLight = false;
   let contextMenuElement = null;
   let contextImage = null;
   let erudaLoadPromise = null;
@@ -305,6 +306,49 @@
       bytes[4] === 13 && bytes[5] === 10 && bytes[6] === 26 && bytes[7] === 10;
   }
 
+
+  function isMostlyBrightBackgroundImage(imageUrl) {
+    return new Promise(resolve => {
+      if (!imageUrl) { resolve(false); return; }
+      const image = new Image();
+      image.onload = () => {
+        try {
+          const size = 24;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          if (!context) { resolve(false); return; }
+          context.drawImage(image, 0, 0, size, size);
+          const pixels = context.getImageData(0, 0, size, size).data;
+          let luminanceTotal = 0;
+          let brightPixelCount = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const alpha = pixels[i + 3] / 255;
+            const linear = channel => {
+              const value = channel / 255;
+              return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            };
+            const luminance = 0.2126 * linear(pixels[i])
+              + 0.7152 * linear(pixels[i + 1])
+              + 0.0722 * linear(pixels[i + 2]);
+            // Transparent pixels show the site's dark base, so they contribute no light.
+            luminanceTotal += luminance * alpha;
+            if (alpha > 0.5 && luminance > 0.62) brightPixelCount++;
+          }
+          const totalPixels = size * size;
+          const averageLuminance = luminanceTotal / totalPixels;
+          const brightCoverage = brightPixelCount / totalPixels;
+          resolve(averageLuminance >= 0.34 || brightCoverage >= 0.42);
+        } catch (_) {
+          resolve(false);
+        }
+      };
+      image.onerror = () => resolve(false);
+      image.src = imageUrl;
+    });
+  }
+
   function updateBackgroundImageControl() {
     const status = document.getElementById('backgroundPngStatus');
     const clearButton = document.getElementById('clearBackgroundPng');
@@ -338,6 +382,7 @@
         await storeBackgroundImage(file);
         if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
         customBackgroundImage = URL.createObjectURL(file);
+        customBackgroundImageIsLight = await isMostlyBrightBackgroundImage(customBackgroundImage);
         settings.backgroundStyle = 'image';
         saveSettings();
         applySettings();
@@ -353,6 +398,7 @@
         await deleteStoredBackgroundImage();
         if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
         customBackgroundImage = '';
+        customBackgroundImageIsLight = false;
         if (settings.backgroundStyle === 'image') settings.backgroundStyle = 'gradient';
         saveSettings();
         applySettings();
@@ -394,9 +440,11 @@
     iconLinks.forEach(icon => { icon.href = DEFAULT_FAVICON; });
     applySettings();
     ensureMovingBackgroundRuntime();
-    readStoredBackgroundImage().then(blob => {
-      if (blob) customBackgroundImage = URL.createObjectURL(blob);
-      else if (settings.backgroundStyle === 'image') {
+    readStoredBackgroundImage().then(async blob => {
+      if (blob) {
+        customBackgroundImage = URL.createObjectURL(blob);
+        customBackgroundImageIsLight = await isMostlyBrightBackgroundImage(customBackgroundImage);
+      } else if (settings.backgroundStyle === 'image') {
         settings.backgroundStyle = 'gradient';
         saveSettings();
       }
@@ -533,6 +581,10 @@
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
+    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
+      ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
+    settings.backgroundStyle = backgroundStyle;
+    if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
     // The saved brightness preference is left untouched and resumes on other backgrounds.
@@ -544,10 +596,6 @@
       ? settings.surfaceStyle : (settings.liquidGlass ? 'glass' : 'solid');
     settings.surfaceStyle = surfaceStyle;
     settings.liquidGlass = surfaceStyle === 'glass';
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
-      ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
-    settings.backgroundStyle = backgroundStyle;
-    if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     body.classList.add(`theme-${theme}`, `surface-${surfaceStyle}`, `background-style-${backgroundStyle}`, 'liquid-glass-controls');
     if (backgroundStyle === 'image' && customBackgroundImage) {
       body.style.setProperty('background-image', 'url("' + customBackgroundImage + '")', 'important');
@@ -826,10 +874,12 @@
         && ['half-dome', 'yosemite-lake', 'snowy-lake'].includes(settings.landscapeBackground)) ||
       (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowy-lake') ||
       (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
+    const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
     const flurryBackground = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     const isLight = !flurryBackground && (
       settings.brightness === 'light'
       || brightPhoto
+      || brightUploadedImage
       || relativeLuminance(backgroundSampleColor()) > 0.18
     );
     body.classList.toggle('light-background', isLight);
@@ -1080,6 +1130,7 @@
       settings = { ...DEFAULTS, pastAccentColors: [] };
       if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
       customBackgroundImage = '';
+      customBackgroundImageIsLight = false;
       deleteStoredBackgroundImage().catch(error => console.info('Could not clear the saved PNG background:', error));
       if (emergencyOverlayActive) exitEmergencyDisguise();
       saveSettings();
