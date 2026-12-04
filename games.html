@@ -146,7 +146,7 @@
     const COVER_MANIFEST_URL = GAME_FILES_ROOT + '.cdn/cover-manifest.json';
     const GITHUB_RENDER_ROOT = 'https://raw.githack.com/';
     const FILE_SOURCE_KEY = 'hummingbird-games-file-source-v1';
-    const CACHE_KEY = 'hummingbird-games-folder-catalog-v8-cover-manifest';
+    const CACHE_KEY = 'hummingbird-games-folder-catalog-v9-cover-manifest';
     const PAGE_SIZE = 100;
     const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
     const RECENT_KEY = 'hummingbird-games-recent-v1';
@@ -286,7 +286,7 @@
           folder: 'GTA-San-Andreas',
           title: 'GTA San Andreas',
           htmlFiles: ['index.html'],
-          coverPath: '',
+          coverPath: 'cover.jpg',
           searchText: 'gta san andreas grand theft auto san andreas gta sa',
           sourceRepo: 'GTA-San-Andreas',
           sourceBranch: 'main',
@@ -681,7 +681,7 @@
               const manifestComplete = manifestData.complete === true;
               games = games.map(game => ({
                 ...game,
-                coverPath: typeof covers[game.folder] === 'string' ? covers[game.folder] : '',
+                coverPath: typeof covers[game.folder] === 'string' ? covers[game.folder] : (game.coverPath || ''),
                 coverManifestKnown: Boolean(covers[game.folder]) || manifestComplete
               }));
               const compactGames = games.map(({ files, ...game }) => game);
@@ -733,7 +733,7 @@
 
         games = makeCatalog(data).map(game => ({
           ...game,
-          coverPath: typeof coverManifest[game.folder] === 'string' ? coverManifest[game.folder] : '',
+          coverPath: typeof coverManifest[game.folder] === 'string' ? coverManifest[game.folder] : (game.coverPath || ''),
           coverManifestKnown: Boolean(coverManifest[game.folder]) || coverManifestComplete
         }));
         const compactGames = games.map(({ files, ...game }) => game);
