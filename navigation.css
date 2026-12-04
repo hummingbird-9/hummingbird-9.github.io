@@ -133,34 +133,33 @@ body.theme-normal #siteHeader .site-header-actions a.site-settings-tab:not(.is-c
 }
 
 
-/* Dark translucent tabs on bright/image backgrounds.
-   navigation.css loads after style.css, so this override lives here intentionally. */
+/* Lighter, more transparent dark glass for bright/image backgrounds. */
 body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab,
 body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab,
 body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab {
-  background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.76) 54%,rgba(0,0,0,.84) 100%) !important;
-  background-color:rgba(0,0,0,.76) !important;
-  background-image:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.76) 54%,rgba(0,0,0,.84) 100%) !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.27) 0%,rgba(0,0,0,.37) 54%,rgba(0,0,0,.45) 100%) !important;
+  background-color:rgba(0,0,0,.36) !important;
+  background-image:linear-gradient(180deg,rgba(0,0,0,.27) 0%,rgba(0,0,0,.37) 54%,rgba(0,0,0,.45) 100%) !important;
   color:#fff !important;
-  border-color:rgba(255,255,255,.16) !important;
+  border-color:rgba(255,255,255,.19) !important;
   opacity:1 !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.42),0 3px 10px rgba(0,0,0,.26) !important;
-  backdrop-filter:blur(10px) saturate(110%) !important;
-  -webkit-backdrop-filter:blur(10px) saturate(110%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.19),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.15) !important;
+  backdrop-filter:blur(9px) saturate(115%) !important;
+  -webkit-backdrop-filter:blur(9px) saturate(115%) !important;
 }
 body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab:hover,
 body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab:hover,
 body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab:hover {
-  background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.90)) !important;
-  background-color:rgba(0,0,0,.84) !important;
-  background-image:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.90)) !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.53)) !important;
+  background-color:rgba(0,0,0,.45) !important;
+  background-image:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.53)) !important;
 }
 body.theme-normal.light-background #siteHeader .site-header-actions a.site-tab.is-current,
 body.theme-normal.background-style-landscapes #siteHeader .site-header-actions a.site-tab.is-current,
 body.theme-normal.background-style-image #siteHeader .site-header-actions a.site-tab.is-current {
-  background:linear-gradient(180deg,rgba(0,0,0,.68),rgba(0,0,0,.86)) !important;
-  background-color:rgba(0,0,0,.80) !important;
-  background-image:linear-gradient(180deg,rgba(0,0,0,.68),rgba(0,0,0,.86)) !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.46)) !important;
+  background-color:rgba(0,0,0,.39) !important;
+  background-image:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.46)) !important;
   color:var(--accent) !important;
   border-bottom-color:var(--accent) !important;
 }
