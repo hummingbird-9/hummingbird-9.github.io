@@ -4127,24 +4127,3 @@ body.settings-page .site-settings-panel .settings-background-field .settings-bac
 
 
 
-/* Gradient backdrop: keep the slow color drift, with no decorative line overlays. */
-html body.background-style-gradient:not(.background-style-liquid):not(.background-style-flat) {
-  position:relative !important;
-  isolation:isolate !important;
-  background:transparent !important;
-  background-image:none !important;
-  background-color:transparent !important;
-  animation:none !important;
-}
-#hbGradientBackground {
-  position:fixed !important;
-  inset:0 !important;
-  z-index:-1 !important;
-  display:block !important;
-  overflow:hidden !important;
-  pointer-events:none !important;
-  background-repeat:no-repeat,no-repeat !important;
-  background-size:100% 100%,320% 320% !important;
-  background-position:0 0,50% 50%;
-  background-attachment:scroll,scroll !important;
-}
