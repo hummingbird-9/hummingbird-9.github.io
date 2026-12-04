@@ -525,14 +525,15 @@
     try {
       const bodyStyle = getComputedStyle(body);
       const rootStyle = getComputedStyle(document.documentElement);
-      const computedImage = bodyStyle.backgroundImage;
+      const computedImage = settings.backgroundStyle === 'gradient'
+        ? rootStyle.backgroundImage
+        : bodyStyle.backgroundImage;
       const pageBackground = computedImage && computedImage !== 'none'
         ? computedImage
         : (bodyStyle.backgroundColor || baseColor || backgroundSampleColor());
       const backgroundMotion = settings.backgroundStyle === 'gradient'
         && !settings.lightweight
-        && !settings.reducedMotion
-        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        && !settings.reducedMotion;
       const appearance = {
         baseColor: bodyStyle.getPropertyValue('--liquid-base').trim() || baseColor || backgroundSampleColor(),
         accent: rootStyle.getPropertyValue('--accent').trim() || bodyStyle.getPropertyValue('--accent').trim() || '#A1FCA7',
@@ -542,9 +543,9 @@
         spaceBackground: settings.spaceBackground,
         landscapeBackground: settings.landscapeBackground,
         pageBackground,
-        backgroundSize: bodyStyle.backgroundSize || (settings.backgroundStyle === 'gradient' ? '320% 320%' : 'cover'),
-        backgroundPosition: bodyStyle.backgroundPosition || (settings.backgroundStyle === 'gradient' ? '0% 48%' : 'center center'),
-        backgroundRepeat: bodyStyle.backgroundRepeat || 'no-repeat',
+        backgroundSize: settings.backgroundStyle === 'gradient' ? rootStyle.backgroundSize : (bodyStyle.backgroundSize || 'cover'),
+        backgroundPosition: settings.backgroundStyle === 'gradient' ? rootStyle.backgroundPosition : (bodyStyle.backgroundPosition || 'center center'),
+        backgroundRepeat: settings.backgroundStyle === 'gradient' ? rootStyle.backgroundRepeat : (bodyStyle.backgroundRepeat || 'no-repeat'),
         backgroundMotion,
         pageBackgroundVersion: 3,
         isLight: body.classList.contains('light-background'),
@@ -623,6 +624,27 @@
     if (settings.reducedMotion) body.classList.add('reduced-motion');
     if (settings.compactCards) body.classList.add('compact-cards');
     if (settings.hideGameThumbnails) body.classList.add('hide-game-thumbnails');
+
+    // Apply gradient presets to the root document canvas. This bypasses legacy
+    // body background declarations that were still preventing the motion from showing.
+    const root = document.documentElement;
+    const gradientBackgroundActive = backgroundStyle === 'gradient';
+    root.classList.toggle('hb-gradient-background-active', gradientBackgroundActive);
+    root.classList.toggle('hb-gradient-motion-disabled', Boolean(settings.lightweight || settings.reducedMotion));
+    if (gradientBackgroundActive) {
+      const resolvedGradient = getComputedStyle(body).getPropertyValue('--page-bg').trim()
+        || getComputedStyle(body).backgroundImage;
+      root.style.setProperty('--hb-gradient-page-bg', resolvedGradient);
+      const gradientOverlay = theme === 'dark'
+        ? 'linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42))'
+        : theme === 'light'
+          ? 'linear-gradient(rgba(255,255,255,.36),rgba(255,255,255,.36))'
+          : 'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0))';
+      root.style.setProperty('--hb-gradient-overlay', gradientOverlay);
+    } else {
+      root.style.removeProperty('--hb-gradient-page-bg');
+      root.style.removeProperty('--hb-gradient-overlay');
+    }
 
     const liquidBase = backgroundSampleColor();
     const liquidBackgroundIsLight = relativeLuminance(liquidBase) > 0.18;

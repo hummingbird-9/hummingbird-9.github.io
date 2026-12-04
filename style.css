@@ -4162,43 +4162,39 @@ body.background-style-gradient:not(.lightweight-mode):not(.reduced-motion):not(.
 }
 
 
-/* Animate gradients on a dedicated backdrop layer, isolated from preset/theme body rules. */
-body.background-style-gradient {
-  isolation:isolate !important;
-  background-color:transparent !important;
-  background-image:none !important;
-  animation:none !important;
-}
-body.background-style-gradient::before {
-  content:"" !important;
-  position:fixed !important;
-  inset:0 !important;
-  z-index:-1 !important;
-  display:block !important;
-  pointer-events:none !important;
-  background-image:
-    linear-gradient(var(--gradient-motion-overlay,rgba(0,0,0,0)),var(--gradient-motion-overlay,rgba(0,0,0,0))),
-    var(--page-bg) !important;
-  background-repeat:no-repeat !important;
+
+
+/* Gradients animate on the root canvas, outside the competing body preset rules. */
+html.hb-gradient-background-active {
+  min-height:100%;
+  background-color:#101b16 !important;
+  background-image:var(--hb-gradient-overlay),var(--hb-gradient-page-bg) !important;
+  background-repeat:no-repeat,no-repeat !important;
   background-size:100% 100%,320% 320% !important;
   background-position:0 0,0% 48% !important;
-  background-attachment:fixed !important;
-  animation:hbGradientBackdropDrift 42s ease-in-out infinite !important;
+  background-attachment:fixed,fixed !important;
+}
+html.hb-gradient-background-active:not(.hb-gradient-motion-disabled) {
+  animation:hbRootGradientDrift 24s ease-in-out infinite !important;
   will-change:background-position;
 }
-body.background-style-gradient.theme-dark::before {
-  --gradient-motion-overlay:rgba(0,0,0,.42);
+html.hb-gradient-background-active.hb-gradient-motion-disabled {
+  animation:none !important;
+  background-position:0 0,50% 50% !important;
+  will-change:auto;
 }
-body.background-style-gradient.theme-light::before {
-  --gradient-motion-overlay:rgba(255,255,255,.36);
+body.background-style-gradient {
+  background:transparent !important;
+  animation:none !important;
 }
-@keyframes hbGradientBackdropDrift {
+body.background-style-gradient::before,
+body.background-style-gradient::after {
+  content:none !important;
+  display:none !important;
+  animation:none !important;
+}
+@keyframes hbRootGradientDrift {
   0% { background-position:0 0,0% 48%; }
   50% { background-position:0 0,100% 52%; }
   100% { background-position:0 0,0% 48%; }
-}
-body.background-style-gradient.lightweight-mode::before,
-body.background-style-gradient.reduced-motion::before {
-  animation:none !important;
-  will-change:auto;
 }
