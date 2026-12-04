@@ -774,6 +774,45 @@
     return hslToHex(hue, saturation, lightness);
   }
 
+  function applyBrightNavigationGlass(body) {
+    const styleId = 'hb-bright-navigation-glass-override';
+    const existing = document.getElementById(styleId);
+    if (!body.classList.contains('light-background')) {
+      existing?.remove();
+      return;
+    }
+    // Append after all linked stylesheets so accumulated legacy tab rules cannot
+    // repaint these tiles white or solid black. Keep only a very light smoky tint.
+    const style = existing || document.createElement('style');
+    style.id = styleId;
+    style.textContent = `
+      html body.light-background #siteHeader .site-header-actions > a.site-tab {
+        background:rgba(8,14,22,.045) !important;
+        background-color:rgba(8,14,22,.045) !important;
+        background-image:none !important;
+        color:#fff !important;
+        border-color:rgba(255,255,255,.24) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 7px rgba(0,0,0,.055) !important;
+        backdrop-filter:blur(15px) saturate(135%) !important;
+        -webkit-backdrop-filter:blur(15px) saturate(135%) !important;
+      }
+      html body.light-background #siteHeader .site-header-actions > a.site-tab:hover,
+      html body.light-background #siteHeader .site-header-actions > a.site-tab:focus-visible {
+        background:rgba(8,14,22,.085) !important;
+        background-color:rgba(8,14,22,.085) !important;
+        background-image:none !important;
+      }
+      html body.light-background #siteHeader .site-header-actions > a.site-tab.is-current {
+        background:rgba(8,14,22,.065) !important;
+        background-color:rgba(8,14,22,.065) !important;
+        background-image:none !important;
+        color:var(--accent) !important;
+        border-bottom-color:var(--accent) !important;
+      }
+    `;
+    if (!existing) document.head.appendChild(style);
+  }
+
   function applyBackgroundReadability(body) {
     // The image presets need their own contrast hint: their color sample is not
     // representative of the photo's overall brightness.
@@ -786,6 +825,7 @@
       || brightPhoto
       || relativeLuminance(backgroundSampleColor()) > 0.18;
     body.classList.toggle('light-background', isLight);
+    applyBrightNavigationGlass(body);
     // Keep the original white typography on every background. Contrast is
     // provided by a soft shadow on glyphs, not by switching the text to black.
     body.style.setProperty('--page-text', '#f3faf5');
@@ -825,6 +865,7 @@
         <a class="site-tab site-settings-tab" href="settings.html">Settings</a>
       </nav>`;
     document.body.prepend(header);
+    applyBrightNavigationGlass(document.body);
 
     injectSettingsDialog();
     const current = location.pathname.split('/').pop() || 'index.html';
