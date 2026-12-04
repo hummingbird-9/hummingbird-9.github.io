@@ -156,7 +156,7 @@
       : DEFAULTS.movingBackground;
     const spaceBackground = ['andromeda-edge', 'andromeda-faceon', 'blue-rays', 'nebula'].includes(source.spaceBackground)
       ? source.spaceBackground : DEFAULTS.spaceBackground;
-    const landscapeBackground = ['half-dome', 'yosemite-lake', 'snowy-lake'].includes(source.landscapeBackground)
+    const landscapeBackground = ['half-dome', 'yosemite-lake'].includes(source.landscapeBackground)
       ? source.landscapeBackground : DEFAULTS.landscapeBackground;
 
     // The legacy-compatible "auto" accent value is authoritative when old and new
@@ -892,7 +892,7 @@
     // representative of the photo's overall brightness.
     const brightPhoto =
       (settings.backgroundStyle === 'landscapes'
-        && ['half-dome', 'yosemite-lake', 'snowy-lake'].includes(settings.landscapeBackground)) ||
+        && ['half-dome', 'yosemite-lake'].includes(settings.landscapeBackground)) ||
       (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowy-lake') ||
       (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
     const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
@@ -1017,7 +1017,6 @@
             <select id="settingLandscapeBackground" aria-label="Landscape background">
               <option value="half-dome">Half Dome</option>
               <option value="yosemite-lake">Yosemite Lake</option>
-              <option value="snowy-lake">Snowy Lake</option>
             </select>
           </label>
           <label class="settings-field settings-moving-background-field" id="movingBackgroundField"><span>Moving background</span>
