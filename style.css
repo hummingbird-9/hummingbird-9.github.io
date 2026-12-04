@@ -4142,3 +4142,21 @@ body.settings-page .site-settings-panel .settings-background-field .settings-bac
     min-width:0 !important;
   }
 }
+
+
+/* Final gradient motion: retain the historical smooth drift unless the site's own motion controls disable it. */
+body.background-style-gradient:not(.lightweight-mode):not(.reduced-motion):not(.plain-background):not(.solid-background):not(.custom-background) {
+  background-size:320% 320% !important;
+  background-position:0% 48% !important;
+  background-repeat:no-repeat !important;
+  background-attachment:fixed !important;
+  animation:hummingbirdGradientDrift 42s ease-in-out infinite !important;
+}
+/* An OS-level reduced-motion preference may be overridden by the user's
+   explicit choice to use animated gradient backgrounds. The site's own
+   Reduce motion and Lightweight controls above still take precedence. */
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-gradient:not(.lightweight-mode):not(.reduced-motion):not(.plain-background):not(.solid-background):not(.custom-background) {
+    animation:hummingbirdGradientDrift 42s ease-in-out infinite !important;
+  }
+}
