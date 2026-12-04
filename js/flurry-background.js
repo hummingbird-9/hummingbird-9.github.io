@@ -136,7 +136,9 @@ function updateSpark(s) {
   const thisAngle = state.fTime * rotationsPerSecond;
   const thisPointInRadians = 2.0 * PI * s.mystery / BIGMYSTERY;
 
-  const old = [s.position[0], s.position[1], s.position[2]];
+  const oldX = s.position[0];
+  const oldY = s.position[1];
+  const oldZ = s.position[2];
 
   let cycleTime = 20.0;
   if (currentColorMode === COLOR_MODES.rainbow) cycleTime = 1.5;
@@ -205,9 +207,9 @@ function updateSpark(s) {
   s.position[1] = tmpY3 * cr + tmpX3 * sr + randBell(5.0 * FIELD_COHERENCE);
   s.position[2] = tmpZ3 + randBell(5.0 * FIELD_COHERENCE);
 
-  for (let i = 0; i < 3; i++) {
-    s.delta[i] = (s.position[i] - old[i]) / state.fDeltaTime;
-  }
+  s.delta[0] = (s.position[0] - oldX) / state.fDeltaTime;
+  s.delta[1] = (s.position[1] - oldY) / state.fDeltaTime;
+  s.delta[2] = (s.position[2] - oldZ) / state.fDeltaTime;
 }
 
 // --- Smoke particles ---
@@ -348,9 +350,10 @@ function updateSmoke(smoke, star, sparks) {
 function generateTexture() {
   const small = new Uint8Array(32 * 32);
   const big = new Uint8Array(256 * 256 * 2);
+  // One scratch buffer is sufficient for every smoothing pass.
+  const filter = new Uint8Array(32 * 32);
 
   function smoothTexture() {
-    const filter = new Uint8Array(32 * 32);
     for (let i = 1; i < 31; i++) {
       for (let j = 1; j < 31; j++) {
         let t = small[i * 32 + j] * 4;
@@ -522,8 +525,35 @@ const uAlpha = gl.getUniformLocation(dimProgram, 'uAlpha');
 
 // Buffers
 const MAX_QUADS = NUMSMOKEPARTICLES;
-const vertexData = new Float32Array(MAX_QUADS * 6 * 8);
-const vertexBuffer = gl.createBuffer();
+const VERTICES_PER_QUAD = 4;
+const FLOATS_PER_VERTEX = 8;
+const vertexData = new Float32Array(MAX_QUADS * VERTICES_PER_QUAD * FLOATS_PER_VERTEX);
+
+// Rotate through preallocated buffers so the CPU does not replace GPU storage
+// or overwrite a buffer the GPU may still be drawing.
+const vertexBuffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+for (const buffer of vertexBuffers) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, vertexData.byteLength, gl.DYNAMIC_DRAW);
+}
+let nextVertexBuffer = 0;
+
+// Six indices preserve the original two-triangle quad layout while sharing
+// its four identical corner vertices.
+const indexData = new Uint16Array(MAX_QUADS * 6);
+for (let i = 0; i < MAX_QUADS; i++) {
+  const vertex = i * 4;
+  const index = i * 6;
+  indexData[index] = vertex;
+  indexData[index + 1] = vertex + 1;
+  indexData[index + 2] = vertex + 2;
+  indexData[index + 3] = vertex;
+  indexData[index + 4] = vertex + 2;
+  indexData[index + 5] = vertex + 3;
+}
+const indexBuffer = gl.createBuffer();
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indexData, gl.STATIC_DRAW);
 
 const dimBuffer = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, dimBuffer);
@@ -560,7 +590,7 @@ function buildSmokeGeometry() {
   const wslash2 = w * 0.5;
   const width = (STREAM_SIZE + 2.5 * state.streamExpansion) * screenRatio;
 
-  let vertexCount = 0;
+  let quadCount = 0;
   let offset = 0;
 
   for (let i = 0; i < NUMSMOKEPARTICLES; i++) {
@@ -574,13 +604,15 @@ function buildSmokeGeometry() {
     const oldz = p.oldposition[2];
     if (z < 25.0 || oldz < 25.0) continue;
 
-    const sx = p.position[0] * w / z + wslash2;
-    const sy = p.position[1] * w / z + hslash2;
+    const perspective = w / z;
+    const oldPerspective = w / oldz;
+    const sx = p.position[0] * perspective + wslash2;
+    const sy = p.position[1] * perspective + hslash2;
     if (sx > w + 50 || sx < -50 || sy > h + 50 || sy < -50) continue;
 
     const quadW = Math.max(1.0, thisWidth / z);
-    const oldscreenx = p.oldposition[0] * w / oldz + wslash2;
-    const oldscreeny = p.oldposition[1] * w / oldz + hslash2;
+    const oldscreenx = p.oldposition[0] * oldPerspective + wslash2;
+    const oldscreeny = p.oldposition[1] * oldPerspective + hslash2;
     const dx = sx - oldscreenx;
     const dy = sy - oldscreeny;
 
@@ -605,36 +637,32 @@ function buildSmokeGeometry() {
     const cr = p.color[0] * cm, cg = p.color[1] * cm;
     const cb = p.color[2] * cm, ca = p.color[3] * cm;
 
-    // Quad corners -> 2 triangles
+    // Four unique vertices describe the same two triangles as before.
     const x0 = sx + dxm - dys, y0 = sy + dym + dxs;
     const x1 = sx + dxm + dys, y1 = sy + dym - dxs;
     const x2 = oldscreenx - dxm + dyos, y2 = oldscreeny - dym - dxos;
     const x3 = oldscreenx - dxm - dyos, y3 = oldscreeny - dym + dxos;
 
-    // tri 1
+    // top/front corner
     vertexData[offset++] = x0; vertexData[offset++] = y0;
     vertexData[offset++] = u0; vertexData[offset++] = v0;
     vertexData[offset++] = cr; vertexData[offset++] = cg; vertexData[offset++] = cb; vertexData[offset++] = ca;
+    // second corner
     vertexData[offset++] = x1; vertexData[offset++] = y1;
     vertexData[offset++] = u0; vertexData[offset++] = v1;
     vertexData[offset++] = cr; vertexData[offset++] = cg; vertexData[offset++] = cb; vertexData[offset++] = ca;
+    // shared middle corner
     vertexData[offset++] = x2; vertexData[offset++] = y2;
     vertexData[offset++] = u1; vertexData[offset++] = v1;
     vertexData[offset++] = cr; vertexData[offset++] = cg; vertexData[offset++] = cb; vertexData[offset++] = ca;
-    // tri 2
-    vertexData[offset++] = x0; vertexData[offset++] = y0;
-    vertexData[offset++] = u0; vertexData[offset++] = v0;
-    vertexData[offset++] = cr; vertexData[offset++] = cg; vertexData[offset++] = cb; vertexData[offset++] = ca;
-    vertexData[offset++] = x2; vertexData[offset++] = y2;
-    vertexData[offset++] = u1; vertexData[offset++] = v1;
-    vertexData[offset++] = cr; vertexData[offset++] = cg; vertexData[offset++] = cb; vertexData[offset++] = ca;
+    // final corner
     vertexData[offset++] = x3; vertexData[offset++] = y3;
     vertexData[offset++] = u1; vertexData[offset++] = v0;
     vertexData[offset++] = cr; vertexData[offset++] = cg; vertexData[offset++] = cb; vertexData[offset++] = ca;
 
-    vertexCount += 6;
+    quadCount++;
   }
-  return vertexCount;
+  return quadCount;
 }
 
 // --- Main loop ---
@@ -673,7 +701,6 @@ function animate(timestamp) {
   if (alpha < 0) alpha = 0;
   oldFrameTime = newFrameTime;
 
-  gl.enable(gl.BLEND);
   gl.useProgram(dimProgram);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.bindBuffer(gl.ARRAY_BUFFER, dimBuffer);
@@ -684,18 +711,21 @@ function animate(timestamp) {
   gl.disableVertexAttribArray(dimAPosition);
 
   // 2. Draw smoke (additive)
-  const vertexCount = buildSmokeGeometry();
-  if (vertexCount > 0) {
+  const quadCount = buildSmokeGeometry();
+  if (quadCount > 0) {
     gl.useProgram(smokeProgram);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform2f(uResolution, state.glWidth, state.glHeight);
     gl.uniform1i(uTexture, 0);
 
+    const vertexBuffer = vertexBuffers[nextVertexBuffer];
+    nextVertexBuffer = (nextVertexBuffer + 1) % vertexBuffers.length;
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, vertexData.subarray(0, vertexCount * 8), gl.DYNAMIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertexData.subarray(0, quadCount * VERTICES_PER_QUAD * FLOATS_PER_VERTEX));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
-    const stride = 8 * 4;
+    const stride = FLOATS_PER_VERTEX * 4;
     gl.enableVertexAttribArray(aPosition);
     gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, stride, 0);
     gl.enableVertexAttribArray(aTexCoord);
@@ -703,7 +733,7 @@ function animate(timestamp) {
     gl.enableVertexAttribArray(aColor);
     gl.vertexAttribPointer(aColor, 4, gl.FLOAT, false, stride, 16);
 
-    gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+    gl.drawElements(gl.TRIANGLES, quadCount * 6, gl.UNSIGNED_SHORT, 0);
 
     gl.disableVertexAttribArray(aPosition);
     gl.disableVertexAttribArray(aTexCoord);
@@ -711,6 +741,7 @@ function animate(timestamp) {
   }
 }
 
+gl.enable(gl.BLEND);
 gl.clearColor(0, 0, 0, 1);
 gl.clear(gl.COLOR_BUFFER_BIT);
 animationFrame = requestAnimationFrame(animate);
