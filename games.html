@@ -192,6 +192,13 @@
       return url;
     }
 
+    function gameCoverUrl(game, coverPath) {
+      // A few games use an existing social-preview image or a trusted external box-art URL
+      // instead of a root-level cover.* file.
+      if (/^https?:\\/\\//i.test(String(coverPath || ''))) return coverPath;
+      return gameAssetUrl(game, coverPath);
+    }
+
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -351,11 +358,21 @@
       const manifestCover = game.coverPath
         ? (game.coverPath.startsWith(game.folder + '/') ? game.coverPath.slice(game.folder.length + 1) : game.coverPath)
         : '';
+      const knownFallbackCovers = {
+        // Morrowind's existing 1200x630 social preview lives at the root as og.png.
+        'Morrowind': ['og.png'],
+        // Prefer any cover file already present on the CDN; use the known front box art if
+        // this folder does not contain a local cover file.
+        'Mizzurna Falls': [
+          ...coverExtensions.map(extension => `cover.${extension}`),
+          'https://images.launchbox-app.com/r2_0c71cdf9-7048-47dc-8e0a-762b7009124a.jpg'
+        ]
+      };
       const coverCandidates = manifestCover
         ? [manifestCover]
-        : game.coverManifestKnown
+        : (knownFallbackCovers[game.folder] || (game.coverManifestKnown
           ? []
-          : coverExtensions.map(extension => `cover.${extension}`);
+          : coverExtensions.map(extension => `cover.${extension}`)));
 
       if (!coverCandidates.length) {
         addCoverPlaceholder();
@@ -369,14 +386,14 @@
         img.onerror = () => {
           coverIndex += 1;
           if (coverIndex < coverCandidates.length) {
-            img.src = gameAssetUrl(game, coverCandidates[coverIndex]);
+            img.src = gameCoverUrl(game, coverCandidates[coverIndex]);
             return;
           }
           img.remove();
           addCoverPlaceholder();
         };
         thumbnail.appendChild(img);
-        img.src = gameAssetUrl(game, coverCandidates[0]);
+        img.src = gameCoverUrl(game, coverCandidates[0]);
       }
 
       const bookmarkButton = document.createElement('button');
