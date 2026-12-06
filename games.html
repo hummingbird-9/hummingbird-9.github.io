@@ -195,7 +195,8 @@
     function gameCoverUrl(game, coverPath) {
       // A few games use an existing social-preview image or a trusted external box-art URL
       // instead of a root-level cover.* file.
-      if (/^https?:\\/\\//i.test(String(coverPath || ''))) return coverPath;
+      const path = String(coverPath || '');
+      if (path.startsWith('https://') || path.startsWith('http://')) return path;
       return gameAssetUrl(game, coverPath);
     }
 
