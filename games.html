@@ -192,14 +192,6 @@
       return url;
     }
 
-    function gameCoverUrl(game, coverPath) {
-      // A few games use an existing social-preview image or a trusted external box-art URL
-      // instead of a root-level cover.* file.
-      const path = String(coverPath || '');
-      if (path.startsWith('https://') || path.startsWith('http://')) return path;
-      return gameAssetUrl(game, coverPath);
-    }
-
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -212,21 +204,6 @@
         .replace(/\s+/g, ' ')
         .trim()
         .replace(/\b([a-z])/g, letter => letter.toUpperCase());
-    }
-
-    function chooseCover(folder, imagePaths) {
-      // Only use an explicitly named cover image in the game's own folder.
-      // Random screenshots, logos, sprites, and images in asset subfolders are not covers.
-      const extensionPriority = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp'];
-      const rootCovers = imagePaths.filter(path => {
-        const relativePath = path.slice(folder.length + 1);
-        return !relativePath.includes('/') && /^cover\.(png|jpe?g|avif|webp|gif|bmp)$/i.test(relativePath);
-      });
-      return rootCovers.sort((a, b) => {
-        const extA = a.split('.').pop().toLowerCase();
-        const extB = b.split('.').pop().toLowerCase();
-        return extensionPriority.indexOf(extA) - extensionPriority.indexOf(extB) || a.localeCompare(b);
-      })[0] || '';
     }
 
     function updateSearchUrl() {
@@ -353,49 +330,15 @@
         thumbnail.prepend(fallback);
       };
 
-      // Prefer the exact cover path from the repository manifest. This avoids
-      // serial 404 probes for formats the game does not actually have.
-      const coverExtensions = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp'];
-      const manifestCover = game.coverPath
-        ? (game.coverPath.startsWith(game.folder + '/') ? game.coverPath.slice(game.folder.length + 1) : game.coverPath)
-        : '';
-      const knownFallbackCovers = {
-        // Morrowind's existing 1200x630 social preview lives at the root as og.png.
-        'Morrowind': ['og.png'],
-        // Prefer any cover file already present on the CDN; use the known front box art if
-        // this folder does not contain a local cover file.
-        'Mizzurna Falls': [
-          ...coverExtensions.map(extension => `cover.${extension}`),
-          'https://images.launchbox-app.com/r2_0c71cdf9-7048-47dc-8e0a-762b7009124a.jpg'
-        ]
-      };
-      const coverCandidates = manifestCover
-        ? [manifestCover]
-        : (knownFallbackCovers[game.folder] || (game.coverManifestKnown
-          ? []
-          : coverExtensions.map(extension => `cover.${extension}`)));
-
-      if (!coverCandidates.length) {
-        addCoverPlaceholder();
-      } else {
-        const img = document.createElement('img');
-        img.className = 'game-thumbnail';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.alt = game.title + ' cover';
-        let coverIndex = 0;
-        img.onerror = () => {
-          coverIndex += 1;
-          if (coverIndex < coverCandidates.length) {
-            img.src = gameCoverUrl(game, coverCandidates[coverIndex]);
-            return;
-          }
-          img.remove();
-          addCoverPlaceholder();
-        };
-        thumbnail.appendChild(img);
-        img.src = gameCoverUrl(game, coverCandidates[0]);
-      }
+      // Every game uses only a root-level cover.png. If it is missing, leave the thumbnail empty.
+      const img = document.createElement('img');
+      img.className = 'game-thumbnail';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.alt = game.title + ' cover';
+      img.onerror = () => img.remove();
+      thumbnail.appendChild(img);
+      img.src = gameAssetUrl(game, 'cover.png');
 
       const bookmarkButton = document.createElement('button');
       bookmarkButton.type = 'button';
