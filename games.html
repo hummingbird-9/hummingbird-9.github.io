@@ -465,9 +465,9 @@
       if (!visibleGames.length) {
         const empty = document.createElement('p');
         empty.id = 'gamesEmpty';
-        empty.textContent = showBookmarkedOnly
-          ? 'No bookmarked games match this search yet.'
-          : (games.length ? 'No games match that search.' : 'No game folders containing an index.html were found.');
+        empty.textContent = games.length
+          ? 'No games match that search.'
+          : 'No game folders containing an index.html were found.';
         fragment.appendChild(empty);
       }
       container.appendChild(fragment);
