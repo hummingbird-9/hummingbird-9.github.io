@@ -142,7 +142,7 @@
     ));
     const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
     const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
-    const CACHE_KEY = 'hummingbird-games-catalog-v11-12part-anura'; 
+    const CACHE_KEY = 'hummingbird-games-catalog-v10-cdn';
     const GAME_ACCESS_MODE_KEY = 'hummingbird-games-access-mode-v1';
     const PAGE_SIZE = 100;
     const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
@@ -708,7 +708,7 @@
       // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
       if (game.folder === 'Morrowind') {
         const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
-        openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from its CDN part.');
+        openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from the Cloudflare CDN.');
         return;
       }
 
@@ -748,7 +748,7 @@
         null,
         gameAccessMode === 'anura'
           ? 'Opened ' + activeGame.title + ' through the Anura WebSocket proxy.'
-          : 'Opened ' + activeGame.title + ' directly from its CDN part.'
+          : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.'
       );
     }
 
