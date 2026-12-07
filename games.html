@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Games — humming[bird]Tech</title>
-  <link rel="stylesheet" href="style.css?v=20261207-games-toolbar-v2">
+  <link rel="stylesheet" href="style.css?v=20261207-games-toolbar-v3">
   <link rel="shortcut icon" href="img/humming.png">
   <link rel="stylesheet" href="navigation.css?v=20261203-active-tab-accent-fix">
   <style>
@@ -90,7 +90,6 @@
           <option value="recent">Sort: Recently played</option>
         </select>
       </label>
-      <button id="bookmarkFilter" class="utility-btn" type="button" aria-pressed="false">☆ Bookmarks</button>
     </div>
     </div>
 
@@ -147,7 +146,6 @@
     const viewer = document.getElementById('gameViewer');
     const viewerTitle = document.getElementById('gameViewerTitle');
     const frameWrap = document.getElementById('gameFrameWrap');
-    const bookmarkFilter = document.getElementById('bookmarkFilter');
     const sortSelect = document.getElementById('gamesSort');
     const searchForm = document.getElementById('gameSearchForm');
     const pagination = document.getElementById('gamesPagination');
@@ -173,7 +171,6 @@
     let activeSearchQuery = '';
     let restoredGameFromAddress = false;
     let sortMode = 'az';
-    let showBookmarkedOnly = false;
     let activeGame = null;
     let activeHtml = 'index.html';
     let activeLoadToken = 0;
@@ -336,23 +333,17 @@
 
     function updateTotals() {
       const shown = Math.min(currentLimit, visibleGames.length);
-      const countText = `${visibleGames.length} matching games`;
-      totalEl.textContent = showBookmarkedOnly
-        ? `${visibleGames.length} bookmarked · ${countText}`
-        : countText;
+      totalEl.textContent = `${visibleGames.length} matching games`;
       pagination.hidden = visibleGames.length <= shown;
       paginationStatus.textContent = `Showing ${shown} of ${visibleGames.length}. Only ${PAGE_SIZE} cards are added at a time.`;
       loadMoreButton.textContent = `Load ${Math.min(PAGE_SIZE, visibleGames.length - shown)} more`;
-      bookmarkFilter.setAttribute('aria-pressed', showBookmarkedOnly ? 'true' : 'false');
-      bookmarkFilter.textContent = showBookmarkedOnly ? '★ Showing bookmarks' : '☆ Bookmarks';
     }
 
     function applySearch() {
       currentLimit = PAGE_SIZE;
       const query = activeSearchQuery;
       visibleGames = games.filter(game =>
-        (!query || game.searchText.includes(query)) &&
-        (!showBookmarkedOnly || bookmarks.has(game.folder))
+        !query || game.searchText.includes(query)
       );
       visibleGames.sort((a, b) => {
         const bookmarkOrder = Number(bookmarks.has(b.folder)) - Number(bookmarks.has(a.folder));
@@ -393,7 +384,10 @@
       img.loading = 'lazy';
       img.decoding = 'async';
       img.alt = game.title + ' cover';
-      img.onerror = () => img.remove();
+      img.onerror = () => {
+        img.remove();
+        addCoverPlaceholder();
+      };
       thumbnail.appendChild(img);
       img.src = gameAssetUrl(game, 'cover.png');
 
@@ -424,7 +418,10 @@
       folder.textContent = game.folder + '/';
       card.appendChild(folder);
 
-      card.addEventListener('click', () => openGame(game));
+      card.addEventListener('click', event => {
+        if (event.target.closest('.game-bookmark-btn')) return;
+        openGame(game);
+      });
       card.addEventListener('keydown', event => {
         if (event.target !== card) return;
         if (event.key === 'Enter' || event.key === ' ') {
@@ -885,10 +882,6 @@
     document.getElementById('aboutBlankGame').addEventListener('click', openGameInAboutBlank);
     document.getElementById('downloadActiveGame').addEventListener('click', event => {
       if (activeGame) downloadGame(activeGame, event.currentTarget);
-    });
-    bookmarkFilter.addEventListener('click', () => {
-      showBookmarkedOnly = !showBookmarkedOnly;
-      applySearch();
     });
     viewer.addEventListener('click', event => { if (event.target === viewer) closeGame(); });
     document.addEventListener('keydown', event => {
