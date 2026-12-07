@@ -30,7 +30,7 @@
   <section id="loading" role="status" aria-live="polite">
     <div id="spinner" aria-hidden="true"></div>
     <div id="gameName">Opening game…</div>
-    <div id="status">Connecting through Anura WebSocket proxy</div>
+    <div id="status">Connecting to proxy...</div>
     <div id="error"></div>
     <button id="retry" type="button">Retry</button>
   </section>
@@ -49,7 +49,7 @@
     const WORKER_SCRIPT = '/HummingEngine/sw-v2-runtime.js';
     const WORKER_SCOPE = '/HummingEngine/v2/';
     const PROXY_PREFIX = '/HummingEngine/v2/p/';
-    const WISP_URL = 'wss://anura.pro/';
+    const DEFAULT_WISP_URL = 'wss://anura.pro/';
 
     const host = document.getElementById('gameFrameHost');
     const nameEl = document.getElementById('gameName');
@@ -112,7 +112,7 @@
       errorEl.textContent = message;
       errorEl.classList.add('visible');
       retryButton.classList.add('visible');
-      statusEl.textContent = 'The game could not be opened through Anura.';
+      statusEl.textContent = 'The game could not be opened through the proxy.';
       document.getElementById('spinner').style.display = 'none';
     }
 
@@ -161,6 +161,63 @@
         registration.addEventListener('updatefound', inspect);
         inspect();
       });
+    }
+
+    function probeWispRelay(url, timeout = 3500) {
+      return new Promise(resolve => {
+        let settled = false;
+        let socket;
+        const started = performance.now();
+        const finish = result => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try { socket?.close(); } catch (_) {}
+          resolve(result);
+        };
+        const timer = setTimeout(() => finish(null), timeout);
+        try {
+          socket = new WebSocket(url);
+          socket.addEventListener('open', () => finish({
+            url,
+            latencyMs:Math.round((performance.now() - started) * 10) / 10
+          }), { once:true });
+          socket.addEventListener('error', () => finish(null), { once:true });
+          socket.addEventListener('close', () => finish(null), { once:true });
+        } catch (_) {
+          finish(null);
+        }
+      });
+    }
+
+    async function selectWispRelay() {
+      let configured = '';
+      try {
+        const response = await fetch('/HummingEngine/static/wisp.txt', { cache:'no-store' });
+        if (response.ok) {
+          const match = (await response.text()).match(/WISP URL:\s*(\S+)/i);
+          if (match && /^wss:\/\//i.test(match[1])) configured = match[1];
+        }
+      } catch (_) {}
+
+      // Match HummingProxy: probe its public relays and configured endpoint together.
+      // Anura is first, so it wins ties; Mercury is selected when it responds faster.
+      const candidates = [...new Set([
+        'wss://anura.pro/',
+        'wss://wisp.mercurywork.shop/',
+        configured
+      ].filter(Boolean))];
+      statusEl.textContent = 'Checking proxy relay speeds…';
+      const measurements = await Promise.all(candidates.map(probeWispRelay));
+      const available = measurements.filter(Boolean).sort((a, b) => a.latencyMs - b.latencyMs);
+      if (available.length) {
+        const selected = available[0].url;
+        console.info('Game proxy WISP relay selected:', selected, measurements);
+        return selected;
+      }
+
+      console.warn('Game proxy WISP relay checks were inconclusive; trying Anura as the preferred default.');
+      return DEFAULT_WISP_URL;
     }
 
     async function resolveGame() {
@@ -221,9 +278,10 @@
         );
         const activatedWorker = await waitForWorker(registration);
 
-        statusEl.textContent = 'Connecting to Anura…';
+        const wispUrl = await selectWispRelay();
+        statusEl.textContent = 'Connecting to proxy...';
         const { default: Transport } = await import('/scramjet-runtime/v2/epoxy/index.mjs?v=20261206-gameproxy-v1');
-        const transport = new Transport({ wisp:WISP_URL });
+        const transport = new Transport({ wisp:wispUrl });
         controller = new window.$scramjetController.Controller({
           serviceworker:activatedWorker,
           transport,
@@ -248,7 +306,7 @@
         window.addEventListener('pageshow', keepAlive);
         window.addEventListener('focus', keepAlive);
 
-        statusEl.textContent = 'Opening through Anura…';
+        statusEl.textContent = 'Opening through proxy…';
         const plugins = [];
         const ManagedPlugin = window.$scramjetUtils?.ManagedPlugin;
         if (typeof ManagedPlugin === 'function') {
