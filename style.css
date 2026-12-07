@@ -4193,49 +4193,198 @@ body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
 }
 
 
-/* Keep game access, refresh, sorting, and bookmarks together in one toolbar row. */
+/* Compact Games toolbar: give the search field the extra width and keep every control the same height. */
+.games-library-topbar {
+  display:flex;
+  align-items:stretch;
+  justify-content:stretch;
+  gap:10px;
+  width:min(1240px,calc(100% - 20px));
+  margin:0 auto 16px;
+}
+.games-search-form {
+  flex:1 1 680px;
+  min-width:320px;
+  max-width:none;
+  margin:0;
+}
+.games-search-controls {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 76px;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+}
+.games-search-controls .search-bar,
+.games-search-controls button,
+.games-search-side-actions > select,
+.games-search-side-actions > .games-sort-control select,
+.games-search-side-actions > button {
+  box-sizing:border-box;
+  height:44px;
+  min-height:44px;
+  max-height:44px;
+  margin:0;
+  border-radius:11px;
+  font-size:.9rem;
+  line-height:1;
+}
+.games-search-controls .search-bar {
+  width:100%;
+  min-width:0;
+  padding:0 16px;
+}
+.games-search-controls button {
+  width:76px;
+  min-width:76px;
+  padding:0 10px;
+  white-space:nowrap;
+}
 .games-search-side-actions {
   display:flex;
-  align-items:center;
+  align-items:stretch;
   justify-content:flex-end;
   flex:0 0 auto;
-  gap:8px;
+  gap:7px;
 }
 .games-search-side-actions > select,
 .games-search-side-actions > .games-sort-control select,
 .games-search-side-actions > button {
-  min-height:50px;
-  margin:0;
-  padding:11px 13px;
+  padding:0 11px;
   white-space:nowrap;
 }
-.games-search-side-actions > select {
-  width:auto;
-  min-width:145px;
-  flex:0 0 auto;
+.games-search-side-actions > #gameAccessMode {
+  flex:0 1 190px;
+  width:190px;
+  min-width:168px;
+  max-width:190px;
+}
+.games-search-side-actions > #refreshGames {
+  flex:0 0 84px;
+  width:84px;
+  min-width:84px;
+  padding:0 9px;
 }
 .games-search-side-actions > .games-sort-control {
   display:block;
+  flex:0 0 140px;
+  width:140px;
   min-width:0;
   margin:0;
-  flex:0 0 auto;
 }
 .games-search-side-actions > .games-sort-control select {
-  width:auto;
-  min-width:138px;
+  width:100%;
+  min-width:0;
+  padding:0 9px;
 }
-@media (max-width:480px) {
-  .games-search-side-actions {
+@media(max-width:900px) {
+  .games-library-topbar {
     flex-wrap:wrap;
-    justify-content:center;
+    gap:9px;
+  }
+  .games-search-form {
+    flex:1 1 100%;
+    min-width:0;
+    width:100%;
+  }
+  .games-search-side-actions {
+    flex:1 1 100%;
+    width:100%;
+    justify-content:flex-end;
+  }
+}
+@media(max-width:540px) {
+  .games-search-controls {
+    grid-template-columns:minmax(0,1fr) 72px;
     gap:7px;
   }
+  .games-search-controls .search-bar,
+  .games-search-controls button,
   .games-search-side-actions > select,
-  .games-search-side-actions > .games-sort-control,
   .games-search-side-actions > .games-sort-control select,
   .games-search-side-actions > button {
-    flex:1 1 auto;
-    width:auto;
-    min-width:0;
+    height:42px;
+    min-height:42px;
+    max-height:42px;
   }
+  .games-search-controls button {
+    width:72px;
+    min-width:72px;
+  }
+  .games-search-side-actions {
+    flex-wrap:wrap;
+    justify-content:flex-start;
+    gap:7px;
+  }
+  .games-search-side-actions > #gameAccessMode {
+    flex:1 1 175px;
+    width:auto;
+    max-width:none;
+  }
+  .games-search-side-actions > #refreshGames {
+    flex:0 0 84px;
+  }
+  .games-search-side-actions > .games-sort-control {
+    flex:1 1 136px;
+    width:auto;
+  }
+}
+
+/* Keep the bookmark star visible and clickable over both loaded covers and placeholders. */
+.game-thumbnail-wrap {
+  position:relative !important;
+  isolation:isolate !important;
+}
+.game-thumbnail-wrap > .game-thumbnail {
+  position:relative;
+  z-index:0;
+  pointer-events:none !important;
+}
+.game-thumbnail-wrap > .game-thumbnail-placeholder {
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none !important;
+}
+.game-thumbnail-wrap > .game-bookmark-btn {
+  position:absolute !important;
+  top:8px !important;
+  right:8px !important;
+  bottom:auto !important;
+  left:auto !important;
+  z-index:20 !important;
+  display:grid !important;
+  place-items:center !important;
+  box-sizing:border-box !important;
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:1px solid rgba(255,255,255,.58) !important;
+  border-radius:10px !important;
+  background:rgba(12,18,15,.84) !important;
+  color:#fff !important;
+  font-size:20px !important;
+  line-height:1 !important;
+  text-align:center !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  pointer-events:auto !important;
+  cursor:pointer !important;
+  transform:none !important;
+}
+.game-thumbnail-wrap > .game-bookmark-btn:hover,
+.game-thumbnail-wrap > .game-bookmark-btn:focus-visible {
+  top:8px !important;
+  right:8px !important;
+  background:rgba(12,18,15,.96) !important;
+  border-color:rgba(255,255,255,.82) !important;
+  transform:none !important;
+}
+.game-thumbnail-wrap > .game-bookmark-btn.is-bookmarked {
+  color:#ffd56e !important;
 }
