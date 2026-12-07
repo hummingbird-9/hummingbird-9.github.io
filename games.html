@@ -77,6 +77,13 @@
       </div>
     </form>
     <div class="games-search-side-actions" aria-label="Quick actions">
+      <label class="games-source-control" for="gameAccessMode">
+        <span>Game access</span>
+        <select id="gameAccessMode" class="utility-btn" aria-label="Game access mode" title="Choose direct Cloudflare CDN access or the Anura WebSocket proxy">
+          <option value="direct">Direct CDN</option>
+          <option value="anura">Anura proxy</option>
+        </select>
+      </label>
       <button id="refreshGames" class="utility-btn" type="button" title="Refresh the game catalog">↻ Refresh</button>
       <button id="randomGame" class="utility-btn" type="button" title="Launch a random game">Random game</button>
     </div>
@@ -127,10 +134,16 @@
   (() => {
     'use strict';
 
-    const GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
+    // The catalog stays on the existing CDN control plane during migration.
+    // Game folders tagged with cdnPart are fetched directly from their matching static-asset Worker.
+    const LEGACY_GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
+    const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
+      'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
+    ));
+    const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
     const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
-    const FILE_LIST_ROOT = GAME_FILES_ROOT + '.cdn/file-list/';
-    const CACHE_KEY = 'hummingbird-games-catalog-v10-cdn';
+    const CACHE_KEY = 'hummingbird-games-catalog-v11-12part-anura'; 
+    const GAME_ACCESS_MODE_KEY = 'hummingbird-games-access-mode-v1';
     const PAGE_SIZE = 100;
     const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
     const RECENT_KEY = 'hummingbird-games-recent-v1';
@@ -151,6 +164,16 @@
     const pagination = document.getElementById('gamesPagination');
     const loadMoreButton = document.getElementById('loadMoreGames');
     const paginationStatus = document.getElementById('gamesPaginationStatus');
+    const gameAccessModeSelect = document.getElementById('gameAccessMode');
+
+    let gameAccessMode = (() => {
+      try {
+        return localStorage.getItem(GAME_ACCESS_MODE_KEY) === 'anura' ? 'anura' : 'direct';
+      } catch (_) {
+        return 'direct';
+      }
+    })();
+    if (gameAccessModeSelect) gameAccessModeSelect.value = gameAccessMode;
 
     let games = [];
     let visibleGames = [];
@@ -171,9 +194,39 @@
       return String(path).split('/').map(part => encodeURIComponent(part)).join('/');
     }
 
+    function gameFilesRoot(game) {
+      const rawPart = game && (game.cdnPart ?? game.cdn_part);
+      const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
+      if (Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length) {
+        return CDN_PART_ROOTS[part - 1];
+      }
+      // Transitional only: old catalog entries without cdnPart still use the old CDN.
+      return LEGACY_GAME_FILES_ROOT;
+    }
+
     function gameAssetUrl(game, relativePath) {
       const filePath = String(relativePath || '').split('/').filter(Boolean).join('/');
-      return GAME_FILES_ROOT + encodePath(game.folder + '/' + filePath);
+      return gameFilesRoot(game) + encodePath(game.folder + '/' + filePath);
+    }
+
+    function buildAnuraProxyUrl(target) {
+      const proxyUrl = new URL('web.html', window.location.href);
+      proxyUrl.searchParams.set('open', target);
+      proxyUrl.searchParams.set('wisp', 'anura');
+      return proxyUrl.href;
+    }
+
+    function openGameTarget(target, game, successMessage) {
+      const destination = gameAccessMode === 'anura' ? buildAnuraProxyUrl(target) : target;
+      const popup = window.open(destination, '_blank');
+      if (!popup) {
+        setStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
+        return false;
+      }
+      try { popup.opener = null; } catch (_) {}
+      if (game) recordRecentlyPlayed(game);
+      if (successMessage) setStatus(successMessage);
+      return true;
     }
 
     function gameUrl(game, htmlFile) {
@@ -442,7 +495,7 @@
     }
 
     async function fetchGameFileList(game) {
-      const response = await fetch(FILE_LIST_ROOT + encodeURIComponent(game.folder), {
+      const response = await fetch(gameFilesRoot(game) + '.cdn/file-list/' + encodeURIComponent(game.folder), {
         headers: { Accept: 'application/json' },
         cache: 'no-store'
       });
@@ -652,20 +705,16 @@
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
 
-      // OpenMW needs cross-origin isolation. GitHub Pages cannot isolate this parent page,
-      // so Morrowind is launched as a top-level tab from our own CDN instead of inside the
-      // normal game iframe. Other games keep using the existing in-page viewer.
+      // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
       if (game.folder === 'Morrowind') {
         const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
-        const target = GAME_FILES_ROOT + encodePath(game.folder + '/' + targetFile);
-        const popup = window.open(target, '_blank');
-        if (!popup) {
-          setStatus('Morrowind needs its own tab. Allow pop-ups for this site, then select it again.');
-          return;
-        }
-        try { popup.opener = null; } catch (_) {}
-        recordRecentlyPlayed(game);
-        setStatus('Morrowind opened in a separate tab.');
+        openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from its CDN part.');
+        return;
+      }
+
+      // Anura mode opens the game through HummingProxy/Scramjet in a separate top-level tab.
+      if (gameAccessMode === 'anura') {
+        openGameTarget(gameUrl(game, requestedHtml), game, 'Opened ' + game.title + ' through the Anura WebSocket proxy.');
         return;
       }
 
@@ -692,11 +741,15 @@
     function openGameInAboutBlank() {
       if (!activeGame) return;
       const file = htmlSelector.value || activeHtml || 'index.html';
-      // Open the selected game directly, keeping normal relative asset loading.
-      const popup = window.open(gameUrl(activeGame, file), '_blank');
-      if (!popup) {
-        alert('Your browser blocked the new tab. Allow pop-ups for this site and try again.');
-      }
+      // Direct mode opens the part's workers.dev URL; Anura mode wraps that same URL in HummingProxy.
+      const target = gameUrl(activeGame, file);
+      openGameTarget(
+        target,
+        null,
+        gameAccessMode === 'anura'
+          ? 'Opened ' + activeGame.title + ' through the Anura WebSocket proxy.'
+          : 'Opened ' + activeGame.title + ' directly from its CDN part.'
+      );
     }
 
     function closeGame() {
@@ -722,6 +775,16 @@
       window.HBMovingBackgrounds?.resume?.();
     }
 
+
+    if (gameAccessModeSelect) {
+      gameAccessModeSelect.addEventListener('change', () => {
+        gameAccessMode = gameAccessModeSelect.value === 'anura' ? 'anura' : 'direct';
+        try { localStorage.setItem(GAME_ACCESS_MODE_KEY, gameAccessMode); } catch (_) {}
+        setStatus(gameAccessMode === 'anura'
+          ? 'Anura proxy mode selected. Games open through HummingProxy using wss://anura.pro/.'
+          : 'Direct CDN mode selected. Games open from their assigned Cloudflare asset Worker.');
+      });
+    }
 
     document.getElementById('refreshGames').addEventListener('click', () => loadGames(true));
     randomGameButton.addEventListener('click', () => {
