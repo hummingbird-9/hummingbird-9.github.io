@@ -249,13 +249,27 @@
         window.addEventListener('focus', keepAlive);
 
         statusEl.textContent = 'Opening through Anura…';
-        const raw = controller.createFrame();
+        const plugins = [];
+        const ManagedPlugin = window.$scramjetUtils?.ManagedPlugin;
+        if (typeof ManagedPlugin === 'function') {
+          class GameProxyRevealPlugin extends ManagedPlugin {
+            constructor() { super('hummingbird-gameproxy-first-document', []); }
+            install(frame) {
+              super.install(frame);
+              this.tap(frame.hooks.init.post, context => {
+                if (context.isTopLevel) hideLoading();
+              });
+            }
+          }
+          plugins.push(new GameProxyRevealPlugin());
+        }
+        const raw = controller.createFrame(undefined, { plugins });
         proxyFrame = raw.element;
         proxyFrame.id = 'gameProxyContent';
         proxyFrame.title = launch.title || launch.folder;
         proxyFrame.setAttribute('allow', 'autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write');
         proxyFrame.setAttribute('allowfullscreen', '');
-        proxyFrame.addEventListener('load', hideLoading, { once:true });
+        if (!plugins.length) proxyFrame.addEventListener('load', hideLoading, { once:true });
         host.replaceChildren(proxyFrame);
         await raw.go(target);
         setTimeout(() => {
