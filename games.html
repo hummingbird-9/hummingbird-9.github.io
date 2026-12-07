@@ -209,16 +209,31 @@
       return gameFilesRoot(game) + encodePath(game.folder + '/' + filePath);
     }
 
-    function buildAnuraProxyUrl(target) {
-      const proxyUrl = new URL('web.html', window.location.href);
-      proxyUrl.searchParams.set('open', target);
-      proxyUrl.searchParams.set('wisp', 'anura');
-      return proxyUrl.href;
+    const GAME_PROXY_LAUNCH_PREFIX = 'hummingbird-gameproxy-launch-v1:';
+
+    function saveGameProxyLaunch(game, file) {
+      try {
+        localStorage.setItem(GAME_PROXY_LAUNCH_PREFIX + game.folder, JSON.stringify({
+          folder: game.folder,
+          title: game.title,
+          root: gameFilesRoot(game)
+        }));
+      } catch (error) {
+        console.warn('Could not save the local game-proxy launch address:', error);
+      }
+    }
+
+    function gameProxyPageUrl(game, file) {
+      const page = new URL('gameproxy.html', window.location.href);
+      const selectedFile = file || 'index.html';
+      saveGameProxyLaunch(game, selectedFile);
+      page.search = '?' + encodeURIComponent(game.folder) +
+        (selectedFile !== 'index.html' ? '&file=' + encodeURIComponent(selectedFile) : '');
+      return page.href;
     }
 
     function openGameTarget(target, game, successMessage) {
-      const destination = gameAccessMode === 'anura' ? buildAnuraProxyUrl(target) : target;
-      const popup = window.open(destination, '_blank');
+      const popup = window.open(target, '_blank');
       if (!popup) {
         setStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
         return false;
@@ -668,11 +683,12 @@
       updateGameAddress(game, activeHtml);
       const frame = createGameFrame();
 
-      // Load the game's real URL rather than injecting its source through srcdoc.
-      // Construct 3 and other games create workers relative to their document URL;
-      // srcdoc gives them an about:srcdoc origin and can turn worker paths into file:///.
-      // A direct URL also makes relative assets and service-worker scopes resolve normally.
-      frame.src = gameUrl(game, activeHtml);
+      // Anura mode uses a dedicated, game-only player page with Scramjet handling
+      // every game request over wss://anura.pro/. It keeps this same player surface.
+      // Direct mode loads the game's real URL, preserving relative assets and workers.
+      frame.src = gameAccessMode === 'anura'
+        ? gameProxyPageUrl(game, activeHtml)
+        : gameUrl(game, activeHtml);
     }
 
     function updateGameAddress(game, htmlFile) {
@@ -712,12 +728,7 @@
         return;
       }
 
-      // Anura mode opens the game through HummingProxy/Scramjet in a separate top-level tab.
-      if (gameAccessMode === 'anura') {
-        openGameTarget(gameUrl(game, requestedHtml), game, 'Opened ' + game.title + ' through the Anura WebSocket proxy.');
-        return;
-      }
-
+      // Both access modes use the same in-page game player; only the source frame changes.
       recordRecentlyPlayed(game);
       activeGame = game;
       activeHtml = requestedHtml;
@@ -741,13 +752,15 @@
     function openGameInAboutBlank() {
       if (!activeGame) return;
       const file = htmlSelector.value || activeHtml || 'index.html';
-      // Direct mode opens the part's workers.dev URL; Anura mode wraps that same URL in HummingProxy.
-      const target = gameUrl(activeGame, file);
+      // A new Anura tab uses the dedicated game-only proxy player, never the HummingProxy browser UI.
+      const target = gameAccessMode === 'anura'
+        ? gameProxyPageUrl(activeGame, file)
+        : gameUrl(activeGame, file);
       openGameTarget(
         target,
         null,
         gameAccessMode === 'anura'
-          ? 'Opened ' + activeGame.title + ' through the Anura WebSocket proxy.'
+          ? 'Opened ' + activeGame.title + ' in the Anura game proxy.'
           : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.'
       );
     }
@@ -781,8 +794,9 @@
         gameAccessMode = gameAccessModeSelect.value === 'anura' ? 'anura' : 'direct';
         try { localStorage.setItem(GAME_ACCESS_MODE_KEY, gameAccessMode); } catch (_) {}
         setStatus(gameAccessMode === 'anura'
-          ? 'Anura proxy mode selected. Games open through HummingProxy using wss://anura.pro/.'
+          ? 'Anura proxy mode selected. Game requests will be relayed through wss://anura.pro/ inside the same player.'
           : 'Direct CDN mode selected. Games open from their assigned Cloudflare asset Worker.');
+        if (activeGame) loadActiveHtml();
       });
     }
 
