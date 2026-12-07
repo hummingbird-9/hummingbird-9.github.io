@@ -48,6 +48,7 @@ const runtimeAsset = path => {
 const launchParams = new URLSearchParams(location.search);
 const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
+const forceAnuraRelay = launchParams.get('wisp') === 'anura';
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
 // A one-time Pages migration repairs older builds that could leave Epoxy selected.
@@ -778,6 +779,11 @@ function probeWispRelay(url,timeout=3500){
   });
 }
 async function loadStaticWisp(){
+  if(forceAnuraRelay){
+    staticWisp='wss://anura.pro/';
+    logDiagnostic('Wisp relay selected','wss://anura.pro/ (forced by game access mode)');
+    return;
+  }
   let configured='';
   try{
     const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
