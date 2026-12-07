@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Games — humming[bird]Tech</title>
-  <link rel="stylesheet" href="style.css?v=20261207-games-toolbar-v3">
+  <link rel="stylesheet" href="style.css?v=20261207-games-toolbar-v4">
   <link rel="shortcut icon" href="img/humming.png">
   <link rel="stylesheet" href="navigation.css?v=20261203-active-tab-accent-fix">
   <style>
@@ -97,7 +97,7 @@
       <option value="">Open a game to choose its HTML file</option>
     </select>
 
-    <div id="gamesStatus" role="status" aria-live="polite">Loading games from Cloudflare CDN...</div>
+    <div id="gamesStatus" role="status" aria-live="polite" hidden></div>
     <div id="gamesTotal"></div>
     <div id="container" class="gallery-container"></div>
     <div id="gamesPagination" class="games-pagination" hidden>
@@ -477,6 +477,7 @@
 
     function setStatus(message) {
       statusEl.textContent = message;
+      statusEl.hidden = !message;
     }
 
 
@@ -616,7 +617,7 @@
         catch (cacheError) { console.warn('Game list loaded, but could not cache it:', cacheError); }
 
         applySearch();
-        setStatus('Loaded ' + games.length + ' games from the Cloudflare CDN. Covers, titles, and game files load from the CDN.');
+        setStatus('');
         openGameFromAddress();
       } catch (error) {
         console.error('Game catalog load failed:', error);
