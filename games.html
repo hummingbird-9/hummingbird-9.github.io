@@ -346,8 +346,6 @@
         !query || game.searchText.includes(query)
       );
       visibleGames.sort((a, b) => {
-        const bookmarkOrder = Number(bookmarks.has(b.folder)) - Number(bookmarks.has(a.folder));
-        if (bookmarkOrder) return bookmarkOrder;
         if (sortMode === 'za') return b.title.localeCompare(a.title, undefined, { numeric: true, sensitivity: 'base' });
         if (sortMode === 'recent') {
           const aIndex = recentlyPlayed.indexOf(a.folder);
