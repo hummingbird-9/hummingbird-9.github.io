@@ -11,7 +11,7 @@ const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
 if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
-if (!['1','2','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
+if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
 const APP_BASE = (() => {
@@ -32,6 +32,14 @@ const runtimeAsset = path => {
     '/HummingEngine/v2-utils/scramjet-utils.js':'/scramjet-runtime/v2/utils/scramjet-utils.js',
     '/HummingEngine/v2-libcurl/index.mjs':'/scramjet-runtime/v2/libcurl/index.mjs',
     '/HummingEngine/v2-epoxy/index.mjs':'/scramjet-runtime/v2/epoxy/index.mjs',
+    '/HummingEngine/v2-stable-scram/scramjet.js':'/scramjet-runtime/v2-stable/scramjet.js',
+    '/HummingEngine/v2-stable-scram/scramjet.wasm':'/scramjet-runtime/v2-stable/scramjet.wasm',
+    '/HummingEngine/v2-stable-controller/controller.api.js':'/scramjet-runtime/v2-stable/controller/controller.api.js',
+    '/HummingEngine/v2-stable-controller/controller.inject.js':'/scramjet-runtime/v2-stable/controller/controller.inject.js',
+    '/HummingEngine/v2-stable-controller/controller.sw.js':'/scramjet-runtime/v2-stable/controller/controller.sw.js',
+    '/HummingEngine/v2-stable-utils/scramjet-utils.js':'/scramjet-runtime/v2-stable/utils/scramjet-utils.js',
+    '/HummingEngine/v2-stable-libcurl/index.mjs':'/scramjet-runtime/v2-stable/libcurl/index.mjs',
+    '/HummingEngine/v2-stable-epoxy/index.mjs':'/scramjet-runtime/v2-stable/epoxy/index.mjs',,
     '/HummingEngine/baremux/index.mjs':'/scramjet-runtime/v1/baremux/index.mjs',
     '/HummingEngine/baremux/worker.js':'/scramjet-runtime/v1/baremux/worker.js',
     '/HummingEngine/libcurl/index.mjs':'/scramjet-runtime/v1/libcurl/index.mjs',
@@ -74,7 +82,7 @@ let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='s
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
-let fallbackV2=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
+let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
 let staticWisp='wss://anura.pro/';
 const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
@@ -226,9 +234,12 @@ async function switchTransport(){
   const key=name+'|'+url;
   if(activeTransport===key)return;
   status('Connecting…');
-  if(runtimeEngine==='2'){
+  if(runtimeEngine==='2'||runtimeEngine==='2-stable'){
     if(!v2Controller)throw Error('Scramjet 2 is not initialized');
-    const {default: Transport}=await import(runtimeAsset(name==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs')));
+    const stable=runtimeEngine==='2-stable';
+    const root=stable?'/v2-stable-libcurl/index.mjs':'/v2-libcurl/index.mjs';
+    const alternative=stable?'/v2-stable-epoxy/index.mjs':'/v2-epoxy/index.mjs';
+    const {default:Transport}=await import(runtimeAsset(appPath(name==='libcurl'?root:alternative)));
     v2Controller.setTransport(new Transport({wisp:url}));
     activeTransport=key;
     status(settings.tor?'Tor route selected':name+' ready');
@@ -680,36 +691,54 @@ async function init(){
     if(settings.scramjetVersion==='static'){
       await initializeStatic();
     }else{
-      const primary=settings.scramjetVersion==='2'?'2':'1';
-      try{
-        if(primary==='2')await initializeV2();else await initializeV1();
-      }catch(primaryError){
-        const primaryMessage=String(primaryError?.message||primaryError);
-        fallbackReason=primaryMessage;
-        logDiagnostic('Scramjet '+primary+' setup failed',primaryMessage);
-        if(settings.autoFallback===false)throw Error('Scramjet '+primary+' failed: '+primaryMessage+' (automatic fallback is disabled)');
-        runtimeEngine='';activeTransport='';scramjet=null;mux=null;v2Controller=null;
-        const backup=primary==='2'?'1':'2';
-        const backupLabel=backup==='static'?'Static Scramjet':'Scramjet '+backup;
-        status('Scramjet '+primary+' failed; trying '+backupLabel+' fallback…');
-        if(backup==='static')fallbackStatic=true;
-        else if(backup==='1')fallbackV1=true;
-        else{fallbackV2=true;await inspectScramjetDatabase();}
-        try{
-          if(backup==='static')await initializeStatic();
-          else if(backup==='1')await initializeV1();
-          else await initializeV2();
-        }catch(fallbackError){
-          const fallbackMessage=String(fallbackError?.message||fallbackError);
-          logDiagnostic('Scramjet '+backup+' fallback failed',fallbackMessage);
-          throw Error('Scramjet '+primary+' failed: '+primaryMessage+'. Scramjet '+backup+' fallback also failed: '+fallbackMessage);
+      const primary=settings.scramjetVersion;
+      const fallbackOrder=primary==='2'?['2-stable','1']:primary==='2-stable'?['2','1']:['2','2-stable'];
+      const candidates=[primary,...(settings.autoFallback===false?[]:fallbackOrder)];
+      let initialized=false;
+      let lastFailure='';
+      for(let attempt=0;attempt<candidates.length;attempt++){
+        const candidate=candidates[attempt];
+        if(attempt>0){
+          runtimeEngine='';activeTransport='';scramjet=null;mux=null;v2Controller=null;
+          try{
+            window.$scramjetController=undefined;
+            window.$scramjet=undefined;
+            window.$scramjetUtils=undefined;
+          }catch{}
+          if(candidate==='2'||candidate==='2-stable')await inspectScramjetDatabase();
+          status('Scramjet '+scramjetEngineLabel(primary)+' failed; trying '+scramjetEngineLabel(candidate)+' fallback…');
         }
+        try{
+          if(candidate==='1')await initializeV1();
+          else await initializeV2(candidate);
+          if(attempt>0){
+            if(candidate==='1')fallbackV1=true;
+            else if(candidate==='2-stable')fallbackV2Stable=true;
+            else if(candidate==='2')fallbackV2=true;
+          }
+          initialized=true;
+          break;
+        }catch(engineError){
+          const message=String(engineError?.message||engineError);
+          lastFailure=message;
+          runtimeEngine='';activeTransport='';scramjet=null;mux=null;v2Controller=null;
+          if(attempt===0){
+            fallbackReason=message;
+            logDiagnostic('Scramjet '+scramjetEngineLabel(primary)+' setup failed',message);
+          }else{
+            logDiagnostic('Scramjet '+scramjetEngineLabel(candidate)+' fallback failed',message);
+          }
+        }
+      }
+      if(!initialized){
+        throw Error('Scramjet '+scramjetEngineLabel(primary)+' failed: '+lastFailure+
+          (settings.autoFallback===false?' (automatic fallback is disabled)':' All configured fallbacks failed.'));
       }
     }
     await switchTransport();
     setupFailed='';
     ready=true;
-    const fallbackLabel=fallbackV1?'Scramjet 1 fallback':fallbackV2?'Scramjet 2 fallback':'';
+    const fallbackLabel=fallbackV2Stable?'Scramjet 2.1.0 fallback':fallbackV2?'Scramjet 2 alpha fallback':fallbackV1?'Scramjet 1 fallback':'';
     logDiagnostic('initialized',fallbackLabel||('Scramjet '+runtimeEngine));
     status(fallbackLabel?'Ready · '+fallbackLabel:'Ready · Scramjet '+runtimeEngine);
     $('go').disabled=false;
@@ -745,38 +774,75 @@ async function init(){
   }
 }
 function isMissingStore(error){return /object store|NotFoundError|transaction.*IDBDatabase/i.test(String(error?.message||error));}
-async function initializeV2(){
-      status('Loading Scramjet 2…');
-      if(isPagesHost&&!settings.tor)await loadStaticWisp();
-      for(const src of [appPath('/v2-scram/scramjet.js'),appPath('/v2-controller/controller.api.js'),appPath('/v2-utils/scramjet-utils.js')]){
-        await new Promise((resolve,reject)=>{const tag=document.createElement('script');const asset=runtimeAsset(src);tag.src=asset;tag.onload=resolve;tag.onerror=()=>reject(Error('Could not load '+asset));document.head.append(tag);});
-      }
-      const registration=await navigator.serviceWorker.register(runtimeAsset(appPath('/sw-v2-runtime.js')),{scope:appPath('/v2/'),updateViaCache:'none'});
-      const activatedWorker=await waitForWorker(registration);
-      const {default: Transport}=await import(runtimeAsset(settings.transport==='libcurl'?appPath('/v2-libcurl/index.mjs'):appPath('/v2-epoxy/index.mjs')));
-      const initialRoute=route();
-      if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
-      v2Controller=new window.$scramjetController.Controller({
-        serviceworker:activatedWorker,
-        transport:new Transport({wisp:initialRoute.url}),
-        config:{prefix:appPath('/v2/p/'),scramjetPath:runtimeAsset(appPath('/v2-scram/scramjet.js')),wasmPath:runtimeAsset(appPath('/v2-scram/scramjet.wasm')),injectPath:runtimeAsset(appPath('/v2-controller/controller.inject.js'))},
-        scramjetConfig:{files:{wasm:runtimeAsset(appPath('/v2-scram/scramjet.wasm'))}}
-      });
-      await v2Controller.wait();
-      activeTransport=initialRoute.name+'|'+initialRoute.url;
-      runtimeEngine='2';
-      const keepV2WorkerAlive=()=>{
-        try{
-          const worker=registration.active;
-          if(worker?.state==='activated')worker.postMessage('keepalive');
-        }catch(error){logDiagnostic('Scramjet 2 keepalive',error?.message||error);}
-      };
-      keepV2WorkerAlive();
-      setInterval(keepV2WorkerAlive,8000);
-      document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
-      window.addEventListener('pageshow',keepV2WorkerAlive);
-      window.addEventListener('focus',keepV2WorkerAlive);
+function scramjetEngineLabel(version){
+  return version==='2'?'2.0.67-alpha.2':version==='2-stable'?'2.1.0':version==='1'?'1.1.0':'Static Scramjet';
 }
+async function initializeV2(variant='2'){
+  const stable=variant==='2-stable';
+  const roots=stable?{
+    scram:'/v2-stable-scram',
+    controller:'/v2-stable-controller',
+    utils:'/v2-stable-utils',
+    libcurl:'/v2-stable-libcurl',
+    epoxy:'/v2-stable-epoxy',
+    worker:'/sw-v2-stable-runtime.js',
+    scope:'/v2-stable/',
+    prefix:'/v2-stable/p/'
+  }:{
+    scram:'/v2-scram',
+    controller:'/v2-controller',
+    utils:'/v2-utils',
+    libcurl:'/v2-libcurl',
+    epoxy:'/v2-epoxy',
+    worker:'/sw-v2-runtime.js',
+    scope:'/v2/',
+    prefix:'/v2/p/'
+  };
+  status(stable?'Loading stable Scramjet 2.1.0…':'Loading Scramjet 2.0.67-alpha.2…');
+  if(isPagesHost&&!settings.tor)await loadStaticWisp();
+  for(const src of [
+    appPath(roots.scram+'/scramjet.js'),
+    appPath(roots.controller+'/controller.api.js'),
+    appPath(roots.utils+'/scramjet-utils.js')
+  ]){
+    await new Promise((resolve,reject)=>{
+      const tag=document.createElement('script');
+      const asset=runtimeAsset(src);
+      tag.src=asset;
+      tag.onload=resolve;
+      tag.onerror=()=>reject(Error('Could not load '+asset));
+      document.head.append(tag);
+    });
+  }
+  const registration=await navigator.serviceWorker.register(
+    runtimeAsset(appPath(roots.worker)),
+    {scope:appPath(roots.scope),updateViaCache:'none'}
+  );
+  const activatedWorker=await waitForWorker(registration);
+  const {default:Transport}=await import(runtimeAsset(
+    appPath((settings.transport==='libcurl'?roots.libcurl:roots.epoxy)+'/index.mjs')
+  ));
+  const initialRoute=route();
+  if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
+  v2Controller=new window.$scramjetController.Controller({
+    serviceworker:activatedWorker,
+    transport:new Transport({wisp:initialRoute.url}),
+    config:{
+      prefix:appPath(roots.prefix),
+      scramjetPath:runtimeAsset(appPath(roots.scram+'/scramjet.js')),
+      wasmPath:runtimeAsset(appPath(roots.scram+'/scramjet.wasm')),
+      injectPath:runtimeAsset(appPath(roots.controller+'/controller.inject.js'))
+    },
+    scramjetConfig:{files:{wasm:runtimeAsset(appPath(roots.scram+'/scramjet.wasm'))}}
+  });
+  await v2Controller.wait();
+  activeTransport=initialRoute.name+'|'+initialRoute.url;
+  runtimeEngine=variant;
+  const keepV2WorkerAlive=()=>{try{registration.active?.postMessage('keepalive');}catch{}};
+  setInterval(keepV2WorkerAlive,15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
+}
+
 function probeWispRelay(url,timeout=3500){
   return new Promise(resolve=>{
     let settled=false,socket;
@@ -873,7 +939,7 @@ async function diagnosticsText(){
   const rect=f?.getBoundingClientRect();
   let workers=[];
   try{workers=(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state||'none',waiting:r.waiting?.state||'none'}));}catch(e){workers=['unavailable: '+e.message];}
-  const workerPath=runtimeEngine==='2'?appPath('/v2/'):runtimeEngine==='static'?appPath('/static/'):'/';
+  const workerPath=runtimeEngine==='2-stable'?appPath('/v2-stable/'):runtimeEngine==='2'?appPath('/v2/'):runtimeEngine==='static'?appPath('/static/'):'/';
   const workerScope=new URL(workerPath,location.origin).href;
   const engineWorker=workers.find(w=>w.scope===workerScope);
   const pageUrl=String(t?.url||'');
@@ -892,12 +958,12 @@ async function diagnosticsText(){
     'Embedded: '+(window.top!==window),
     'Direct HummingWeb mount: '+directIntegrated,
     'Secure context: '+window.isSecureContext,
-    'Preferred engine: '+(settings.scramjetVersion==='static'?'Static Scramjet':'Scramjet '+settings.scramjetVersion),
-    'Active engine: '+(runtimeEngine?'Scramjet '+runtimeEngine:'none'),
+    'Preferred engine: '+(settings.scramjetVersion==='static'?'Static Scramjet':'Scramjet '+scramjetEngineLabel(settings.scramjetVersion)),
+    'Active engine: '+(runtimeEngine==='static'?'Static Scramjet':runtimeEngine?'Scramjet '+scramjetEngineLabel(runtimeEngine):'none'),
     'Engine initialized: '+Boolean(runtimeEngine),
-    'Fallback used: '+(fallbackV1?'yes — Scramjet 1':fallbackV2?'yes — Scramjet 2':fallbackStatic?'yes — Static Scramjet':'no'),
+    'Fallback used: '+(fallbackV2Stable?'yes — Scramjet 2.1.0':fallbackV2?'yes — Scramjet 2.0.67-alpha.2':fallbackV1?'yes — Scramjet 1.1.0':fallbackStatic?'yes — Static Scramjet':'no'),
     'Fallback reason: '+(fallbackReason||'none'),
-    'Engine controller: '+(runtimeEngine==='2'?(v2Controller?'Scramjet 2 controller ready':'Scramjet 2 controller missing'):runtimeEngine==='static'?(scramjet?'Static Scramjet controller created':'Static controller missing'):(runtimeEngine==='1'?(scramjet?'Scramjet 1 controller created':'Scramjet 1 controller missing'):'none')),
+    'Engine controller: '+((runtimeEngine==='2'||runtimeEngine==='2-stable')?(v2Controller?'Scramjet 2 controller ready':'Scramjet 2 controller missing'):runtimeEngine==='static'?(scramjet?'Static Scramjet controller created':'Static controller missing'):(runtimeEngine==='1'?(scramjet?'Scramjet 1 controller created':'Scramjet 1 controller missing'):'none')),
     'Engine service worker: '+(engineWorker?engineWorker.active:'not registered for '+workerPath),
     'Storage policy hint: '+(window.top!==window?'Third-party iframe; browser storage partitioning or denial possible':'Top-level page'),
     'Storage repair: '+storageRepair,
