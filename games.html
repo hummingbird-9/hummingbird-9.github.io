@@ -129,9 +129,8 @@
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
     ));
-    // Cover images are searched across the first five active CDN parts, independently
-    // of the main CDN origin and independently of a game's launch-file assignment.
-    const COVER_PART_ROOTS = Object.freeze(CDN_PART_ROOTS.slice(0, 5));
+    // Covers use the game's assigned CDN partition first, then the legacy CDN's
+    // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
     const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
     const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
     const CACHE_KEY = 'hummingbird-games-catalog-v10-cdn';
@@ -386,29 +385,28 @@
       img.decoding = 'async';
       img.alt = game.title + ' cover';
       const coverPath = game.folder + '/' + (game.coverPath || 'cover.png');
-      const coverPartOrder = (() => {
-        const configured = Number(String(game.cdnPart ?? game.cdn_part ?? '').replace(/^pt/i, ''));
-        const order = [];
-        if (Number.isInteger(configured) && configured >= 1 && configured <= COVER_PART_ROOTS.length) {
-          order.push(configured - 1);
-        }
-        for (let index = 0; index < COVER_PART_ROOTS.length; index++) {
-          if (!order.includes(index)) order.push(index);
-        }
-        return order;
-      })();
-      let nextCoverPart = 1;
+      const configuredCoverPart = Number(String(game.cdnPart ?? game.cdn_part ?? '').replace(/^pt/i, ''));
+      const coverCandidates = [];
+      if (Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
+        coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
+      }
+      // The legacy CDN resolves unmigrated files from their configured Pages project
+      // or from hummingbird-9/games on GitHub.
+      coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
+      // Last-resort direct source for covers that are still in the public Games repo.
+      coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
+
+      let nextCoverCandidate = 0;
       img.onerror = () => {
-        if (nextCoverPart < coverPartOrder.length) {
-          const partIndex = coverPartOrder[nextCoverPart++];
-          img.src = COVER_PART_ROOTS[partIndex] + encodePath(coverPath);
+        if (nextCoverCandidate < coverCandidates.length) {
+          img.src = coverCandidates[nextCoverCandidate++];
           return;
         }
         img.remove();
         addCoverPlaceholder();
       };
       thumbnail.appendChild(img);
-      img.src = COVER_PART_ROOTS[coverPartOrder[0]] + encodePath(coverPath);
+      img.src = coverCandidates[nextCoverCandidate++];
 
       const bookmarkButton = document.createElement('button');
       bookmarkButton.type = 'button';
