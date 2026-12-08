@@ -706,6 +706,29 @@
       transition:none !important;
     }
   </style>
+<style id="webRecoveryNoticeStyles">
+    #hummingProxyApp .web-recovery-notice {
+      width: min(700px, 100%);
+      margin: 4px auto 0;
+      padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 12px;
+      background: rgba(0,0,0,.2);
+      color: rgba(255,255,255,.86);
+      font: 12px/1.55 "Segoe UI", sans-serif;
+      text-align: left;
+    }
+    #hummingProxyApp .web-recovery-notice strong { color: #c7ffd0; }
+    #hummingProxyApp .web-recovery-notice kbd {
+      padding: 1px 5px;
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 5px;
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      font: inherit;
+      white-space: nowrap;
+    }
+  </style>
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -727,6 +750,11 @@
               <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
               <button id="go" type="submit">Search</button>
             </form>
+            <aside class="web-recovery-notice" role="note" aria-label="Search and proxy troubleshooting">
+              <strong>Having trouble?</strong> First press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> to hard-refresh.
+              If it still does not work, in Chrome open this site's <b>Site settings → Usage → Clear data</b>.
+              Clearing site data removes saved proxy sign-in cookies and local proxy data, so you may need to sign in to Google again.
+            </aside>
             <script>
   (() => {
     const form = document.getElementById('searchForm');
@@ -749,7 +777,7 @@
     }, true);
   })();
   </script>
-            <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
+            <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, press Ctrl + Shift + R to hard-refresh. If that does not help, in Chrome open Site settings → Usage → Clear data. Clearing site data removes saved proxy sign-in cookies and may sign you out of Google.</p>
             <p id="setupError" class="setup-error hidden" role="alert"></p>
             <button id="openTabs" type="button">Open tabs</button>
             <button id="repairProxy" type="button" class="hidden">Repair proxy storage</button>
@@ -809,7 +837,7 @@
           <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
           <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (Pages default; experimental)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
           <label class="toggle"><span>Automatically fall back to the other Scramjet version if the selected one fails<small>Turn off to show the startup error without switching engines</small></span><input id="autoFallback" type="checkbox" checked></label>
-          <label class="field">Transport<select id="transport"><option value="epoxy">Epoxy (lighter; recommended)</option><option value="libcurl">libcurl (compatibility)</option></select><small>Epoxy is lighter on slower devices. Switch to libcurl if a site has compatibility problems.</small></label>
+          <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (best compatibility; recommended)</option><option value="epoxy">Epoxy (lighter; alternative)</option></select><small>libcurl is the recommended option for YouTube and video sites. Epoxy may be lighter, but some TLS connections can fail.</small></label>
           <label class="toggle"><span>Enable adblock<small>Basic page-element hiding only</small></span><input id="adblock" type="checkbox"></label>
           <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
           <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
@@ -831,8 +859,8 @@
             </div>
             <button id="resetAppearance" type="button" class="reset-appearance">Reset appearance</button>
           </details>
-          <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Use if HummingProxy stops working after Render sleeps or a deployment. Removes locally stored tabs, bookmarks, customizations, cache, IndexedDB, and proxy service workers. Does not clear other websites.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
-          <p class="settings-note">Bookmarks are stored on this device. Tor requires the Docker backend and may start slowly.</p>
+          <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Last resort only. Removes local tabs, bookmarks, customizations, cache, IndexedDB (including saved Google sign-in cookies), and proxy service workers. You will need to sign in to sites in HummingProxy again.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
+          <p class="settings-note">Scramjet 2 saves proxied-site sign-in cookies, including Google sign-in, in this site's IndexedDB. Hard refreshes and normal deployments keep them. Clearing this site's data removes them and resets local proxy tabs, bookmarks, settings, and customizations. Tor requires the Docker backend and may start slowly.</p>
         </aside>
         <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
           <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
@@ -864,6 +892,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261203-flurry-render-optimized-v1"></script>
-  <script src="/runtime/HummingProxy/app-runtime-v14.js?v=20261203-session-navigation-history-v2"></script>
+  <script src="/runtime/HummingProxy/app-runtime-v14.js?v=20261207-youtube-libcurl-storage-recovery-v1"></script>
 </body>
 </html>
