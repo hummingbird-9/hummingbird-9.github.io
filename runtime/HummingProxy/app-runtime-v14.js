@@ -39,7 +39,7 @@ const runtimeAsset = path => {
     '/HummingEngine/v2-stable-controller/controller.sw.js':'/scramjet-runtime/v2-stable/controller/controller.sw.js',
     '/HummingEngine/v2-stable-utils/scramjet-utils.js':'/scramjet-runtime/v2-stable/utils/scramjet-utils.js',
     '/HummingEngine/v2-stable-libcurl/index.mjs':'/scramjet-runtime/v2-stable/libcurl/index.mjs',
-    '/HummingEngine/v2-stable-epoxy/index.mjs':'/scramjet-runtime/v2-stable/epoxy/index.mjs',,
+    '/HummingEngine/v2-stable-epoxy/index.mjs':'/scramjet-runtime/v2-stable/epoxy/index.mjs',
     '/HummingEngine/baremux/index.mjs':'/scramjet-runtime/v1/baremux/index.mjs',
     '/HummingEngine/baremux/worker.js':'/scramjet-runtime/v1/baremux/worker.js',
     '/HummingEngine/libcurl/index.mjs':'/scramjet-runtime/v1/libcurl/index.mjs',
