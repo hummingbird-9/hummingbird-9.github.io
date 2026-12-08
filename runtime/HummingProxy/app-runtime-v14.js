@@ -739,8 +739,9 @@ async function init(){
     setupFailed='';
     ready=true;
     const fallbackLabel=fallbackV2Stable?'Scramjet 2.1.0 fallback':fallbackV2?'Scramjet 2 alpha fallback':fallbackV1?'Scramjet 1 fallback':'';
-    logDiagnostic('initialized',fallbackLabel||('Scramjet '+runtimeEngine));
-    status(fallbackLabel?'Ready · '+fallbackLabel:'Ready · Scramjet '+runtimeEngine);
+    const activeEngineLabel=runtimeEngine==='static'?'Static Scramjet':'Scramjet '+scramjetEngineLabel(runtimeEngine);
+    logDiagnostic('initialized',fallbackLabel||activeEngineLabel);
+    status(fallbackLabel?'Ready · '+fallbackLabel:'Ready · '+activeEngineLabel);
     $('go').disabled=false;
     const valid=!searchPresentation&&Array.isArray(storedTabs)?storedTabs.filter(t=>t&&typeof t.url==='string'):[];
     if(valid.length){tabs=[];valid.forEach(t=>makeTab(t));current=tabs[0].id;}
