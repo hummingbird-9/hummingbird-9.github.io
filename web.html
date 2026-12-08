@@ -753,7 +753,7 @@
             <aside class="web-recovery-notice" role="note" aria-label="Search and proxy troubleshooting">
               <strong>Having trouble?</strong> First press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> to hard-refresh.
               If it still does not work, in Chrome open this site's <b>Site settings → Usage → Clear data</b>.
-              Clearing site data removes saved proxy sign-in cookies and local proxy data, so you may need to sign in to Google again.
+              Clearing site data removes saved proxy sign-in cookies and local proxy data, may reset other site preferences stored on this hostname, and may require you to sign in to Google again.
             </aside>
             <script>
   (() => {
@@ -860,7 +860,7 @@
             <button id="resetAppearance" type="button" class="reset-appearance">Reset appearance</button>
           </details>
           <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Last resort only. Removes local tabs, bookmarks, customizations, cache, IndexedDB (including saved Google sign-in cookies), and proxy service workers. You will need to sign in to sites in HummingProxy again.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
-          <p class="settings-note">Scramjet 2 saves proxied-site sign-in cookies, including Google sign-in, in this site's IndexedDB. Hard refreshes and normal deployments keep them. Clearing this site's data removes them and resets local proxy tabs, bookmarks, settings, and customizations. Tor requires the Docker backend and may start slowly.</p>
+          <p class="settings-note">Scramjet 2 saves proxied-site sign-in cookies, including Google sign-in, in this site's IndexedDB. Hard refreshes and normal deployments keep them. Clearing this site's data removes them and resets local proxy tabs, bookmarks, settings, and customizations. Because the proxy and site share this hostname, it may also reset the main site's stored preferences. Tor requires the Docker backend and may start slowly.</p>
         </aside>
         <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
           <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
