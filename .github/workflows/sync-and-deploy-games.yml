@@ -143,6 +143,19 @@ jobs:
           test -s HummingEngine/v2-scram/scramjet.js
           test -s HummingEngine/v2-controller/controller.api.js
           test -s HummingEngine/v2-epoxy/index.mjs
+          test -s HummingEngine/v2-stable-scram/scramjet.js
+          test -s HummingEngine/v2-stable-scram/scramjet.wasm
+          test -s HummingEngine/v2-stable-controller/controller.api.js
+          test -s HummingEngine/v2-stable-controller/controller.inject.js
+          test -s HummingEngine/v2-stable-controller/controller.sw.js
+          test -s HummingEngine/v2-stable-utils/scramjet-utils.js
+          test -s HummingEngine/v2-stable-libcurl/index.mjs
+          test -s HummingEngine/v2-stable-epoxy/index.mjs
+          grep -q 'Scramjet 2.0.67-alpha.2 (default)' HummingEngine/index.html
+          grep -q 'Scramjet 2.1.0 (stable fallback)' HummingEngine/index.html
+          node --check HummingEngine/app-runtime-v8.js
+          node --check HummingEngine/sw-v2-stable-runtime.js
+          node --check runtime/HummingProxy/app-runtime-v14.js
           test -s HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 core: @mercuryworkshop/scramjet 2.0.67-alpha.2' HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.0.14' HummingEngine/SCRAMJET_VERSION.txt
