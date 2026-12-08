@@ -42,7 +42,7 @@ const runtimeAsset = path => {
     '/HummingEngine/scram/scramjet.wasm.wasm':'/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261202-root-runtime-assets-v3');
+  url.searchParams.set('humming-runtime', '20261207-proxy-crash-recovery-v2');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -505,6 +505,27 @@ function ensureFrame(tab){
     }else logDiagnostic('URL watcher unavailable','Scramjet Utils did not expose UrlWatcherPlugin');
     const ManagedPlugin=utils?.ManagedPlugin;
     if(typeof ManagedPlugin==='function'){
+      class SkipViewTransitionsPlugin extends ManagedPlugin {
+        constructor(){super('hummingproxy-skip-view-transitions',[]);}
+        install(frame){
+          super.install(frame);
+          this.tap(frame.hooks.init.post,context=>{
+            try{
+              if(typeof context.client?.Proxy!=='function')return;
+              context.client.Proxy("Document.prototype.startViewTransition",{
+                apply(ctx){
+                  const transition=ctx.call();
+                  try{transition?.skipTransition?.();}catch{}
+                  return transition;
+                }
+              });
+            }catch(error){logDiagnostic('view-transition workaround',error?.message||error);}
+          });
+        }
+      }
+      plugins.push(new SkipViewTransitionsPlugin());
+      logDiagnostic('view-transition workaround','Enabled for proxied documents');
+
       class FirstDocumentRevealPlugin extends ManagedPlugin {
         constructor(){super('hummingproxy-first-document-reveal',[]);}
         install(frame){
