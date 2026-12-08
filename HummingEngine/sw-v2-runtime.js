@@ -1,4 +1,4 @@
-importScripts('/scramjet-runtime/v2/controller/controller.sw.js?humming-runtime=20261203-route-revive-v1');
+importScripts('/scramjet-runtime/v2/controller/controller.sw.js?humming-runtime=20261207-route-revive-v2');
 
 // A restarted Scramjet worker has an empty in-memory routing table. The upstream
 // controller worker notifies controlled iframe clients, but HummingEngine itself
@@ -24,7 +24,14 @@ self.addEventListener('message',event=>{
   if(event.data&&typeof event.data==='object'&&event.data.$controller$init)signalRouteChecks();
 });
 
-function waitForControllerRoute(event,timeoutMs=1800){
+async function requestControllerRevive(){
+  try{
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of clients)client.postMessage({$controller$swrevive:{}});
+  }catch(error){console.error('Scramjet controller revive request failed',error);}
+}
+
+function waitForControllerRoute(event,timeoutMs=10000){
   if($scramjetController.shouldRoute(event))return Promise.resolve(true);
   return new Promise(resolve=>{
     const started=Date.now();
@@ -43,6 +50,7 @@ function waitForControllerRoute(event,timeoutMs=1800){
     };
     pendingRouteChecks.add(check);
     timer=setTimeout(check,50);
+    void requestControllerRevive();
   });
 }
 
