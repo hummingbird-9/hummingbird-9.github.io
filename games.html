@@ -376,7 +376,7 @@
         thumbnail.prepend(fallback);
       };
 
-      // Every game uses only a root-level cover.png. If it is missing, leave the thumbnail empty.
+      // Use the exact cover filename recorded in the CDN catalog (for example, cover.webp).
       const img = document.createElement('img');
       img.className = 'game-thumbnail';
       img.loading = 'lazy';
@@ -387,7 +387,7 @@
         addCoverPlaceholder();
       };
       thumbnail.appendChild(img);
-      img.src = gameAssetUrl(game, 'cover.png');
+      img.src = gameAssetUrl(game, game.coverPath || 'cover.png');
 
       const bookmarkButton = document.createElement('button');
       bookmarkButton.type = 'button';
