@@ -139,20 +139,24 @@ jobs:
           cp -a hummingengine-source/_site/. HummingEngine/
           test -s HummingEngine/index.html
           test -s HummingEngine/sw-v2.js
+          test -s HummingEngine/sw-v2-stable-runtime.js
           test -s HummingEngine/v2-scram/scramjet.js
           test -s HummingEngine/v2-controller/controller.api.js
           test -s HummingEngine/v2-epoxy/index.mjs
           test -s HummingEngine/SCRAMJET_VERSION.txt
-          grep -qx 'Scramjet 2 core: @mercuryworkshop/scramjet 2.1.0' HummingEngine/SCRAMJET_VERSION.txt
-          grep -qx 'Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.1.0' HummingEngine/SCRAMJET_VERSION.txt
-          grep -qx 'Scramjet 2 utilities: @mercuryworkshop/scramjet-utils 0.1.0' HummingEngine/SCRAMJET_VERSION.txt
-          grep -qx 'Scramjet 2 libcurl transport: @mercuryworkshop/libcurl-transport 2.0.6' HummingEngine/SCRAMJET_VERSION.txt
-          grep -qx 'Scramjet 2 Epoxy transport: @mercuryworkshop/epoxy-transport 3.0.2' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Default Scramjet 2 core: @mercuryworkshop/scramjet 2.0.67-alpha.2' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Default Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.0.14' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Default Scramjet 2 utilities: @mercuryworkshop/scramjet-utils 0.0.3' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 stable fallback core: @mercuryworkshop/scramjet 2.1.0' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 stable fallback controller: @mercuryworkshop/scramjet-controller 0.1.0' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 stable fallback utilities: @mercuryworkshop/scramjet-utils 0.1.0' HummingEngine/SCRAMJET_VERSION.txt
           grep -q '<meta name="app-base" content="/HummingEngine/">' HummingEngine/index.html
           # Publish core bundles at root-level URLs as a fallback for nested-path 404s.
-          mkdir -p scramjet-runtime/v2 scramjet-runtime/v1
+          mkdir -p scramjet-runtime/v2 scramjet-runtime/v2-stable scramjet-runtime/v1
           cp HummingEngine/v2-scram/scramjet.js scramjet-runtime/v2/scramjet.js
           cp HummingEngine/v2-scram/scramjet.wasm scramjet-runtime/v2/scramjet.wasm
+          cp HummingEngine/v2-stable-scram/scramjet.js scramjet-runtime/v2-stable/scramjet.js
+          cp HummingEngine/v2-stable-scram/scramjet.wasm scramjet-runtime/v2-stable/scramjet.wasm
           cp HummingEngine/scram/scramjet.all.js scramjet-runtime/v1/scramjet.all.js
           cp HummingEngine/scram/scramjet.sync.js scramjet-runtime/v1/scramjet.sync.js
           cp HummingEngine/scram/scramjet.wasm.wasm scramjet-runtime/v1/scramjet.wasm.wasm
@@ -164,14 +168,27 @@ jobs:
           # Publish the v2 controller, utilities, transports, and v1 BareMux/transports
           # at stable same-origin aliases so nested Pages paths cannot break dynamic imports.
           mkdir -p scramjet-runtime/v2/controller scramjet-runtime/v2/utils scramjet-runtime/v2/epoxy scramjet-runtime/v2/libcurl
+          mkdir -p scramjet-runtime/v2-stable/controller scramjet-runtime/v2-stable/utils scramjet-runtime/v2-stable/epoxy scramjet-runtime/v2-stable/libcurl
           mkdir -p scramjet-runtime/v1/baremux scramjet-runtime/v1/libcurl scramjet-runtime/v1/epoxy
           cp -a HummingEngine/v2-controller/. scramjet-runtime/v2/controller/
           cp -a HummingEngine/v2-utils/. scramjet-runtime/v2/utils/
           cp -a HummingEngine/v2-epoxy/. scramjet-runtime/v2/epoxy/
           cp -a HummingEngine/v2-libcurl/. scramjet-runtime/v2/libcurl/
+          cp -a HummingEngine/v2-stable-controller/. scramjet-runtime/v2-stable/controller/
+          cp -a HummingEngine/v2-stable-utils/. scramjet-runtime/v2-stable/utils/
+          cp -a HummingEngine/v2-stable-epoxy/. scramjet-runtime/v2-stable/epoxy/
+          cp -a HummingEngine/v2-stable-libcurl/. scramjet-runtime/v2-stable/libcurl/
           cp -a HummingEngine/baremux/. scramjet-runtime/v1/baremux/
           cp -a HummingEngine/libcurl/. scramjet-runtime/v1/libcurl/
           cp -a HummingEngine/epoxy/. scramjet-runtime/v1/epoxy/
+          test -s scramjet-runtime/v2-stable/scramjet.js
+          test -s scramjet-runtime/v2-stable/scramjet.wasm
+          test -s scramjet-runtime/v2-stable/controller/controller.api.js
+          test -s scramjet-runtime/v2-stable/controller/controller.inject.js
+          test -s scramjet-runtime/v2-stable/controller/controller.sw.js
+          test -s scramjet-runtime/v2-stable/utils/scramjet-utils.js
+          test -s scramjet-runtime/v2-stable/epoxy/index.mjs
+          test -s scramjet-runtime/v2-stable/libcurl/index.mjs
           test -s scramjet-runtime/v2/controller/controller.api.js
           test -s scramjet-runtime/v2/controller/controller.inject.js
           test -s scramjet-runtime/v2/controller/controller.sw.js
@@ -182,7 +199,7 @@ jobs:
           test -s scramjet-runtime/v1/baremux/worker.js
           test -s scramjet-runtime/v1/libcurl/index.mjs
           test -s scramjet-runtime/v1/epoxy/index.mjs
-          echo "Staged Scramjet 1.1.0 plus Scramjet 2.1.0 and its matching controller, utilities, and transports."
+          echo "Staged original Scramjet 2.0.67-alpha.2 as default, stable Scramjet 2.1.0 as automatic fallback, and Scramjet 1.1.0 as the final fallback."
           echo "Staged HummingEngine at /HummingEngine/ with versioned service workers and same-origin root aliases."
 
       - name: Commit and push the game mirror
