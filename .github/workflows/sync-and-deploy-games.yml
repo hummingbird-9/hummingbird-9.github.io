@@ -142,6 +142,12 @@ jobs:
           test -s HummingEngine/v2-scram/scramjet.js
           test -s HummingEngine/v2-controller/controller.api.js
           test -s HummingEngine/v2-epoxy/index.mjs
+          test -s HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 core: @mercuryworkshop/scramjet 2.1.0' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.1.0' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 utilities: @mercuryworkshop/scramjet-utils 0.1.0' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 libcurl transport: @mercuryworkshop/libcurl-transport 2.0.6' HummingEngine/SCRAMJET_VERSION.txt
+          grep -qx 'Scramjet 2 Epoxy transport: @mercuryworkshop/epoxy-transport 3.0.2' HummingEngine/SCRAMJET_VERSION.txt
           grep -q '<meta name="app-base" content="/HummingEngine/">' HummingEngine/index.html
           # Publish core bundles at root-level URLs as a fallback for nested-path 404s.
           mkdir -p scramjet-runtime/v2 scramjet-runtime/v1
@@ -176,8 +182,8 @@ jobs:
           test -s scramjet-runtime/v1/baremux/worker.js
           test -s scramjet-runtime/v1/libcurl/index.mjs
           test -s scramjet-runtime/v1/epoxy/index.mjs
-          echo "Staged Scramjet v1/v2 engines, BareMux, controllers, utilities, and transport aliases at /scramjet-runtime/."
-          echo "Staged HummingEngine at /HummingEngine/ with versioned service workers and root aliases."
+          echo "Staged Scramjet 1.1.0 plus Scramjet 2.1.0 and its matching controller, utilities, and transports."
+          echo "Staged HummingEngine at /HummingEngine/ with versioned service workers and same-origin root aliases."
 
       - name: Commit and push the game mirror
         shell: bash
