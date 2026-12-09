@@ -17,9 +17,9 @@
   const DEFAULTS = {
     brightness: 'normal',
     background: 'charcoal',
-    backgroundStyle: 'space',
+    backgroundStyle: 'moving',
     movingBackground: 'flurry',
-    spaceBackground: 'bliss',
+    spaceBackground: 'andromeda',
     landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
     customBackground: '#ffffff',
@@ -142,21 +142,24 @@
         localStorage.setItem(flurryDefaultMigrationKey, '1');
       }
     } catch (_) {}
-    // Make Bliss the default for people who were still using the untouched Flurry default.
+    // Undo the accidental Bliss-default migration from the prior update.
+    // Preserve other user-selected backgrounds; only revert the exact automatic Bliss selection.
     try {
-      const blissDefaultMigrationKey = 'hummingbird_bliss_image_background_default_v1';
-      if (!localStorage.getItem(blissDefaultMigrationKey)) {
-        const hadDefaultFlurry = source.backgroundStyle === 'moving'
-          && (!source.movingBackground || source.movingBackground === 'flurry')
+      const restoreFlurryKey = 'hummingbird_flurry_default_restore_v1';
+      if (!localStorage.getItem(restoreFlurryKey)) {
+        const wasChangedByBlissMigration = Boolean(localStorage.getItem('hummingbird_bliss_image_background_default_v1'))
+          && source.backgroundStyle === 'space'
+          && source.spaceBackground === 'bliss'
+          && source.movingBackground === 'flurry'
           && (!source.background || source.background === 'charcoal');
-        if (hadDefaultFlurry) {
-          source.backgroundStyle = 'space';
-          source.spaceBackground = 'bliss';
-          stored.backgroundStyle = 'space';
-          stored.spaceBackground = 'bliss';
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, backgroundStyle: 'space', spaceBackground: 'bliss' }));
+        if (wasChangedByBlissMigration) {
+          source.backgroundStyle = 'moving';
+          source.movingBackground = 'flurry';
+          stored.backgroundStyle = 'moving';
+          stored.movingBackground = 'flurry';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, backgroundStyle: 'moving', movingBackground: 'flurry' }));
         }
-        localStorage.setItem(blissDefaultMigrationKey, '1');
+        localStorage.setItem(restoreFlurryKey, '1');
       }
     } catch (_) {}
     // Appearance is controlled by the selected background now; old theme values are ignored.
