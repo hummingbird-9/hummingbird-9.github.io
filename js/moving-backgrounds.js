@@ -4,8 +4,8 @@
   const scriptBase = new URL('.', currentScriptUrl);
   const assetBase = new URL('../img/backgrounds/', scriptBase);
   const spaceScenes = {
-    'andromeda-edge': 'andromeda-edge.webp',
-    'andromeda-faceon': 'andromeda-faceon.webp',
+    bliss: 'bliss.webp',
+    andromeda: 'andromeda.webp',
     'blue-rays': 'blue-rays.webp',
     nebula: 'nebula.webp'
   };
@@ -16,7 +16,6 @@
   };
   const movingScenes = {
     flurry: { type: 'flurry' },
-    'andromeda-rotating': { type: 'galaxy' },
     'snowy-lake': { type: 'snow', image: 'snowy-lake.webp' }
   };
   let root = null;
@@ -97,7 +96,7 @@
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(780, Math.max(260, Math.round(width * height / 3600)));
+      const count = Math.min(1400, Math.max(400, Math.round(width * height / 2200)));
       flakes = Array.from({ length: count }, () => makeFlake(true));
     }
 
@@ -155,7 +154,7 @@
     if (mode === 'space') choice = settings.spaceBackground;
     else if (mode === 'landscapes') choice = settings.landscapeBackground;
     else choice = settings.movingBackground;
-    if (mode === 'space' && !spaceScenes[choice]) choice = 'andromeda-edge';
+    if (mode === 'space' && !spaceScenes[choice]) choice = 'bliss';
     if (mode === 'landscapes' && !landscapeScenes[choice]) choice = 'half-dome';
     if (mode === 'moving' && !movingScenes[choice]) choice = 'flurry';
     const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
@@ -191,11 +190,6 @@
         const dispose = window.HBFlurryBackground(canvas);
         if (typeof dispose === 'function') cleanups.push(dispose);
       }).catch(error => console.warn('Flurry background is unavailable:', error));
-      return;
-    }
-    if (preset.type === 'galaxy') {
-      addImage(root, 'andromeda-faceon.webp', 'hb-moving-photo');
-      addImage(root, 'andromeda-disk.webp', 'hb-galaxy-disk');
       return;
     }
     addImage(root, preset.image, 'hb-moving-photo');
