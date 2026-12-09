@@ -12,11 +12,11 @@
   const landscapeScenes = {
     'half-dome': 'half-dome.webp',
     'yosemite-lake': 'yosemite-lake.webp',
-    'snowy-lake': 'snowy-lake.webp'
+    'snowing-lake': 'snowing-lake.webp'
   };
   const movingScenes = {
     flurry: { type: 'flurry' },
-    'snowy-lake': { type: 'snow', image: 'snowy-lake.webp' }
+    'snowing-lake': { type: 'snow', image: 'snowing-lake.webp' }
   };
   let root = null;
   let activeKey = '';
