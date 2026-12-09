@@ -6,6 +6,7 @@
   const spaceScenes = {
     bliss: 'bliss.webp',
     andromeda: 'andromeda.webp',
+    galaxy: 'galaxy.webp',
     'blue-rays': 'blue-rays.webp',
     nebula: 'nebula.webp'
   };
