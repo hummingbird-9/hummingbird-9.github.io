@@ -150,7 +150,7 @@
         const wasChangedByBlissMigration = Boolean(localStorage.getItem('hummingbird_bliss_image_background_default_v1'))
           && source.backgroundStyle === 'space'
           && source.spaceBackground === 'bliss'
-          && source.movingBackground === 'flurry'
+          && (!source.movingBackground || source.movingBackground === 'flurry')
           && (!source.background || source.background === 'charcoal');
         if (wasChangedByBlissMigration) {
           source.backgroundStyle = 'moving';
