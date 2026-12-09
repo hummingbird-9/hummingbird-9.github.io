@@ -917,7 +917,7 @@
     const brightPhoto =
       (settings.backgroundStyle === 'landscapes'
         && ['half-dome', 'yosemite-lake'].includes(settings.landscapeBackground)) ||
-      (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowy-lake') ||
+      (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake') ||
       (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
     const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
     const flurryBackground = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
@@ -1046,7 +1046,7 @@
           <label class="settings-field settings-moving-background-field" id="movingBackgroundField"><span>Moving background</span>
             <select id="settingMovingBackground" aria-label="Moving background">
               <option value="flurry">Flurry</option>
-              <option value="snowy-lake">Snowy Lake</option>
+              <option value="snowing-lake">Snowing Lake</option>
             </select>
           </label>
           <div class="settings-field settings-background-field"><span>Background</span>
