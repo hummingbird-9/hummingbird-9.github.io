@@ -178,10 +178,11 @@
     const movingBackground = ['flurry', 'snowing-lake'].includes(savedMovingBackground)
       ? savedMovingBackground
       : DEFAULTS.movingBackground;
-    const spaceBackground = legacyAndromedaMoving || ['andromeda-edge', 'andromeda-faceon'].includes(source.spaceBackground)
+    const normalizedSpaceBackground = source.spaceBackground === 'andromeda-edge' ? 'galaxy' : source.spaceBackground;
+    const spaceBackground = legacyAndromedaMoving || normalizedSpaceBackground === 'andromeda-faceon'
       ? 'andromeda'
-      : (['bliss', 'andromeda', 'blue-rays', 'nebula'].includes(source.spaceBackground)
-        ? source.spaceBackground : DEFAULTS.spaceBackground);
+      : (['bliss', 'andromeda', 'galaxy', 'blue-rays', 'nebula'].includes(normalizedSpaceBackground)
+        ? normalizedSpaceBackground : DEFAULTS.spaceBackground);
     const landscapeBackground = ['half-dome', 'yosemite-lake'].includes(source.landscapeBackground)
       ? source.landscapeBackground : DEFAULTS.landscapeBackground;
 
@@ -456,7 +457,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261209-snowing-lake-v2', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261209-galaxy-v3', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
@@ -1033,6 +1034,7 @@
             <select id="settingSpaceBackground" aria-label="Image background">
               <option value="bliss">Bliss</option>
               <option value="andromeda">Andromeda</option>
+              <option value="galaxy">Galaxy</option>
               <option value="blue-rays">Blue star field</option>
               <option value="nebula">Blue nebula</option>
             </select>
