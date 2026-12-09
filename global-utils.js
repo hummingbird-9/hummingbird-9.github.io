@@ -174,8 +174,9 @@
       : (['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
         ? source.backgroundStyle
         : DEFAULTS.backgroundStyle);
-    const movingBackground = ['flurry', 'snowy-lake'].includes(source.movingBackground)
-      ? source.movingBackground
+    const savedMovingBackground = source.movingBackground === 'snowy-lake' ? 'snowing-lake' : source.movingBackground;
+    const movingBackground = ['flurry', 'snowing-lake'].includes(savedMovingBackground)
+      ? savedMovingBackground
       : DEFAULTS.movingBackground;
     const spaceBackground = legacyAndromedaMoving || ['andromeda-edge', 'andromeda-faceon'].includes(source.spaceBackground)
       ? 'andromeda'
@@ -455,7 +456,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261209-static-backgrounds-snow-v1', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261209-snowing-lake-v2', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
