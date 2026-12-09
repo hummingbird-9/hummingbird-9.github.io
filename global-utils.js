@@ -17,9 +17,9 @@
   const DEFAULTS = {
     brightness: 'normal',
     background: 'charcoal',
-    backgroundStyle: 'moving',
+    backgroundStyle: 'space',
     movingBackground: 'flurry',
-    spaceBackground: 'andromeda-edge',
+    spaceBackground: 'bliss',
     landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
     customBackground: '#ffffff',
@@ -142,20 +142,42 @@
         localStorage.setItem(flurryDefaultMigrationKey, '1');
       }
     } catch (_) {}
+    // Make Bliss the default for people who were still using the untouched Flurry default.
+    try {
+      const blissDefaultMigrationKey = 'hummingbird_bliss_image_background_default_v1';
+      if (!localStorage.getItem(blissDefaultMigrationKey)) {
+        const hadDefaultFlurry = source.backgroundStyle === 'moving'
+          && (!source.movingBackground || source.movingBackground === 'flurry')
+          && (!source.background || source.background === 'charcoal');
+        if (hadDefaultFlurry) {
+          source.backgroundStyle = 'space';
+          source.spaceBackground = 'bliss';
+          stored.backgroundStyle = 'space';
+          stored.spaceBackground = 'bliss';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, backgroundStyle: 'space', spaceBackground: 'bliss' }));
+        }
+        localStorage.setItem(blissDefaultMigrationKey, '1');
+      }
+    } catch (_) {}
     // Appearance is controlled by the selected background now; old theme values are ignored.
     const brightness = 'normal';
     let background = source.background || DEFAULTS.background;
     if (background === 'original' || background === 'gradient') background = 'classic';
     const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
-      ? source.backgroundStyle
-      : DEFAULTS.backgroundStyle;
-    const movingBackground = ['flurry', 'andromeda-rotating', 'snowy-lake'].includes(source.movingBackground)
+    const legacyAndromedaMoving = source.movingBackground === 'andromeda-rotating';
+    const backgroundStyle = legacyAndromedaMoving
+      ? 'space'
+      : (['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
+        ? source.backgroundStyle
+        : DEFAULTS.backgroundStyle);
+    const movingBackground = ['flurry', 'snowy-lake'].includes(source.movingBackground)
       ? source.movingBackground
       : DEFAULTS.movingBackground;
-    const spaceBackground = ['andromeda-edge', 'andromeda-faceon', 'blue-rays', 'nebula'].includes(source.spaceBackground)
-      ? source.spaceBackground : DEFAULTS.spaceBackground;
+    const spaceBackground = legacyAndromedaMoving || ['andromeda-edge', 'andromeda-faceon'].includes(source.spaceBackground)
+      ? 'andromeda'
+      : (['bliss', 'andromeda', 'blue-rays', 'nebula'].includes(source.spaceBackground)
+        ? source.spaceBackground : DEFAULTS.spaceBackground);
     const landscapeBackground = ['half-dome', 'yosemite-lake'].includes(source.landscapeBackground)
       ? source.landscapeBackground : DEFAULTS.landscapeBackground;
 
@@ -430,7 +452,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261203-flurry-render-optimized-v1', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261209-static-backgrounds-snow-v1', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
@@ -594,7 +616,7 @@
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
-    const backgroundStyle = ['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
+    const backgroundStyle = ['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
       ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
@@ -694,7 +716,7 @@
     Object.entries(liquidPalette).forEach(([key, value]) => {
       body.style.setProperty(`--liquid-${key}`, value);
     });
-    syncLiquidGlassBackdrop(body);
+    document.getElementById('liquidGlassBackdrop')?.remove();
     body.style.setProperty('--corner-radius', `${clamp(settings.cornerRadius, 0, 32)}px`);
     // --panel is defined on :root, so opacity must live there as well.
     document.documentElement.style.setProperty('--glass-opacity', `${clamp(settings.glassOpacity, 0, 90) / 100}`);
@@ -707,9 +729,7 @@
     syncGradientBackdrop(body);
     window.HBMovingBackgrounds?.apply(settings);
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
-    if (browserThemeColor) browserThemeColor.content = settings.backgroundStyle === 'liquid'
-      ? liquidPalette['scene-mid']
-      : backgroundSampleColor();
+    if (browserThemeColor) browserThemeColor.content = backgroundSampleColor();
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));
     updateHeaderLabels();
     updateAccentControls();
@@ -998,17 +1018,17 @@
             <div class="settings-background-style-options" role="group" aria-label="Background style">
               <button class="settings-background-style-option" type="button" data-background-style="gradient" aria-pressed="true">Gradient</button>
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
-              <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid glass</button>
+              
               <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false">PNG image</button>
-              <button class="settings-background-style-option" type="button" data-background-style="space" aria-pressed="false">Space</button>
+              <button class="settings-background-style-option" type="button" data-background-style="space" aria-pressed="false">Image backgrounds</button>
               <button class="settings-background-style-option" type="button" data-background-style="landscapes" aria-pressed="false">Landscapes</button>
               <button class="settings-background-style-option" type="button" data-background-style="moving" aria-pressed="false">Moving backgrounds</button>
             </div>
           </div>
-          <label class="settings-field settings-space-background-field" id="spaceBackgroundField"><span>Space background</span>
-            <select id="settingSpaceBackground" aria-label="Space background">
-              <option value="andromeda-edge">Andromeda Edge-on</option>
-              <option value="andromeda-faceon">Andromeda Face-on</option>
+          <label class="settings-field settings-space-background-field" id="spaceBackgroundField"><span>Image background</span>
+            <select id="settingSpaceBackground" aria-label="Image background">
+              <option value="bliss">Bliss</option>
+              <option value="andromeda">Andromeda</option>
               <option value="blue-rays">Blue star field</option>
               <option value="nebula">Blue nebula</option>
             </select>
@@ -1022,7 +1042,6 @@
           <label class="settings-field settings-moving-background-field" id="movingBackgroundField"><span>Moving background</span>
             <select id="settingMovingBackground" aria-label="Moving background">
               <option value="flurry">Flurry</option>
-              <option value="andromeda-rotating">Andromeda</option>
               <option value="snowy-lake">Snowy Lake</option>
             </select>
           </label>
@@ -1180,7 +1199,7 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
-        if (!['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(nextStyle)) return;
+        if (!['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(nextStyle)) return;
         if (nextStyle === 'image') {
           // Select the saved image immediately when one exists, then open the picker to replace it.
           if (customBackgroundImage) {
