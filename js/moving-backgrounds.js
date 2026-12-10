@@ -155,7 +155,7 @@
     else if (mode === 'landscapes') choice = settings.landscapeBackground;
     else choice = settings.movingBackground;
     if (mode === 'space' && !spaceScenes[choice]) choice = 'bliss';
-    if (mode === 'landscapes' && !landscapeScenes[choice]) choice = 'half-dome';
+    if (mode === 'landscapes' && !landscapeScenes[choice]) choice = 'macos-half-dome';
     if (mode === 'moving' && !movingScenes[choice]) choice = 'flurry';
     const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
       : mode === 'landscapes' ? { type: 'photo', image: landscapeScenes[choice] }
