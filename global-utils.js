@@ -27,6 +27,9 @@
     glassOpacity: 0,
     glassBlur: 10,
     liquidGlass: true,
+    liquidGlassPreset: 'custom',
+    liquidGlassTintColor: '#77a9d8',
+    liquidGlassTintIntensity: 0,
     autoAccent: true,
     accent: 'green',
     customAccent: '#A1FCA7',
@@ -171,7 +174,7 @@
     const legacyAndromedaMoving = source.movingBackground === 'andromeda-rotating';
     const backgroundStyle = legacyAndromedaMoving
       ? 'space'
-      : (['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
+      : (['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
         ? source.backgroundStyle
         : DEFAULTS.backgroundStyle);
     const savedMovingBackground = source.movingBackground === 'snowy-lake' ? 'snowing-lake' : source.movingBackground;
@@ -225,6 +228,12 @@
       // Migrate the previous built-in 14% default to 0%; preserve other custom values.
       glassOpacity: source.glassOpacity == null || Number(source.glassOpacity) === 14 ? DEFAULTS.glassOpacity : source.glassOpacity,
       glassBlur: source.glassBlur ?? DEFAULTS.glassBlur,
+      liquidGlassPreset: ['custom', 'blue', 'teal', 'mint', 'sage', 'lemon', 'sand', 'rose', 'magenta', 'lavender', 'indigo', 'orange'].includes(source.liquidGlassPreset)
+        ? source.liquidGlassPreset : DEFAULTS.liquidGlassPreset,
+      liquidGlassTintColor: /^#[0-9a-f]{6}$/i.test(source.liquidGlassTintColor || '')
+        ? source.liquidGlassTintColor : DEFAULTS.liquidGlassTintColor,
+      liquidGlassTintIntensity: Number.isFinite(Number(source.liquidGlassTintIntensity))
+        ? Math.max(0, Math.min(100, Number(source.liquidGlassTintIntensity))) : DEFAULTS.liquidGlassTintIntensity,
       liquidGlass: source.liquidGlass ?? source.glass ?? DEFAULTS.liquidGlass,
       accent,
       customAccent,
@@ -806,7 +815,7 @@
     Object.entries(liquidPalette).forEach(([key, value]) => {
       body.style.setProperty(`--liquid-${key}`, value);
     });
-    document.getElementById('liquidGlassBackdrop')?.remove();
+    syncLiquidGlassBackdrop(body);
     body.style.setProperty('--corner-radius', `${clamp(settings.cornerRadius, 0, 32)}px`);
     // --panel is defined on :root, so opacity must live there as well.
     document.documentElement.style.setProperty('--glass-opacity', `${clamp(settings.glassOpacity, 0, 90) / 100}`);
@@ -845,6 +854,11 @@
   }
 
   function syncLiquidGlassBackdrop(body) {
+    if (settings.backgroundStyle !== 'liquid') {
+      document.getElementById('liquidGlassBackdrop')?.classList.remove('is-visible');
+      return;
+    }
+
     let backdrop = document.getElementById('liquidGlassBackdrop');
     if (!backdrop) {
       backdrop = document.createElement('div');
@@ -854,21 +868,30 @@
       body.prepend(backdrop);
     }
 
-    // Use the pre-rendered PNG artwork for the selected preset instead of drawing SVG waves.
+    // Preset names match the files stored in backgrounds/liquid-glass/.
     const availableLiquidBackgrounds = new Set([
-      'classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean',
-      'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'plain',
-      'solid-black', 'solid-dark-gray', 'solid-gray', 'solid-red',
-      'solid-orange', 'solid-yellow', 'solid-green', 'solid-blue',
-      'solid-purple', 'solid-pink', 'custom'
+      'custom', 'blue', 'teal', 'mint', 'sage', 'lemon',
+      'sand', 'rose', 'magenta', 'lavender', 'indigo', 'orange'
     ]);
-    const selectedBackground = availableLiquidBackgrounds.has(settings.background)
-      ? settings.background : 'charcoal';
-    const imageName = selectedBackground === 'custom' ? 'custom' : selectedBackground;
-    const imageUrl = '/img/liquid-glass-bg/' + imageName + '.png?v=20261203-liquid-glass-2x-v1';
+    const preset = availableLiquidBackgrounds.has(settings.liquidGlassPreset)
+      ? settings.liquidGlassPreset : 'custom';
+    const imageUrl = new URL('backgrounds/liquid-glass/' + preset + '.png', SITE_ROOT_URL).href;
+    let backgroundImage = 'url("' + imageUrl + '")';
+    let blendMode = 'normal';
+
+    // custom.png is neutral silver. Color blend changes its hue while preserving the image luminance.
+    if (preset === 'custom') {
+      const intensity = clamp(settings.liquidGlassTintIntensity, 0, 100) / 100;
+      if (intensity > 0) {
+        const [red, green, blue] = hexToRgb(settings.liquidGlassTintColor);
+        const tint = 'rgba(' + red + ',' + green + ',' + blue + ',' + intensity + ')';
+        backgroundImage = 'linear-gradient(' + tint + ',' + tint + '), ' + backgroundImage;
+        blendMode = 'color, normal';
+      }
+    }
 
     let track = backdrop.querySelector('.liquid-glass-track');
-    if (backdrop.dataset.loopVersion !== '5' || !track || track.children.length !== 2) {
+    if (backdrop.dataset.loopVersion !== '6' || !track || track.children.length !== 2) {
       backdrop.replaceChildren();
       track = document.createElement('div');
       track.className = 'liquid-glass-track';
@@ -879,13 +902,14 @@
         track.appendChild(panel);
       }
       backdrop.appendChild(track);
-      backdrop.dataset.loopVersion = '5';
+      backdrop.dataset.loopVersion = '6';
     }
 
     track.querySelectorAll('.liquid-glass-panel').forEach(panel => {
-      panel.style.backgroundImage = 'url("' + imageUrl + '")';
+      panel.style.backgroundImage = backgroundImage;
+      panel.style.backgroundBlendMode = blendMode;
     });
-    backdrop.classList.toggle('is-visible', settings.backgroundStyle === 'liquid');
+    backdrop.classList.add('is-visible');
   }
 
   function clamp(value, min, max) {
@@ -900,6 +924,18 @@
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
       sand: '#e3d2b2', 'green-blue': '#147c89', paper: '#f4f1e8', plain: '#ffffff'
     };
+    if (settings.backgroundStyle === 'liquid') {
+      const liquidSamples = {
+        custom: '#9ba2aa', blue: '#93b7d2', teal: '#8fd4ce', mint: '#a1dfa6',
+        sage: '#718d75', lemon: '#e4e9a7', sand: '#e7ba8d', rose: '#d99b9b',
+        magenta: '#d77acb', lavender: '#aa91d8', indigo: '#555d9a', orange: '#ee831f'
+      };
+      const preset = liquidSamples[settings.liquidGlassPreset] ? settings.liquidGlassPreset : 'custom';
+      if (preset === 'custom' && settings.liquidGlassTintIntensity > 0) {
+        return mixHexColors(liquidSamples.custom, settings.liquidGlassTintColor, settings.liquidGlassTintIntensity / 100);
+      }
+      return liquidSamples[preset];
+    }
     if (settings.background === 'custom' && /^#[0-9a-f]{6}$/i.test(settings.customBackground)) return settings.customBackground;
     return SOLID_BACKGROUND_COLORS[settings.background] || samples[settings.background] || '#30363b';
   }
@@ -1108,6 +1144,7 @@
             <div class="settings-background-style-options" role="group" aria-label="Background style">
               <button class="settings-background-style-option" type="button" data-background-style="gradient" aria-pressed="true">Gradient</button>
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
+              <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid Glass</button>
               
               <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false">PNG image</button>
               <button class="settings-background-style-option" type="button" data-background-style="space" aria-pressed="false">Image backgrounds</button>
@@ -1151,6 +1188,26 @@
             </div>
           </div>
           <label class="settings-field" id="customBackgroundField"><span>Custom background</span><input id="settingCustomBackground" type="color" aria-label="Custom background color"></label>
+          <div id="liquidGlassBackgroundField" class="settings-liquid-glass-controls" hidden>
+            <label class="settings-field"><span>Liquid Glass color</span>
+              <select id="settingLiquidGlassPreset" aria-label="Liquid Glass color">
+                <option value="custom">Silver / custom tint</option><option value="blue">Blue</option>
+                <option value="teal">Teal</option><option value="mint">Mint</option>
+                <option value="sage">Sage</option><option value="lemon">Lemon</option>
+                <option value="sand">Sand</option><option value="rose">Rose</option>
+                <option value="magenta">Magenta</option><option value="lavender">Lavender</option>
+                <option value="indigo">Indigo</option><option value="orange">Orange</option>
+              </select>
+            </label>
+            <label class="settings-field" id="liquidGlassTintColorField"><span>Silver tint color</span>
+              <input id="settingLiquidGlassTintColor" type="color" aria-label="Silver tint color">
+            </label>
+            <label class="settings-range" id="liquidGlassTintIntensityField">
+              <span>Tint intensity <output id="liquidGlassTintIntensityValue">0%</output></span>
+              <input id="settingLiquidGlassTintIntensity" type="range" min="0" max="100" step="1" aria-label="Silver tint intensity">
+            </label>
+            <p class="settings-description">The custom option starts with neutral silver. Choose a tint color and raise its intensity to colorize the silver artwork.</p>
+          </div>
           <input id="settingBackgroundPng" type="file" accept="image/png,.png" hidden>
           <div class="settings-action-row"><button id="clearBackgroundPng" type="button" hidden>Remove PNG background</button></div>
           <div class="settings-accent-controls">
@@ -1270,6 +1327,9 @@
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
+      settingLiquidGlassPreset: 'liquidGlassPreset',
+      settingLiquidGlassTintColor: 'liquidGlassTintColor',
+      settingLiquidGlassTintIntensity: 'liquidGlassTintIntensity',
       settingSurfaceStyle: 'surfaceStyle', settingCompactCards: 'compactCards',
       settingReducedMotion: 'reducedMotion', settingLightweight: 'lightweight',
       settingContextMenu: 'customContextMenu', settingShowRecentlyPlayed: 'showRecentlyPlayed',
@@ -1442,7 +1502,7 @@
     if (!picker || !select) return;
     const mode = settings.backgroundStyle;
     const visibleGroup = mode === 'gradient' ? 'gradient' : mode === 'flat' ? 'flat' : 'all';
-    const isSpecialBackground = ['image', 'moving', 'space', 'landscapes'].includes(mode);
+    const isSpecialBackground = ['image', 'moving', 'space', 'landscapes', 'liquid'].includes(mode);
     const backgroundField = document.querySelector('.settings-background-field');
     if (backgroundField) backgroundField.hidden = isSpecialBackground;
     picker.hidden = isSpecialBackground;
@@ -1452,6 +1512,9 @@
     if (spaceField) spaceField.hidden = mode !== 'space';
     const landscapeField = document.getElementById('landscapeBackgroundField');
     if (landscapeField) landscapeField.hidden = mode !== 'landscapes';
+    const liquidGlassField = document.getElementById('liquidGlassBackgroundField');
+    if (liquidGlassField) liquidGlassField.hidden = mode !== 'liquid';
+    updateLiquidGlassControls();
 
     picker.querySelectorAll('.settings-background-group').forEach(group => {
       group.hidden = visibleGroup !== 'all' && group.dataset.backgroundGroup !== visibleGroup;
@@ -1475,6 +1538,22 @@
       item.setAttribute('aria-selected', String(isSelected));
       item.classList.toggle('is-selected', isSelected);
     });
+  }
+
+  function updateLiquidGlassControls() {
+    const presetControl = document.getElementById('settingLiquidGlassPreset');
+    const tintColorField = document.getElementById('liquidGlassTintColorField');
+    const tintIntensityField = document.getElementById('liquidGlassTintIntensityField');
+    const isCustom = settings.liquidGlassPreset === 'custom';
+    if (presetControl) presetControl.value = settings.liquidGlassPreset;
+    if (tintColorField) tintColorField.hidden = !isCustom;
+    if (tintIntensityField) tintIntensityField.hidden = !isCustom;
+    const tintColor = document.getElementById('settingLiquidGlassTintColor');
+    if (tintColor) tintColor.value = settings.liquidGlassTintColor;
+    const intensity = document.getElementById('settingLiquidGlassTintIntensity');
+    if (intensity) intensity.value = String(settings.liquidGlassTintIntensity);
+    const output = document.getElementById('liquidGlassTintIntensityValue');
+    if (output) output.textContent = settings.liquidGlassTintIntensity + '%';
   }
 
   function openSettings() {
@@ -2128,6 +2207,7 @@
       updateAccentControls();
     }
     updateRangeOutputs();
+    updateLiquidGlassControls();
     renderPastAccentColors();
     if (key === 'emergencyTemplate' && emergencyOverlayActive) enterEmergencyDisguise(emergencyPreviewActive);
   }
@@ -2139,6 +2219,8 @@
     if (radius) radius.textContent = `${settings.cornerRadius}px`;
     if (opacity) opacity.textContent = `${settings.glassOpacity}%`;
     if (blur) blur.textContent = `${settings.glassBlur}px`;
+    const tintIntensity = document.getElementById('liquidGlassTintIntensityValue');
+    if (tintIntensity) tintIntensity.textContent = `${settings.liquidGlassTintIntensity}%`;
   }
 
   function syncSettingsControls() {
@@ -2146,7 +2228,11 @@
       settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingLandscapeBackground: settings.landscapeBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
-      settingGlassBlur: settings.glassBlur, settingSurfaceStyle: settings.surfaceStyle,
+      settingGlassBlur: settings.glassBlur,
+      settingLiquidGlassPreset: settings.liquidGlassPreset,
+      settingLiquidGlassTintColor: settings.liquidGlassTintColor,
+      settingLiquidGlassTintIntensity: settings.liquidGlassTintIntensity,
+      settingSurfaceStyle: settings.surfaceStyle,
       settingCompactCards: settings.compactCards, settingReducedMotion: settings.reducedMotion,
       settingLightweight: settings.lightweight, settingContextMenu: settings.customContextMenu,
       settingShowRecentlyPlayed: settings.showRecentlyPlayed, settingHideGameThumbnails: settings.hideGameThumbnails,

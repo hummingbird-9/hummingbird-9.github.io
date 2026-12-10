@@ -3327,7 +3327,7 @@ body.lightweight-mode .liquid-glass-backdrop > .liquid-glass-track {
 }
 
 
-/* Liquid Glass uses the rendered PNG set in /img/liquid-glass-bg/.
+/* Liquid Glass uses the rendered PNG set in backgrounds/liquid-glass/.
    Two identical panels scroll left at constant speed. */
 body.background-style-liquid .liquid-glass-backdrop {
   position:fixed !important;
