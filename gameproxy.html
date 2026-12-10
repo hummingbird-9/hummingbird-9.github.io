@@ -46,9 +46,9 @@
     ));
     const CATALOG_CACHE_KEY = 'hummingbird-games-catalog-v10-cdn';
     const LAUNCH_CACHE_PREFIX = 'hummingbird-gameproxy-launch-v1:';
-    const WORKER_SCRIPT = '/HummingEngine/sw-v2-runtime.js';
-    const WORKER_SCOPE = '/HummingEngine/v2/';
-    const PROXY_PREFIX = '/HummingEngine/v2/p/';
+    const WORKER_SCRIPT = '/proxy/HummingEngine/sw-v2-runtime.js';
+    const WORKER_SCOPE = '/proxy/HummingEngine/v2/';
+    const PROXY_PREFIX = '/proxy/HummingEngine/v2/p/';
     const DEFAULT_WISP_URL = 'wss://anura.pro/';
 
     const host = document.getElementById('gameFrameHost');
@@ -193,7 +193,7 @@
     async function selectWispRelay() {
       let configured = '';
       try {
-        const response = await fetch('/HummingEngine/static/wisp.txt', { cache:'no-store' });
+        const response = await fetch('/proxy/HummingEngine/static/wisp.txt', { cache:'no-store' });
         if (response.ok) {
           const match = (await response.text()).match(/WISP URL:\s*(\S+)/i);
           if (match && /^wss:\/\//i.test(match[1])) configured = match[1];
@@ -265,9 +265,9 @@
       try {
         statusEl.textContent = 'Loading the proxy runtime…';
         await Promise.all([
-          loadScript('/scramjet-runtime/v2/scramjet.js?v=20261206-gameproxy-v1'),
-          loadScript('/scramjet-runtime/v2/controller/controller.api.js?v=20261206-gameproxy-v1'),
-          loadScript('/scramjet-runtime/v2/utils/scramjet-utils.js?v=20261206-gameproxy-v1')
+          loadScript('/proxy/scramjet-runtime/v2/scramjet.js?v=20261206-gameproxy-v1'),
+          loadScript('/proxy/scramjet-runtime/v2/controller/controller.api.js?v=20261206-gameproxy-v1'),
+          loadScript('/proxy/scramjet-runtime/v2/utils/scramjet-utils.js?v=20261206-gameproxy-v1')
         ]);
         if (!window.$scramjetController?.Controller) throw new Error('Scramjet controller did not initialize.');
 
@@ -280,18 +280,18 @@
 
         const wispUrl = await selectWispRelay();
         statusEl.textContent = 'Connecting to proxy...';
-        const { default: Transport } = await import('/scramjet-runtime/v2/epoxy/index.mjs?v=20261206-gameproxy-v1');
+        const { default: Transport } = await import('/proxy/scramjet-runtime/v2/epoxy/index.mjs?v=20261206-gameproxy-v1');
         const transport = new Transport({ wisp:wispUrl });
         controller = new window.$scramjetController.Controller({
           serviceworker:activatedWorker,
           transport,
           config:{
             prefix:PROXY_PREFIX,
-            scramjetPath:'/scramjet-runtime/v2/scramjet.js',
-            wasmPath:'/scramjet-runtime/v2/scramjet.wasm',
-            injectPath:'/scramjet-runtime/v2/controller/controller.inject.js'
+            scramjetPath:'/proxy/scramjet-runtime/v2/scramjet.js',
+            wasmPath:'/proxy/scramjet-runtime/v2/scramjet.wasm',
+            injectPath:'/proxy/scramjet-runtime/v2/controller/controller.inject.js'
           },
-          scramjetConfig:{ files:{ wasm:'/scramjet-runtime/v2/scramjet.wasm' } }
+          scramjetConfig:{ files:{ wasm:'/proxy/scramjet-runtime/v2/scramjet.wasm' } }
         });
         await controller.wait();
 

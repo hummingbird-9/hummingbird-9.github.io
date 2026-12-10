@@ -1,4 +1,4 @@
-importScripts('/scramjet-runtime/v1/scramjet.all.js?humming-runtime=20261202-root-runtime-assets-v2');
+importScripts('/proxy/scramjet-runtime/v1/scramjet.all.js?humming-runtime=20261202-root-runtime-assets-v2');
 const {ScramjetServiceWorker}=$scramjetLoadWorker();
 const scramjet=new ScramjetServiceWorker();
 const servicePrefix=new URL('service/',self.registration.scope).pathname;

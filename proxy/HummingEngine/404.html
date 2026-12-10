@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening HummingProxy…</title></head>
 <body>
 <script>
-  const base = "/HummingEngine/";
+  const base = "/proxy/HummingEngine/";
   const requested = new URL(location.href);
   const params = requested.searchParams;
   if (params.has("q") || params.has("open") || params.has("popup")) {
@@ -12,6 +12,6 @@
     location.replace(base);
   }
 </script>
-<noscript>Open <a href="/HummingEngine/">HummingProxy</a>.</noscript>
+<noscript>Open <a href="/proxy/HummingEngine/">HummingProxy</a>.</noscript>
 </body>
 </html>

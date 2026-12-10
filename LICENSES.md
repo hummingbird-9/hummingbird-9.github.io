@@ -6,14 +6,14 @@ The original website code and original materials created and owned by humming[bi
 
 Subject to third-party exclusions below, HRUL applies to original code and original expression authored by humming[bird]Tech in this repository, including the website's HTML, CSS, JavaScript, page structure, interface implementation, original visual design, original written content, and original humming[bird]Tech branding and artwork.
 
-The license also applies to the original HummingEngine interface and implementation included under `HummingEngine/`, as described in [HummingEngine/LICENSES.md](HummingEngine/LICENSES.md).
+The license also applies to the original HummingEngine interface and implementation included under `proxy/HummingEngine/`, as described in [proxy/HummingEngine/LICENSES.md](proxy/HummingEngine/LICENSES.md).
 
 ## Not covered by HRUL
 
 HRUL does not replace or override third-party licenses, rights, or notices. In particular:
 
 - `engine/stockfish/` contains Stockfish.js and related engine material under GNU GPL version 3. See its `README.txt` and `Copying.txt`.
-- `HummingEngine/static/` and `HummingEngine/public/static/` contain separately licensed upstream engine/transport material. Preserve their existing license files and notices.
+- `proxy/HummingEngine/static/` and `proxy/HummingEngine/public/static/` contain separately licensed upstream engine/transport material. Preserve their existing license files and notices.
 - HummingEngine dependencies and integrations such as Scramjet, BareMux, libcurl, Epoxy, Wisp, Fastify, and other npm/Python packages remain under their respective upstream licenses.
 - `GTA-San-Andreas/` and game files, game code, brands, artwork, audio, and other game content are not claimed as humming[bird]Tech property merely because they are hosted or linked here.
 - `img/overlays/` contains screenshots and branded interface imagery from third-party services. Their logos, product designs, trademarks, and underlying service content are not relicensed by HRUL.

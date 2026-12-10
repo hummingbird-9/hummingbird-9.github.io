@@ -1,4 +1,4 @@
-importScripts('/scramjet-runtime/v2/controller/controller.sw.js?humming-runtime=20261207-route-revive-v2');
+importScripts('/proxy/scramjet-runtime/v2/controller/controller.sw.js?humming-runtime=20261207-route-revive-v2');
 
 // A restarted Scramjet worker has an empty in-memory routing table. The upstream
 // controller worker notifies controlled iframe clients, but HummingEngine itself
