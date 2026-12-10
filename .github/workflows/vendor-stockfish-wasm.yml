@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target="engine/stockfish/stockfish-19-lite-single.wasm"
+          target="logo-games/chess/stockfish-19-lite-single.wasm"
           expected="ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de"
           tmp="$(mktemp)"
           trap 'rm -f "$tmp"' EXIT
@@ -66,7 +66,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine/stockfish/stockfish-19-lite-single.wasm
+          git add logo-games/chess/stockfish-19-lite-single.wasm
           if git diff --cached --quiet; then
             echo "Stockfish WASM is already present and unchanged."
             exit 0

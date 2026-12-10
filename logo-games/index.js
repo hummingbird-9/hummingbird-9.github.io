@@ -1,7 +1,11 @@
 (() => {
   'use strict';
 
-  const GAME_SPRITE_URL = 'img/humming.png';
+  const GAME_SPRITE_URLS = Object.freeze({
+    flappy: 'logo-games/flappy/humming.png',
+    dino: 'logo-games/dino/humming.png',
+    pong: 'logo-games/pong/humming.png'
+  });
   const WIDTH = 960;
   const HEIGHT = 540;
   const FLOOR = 445;
@@ -35,10 +39,10 @@
     Z: [[1,1,0,0],[0,1,1,0],[0,0,0,0],[0,0,0,0]]
   };
   const tetrisBlockSprite = new Image();
-  tetrisBlockSprite.src = 'img/hummingblock.png';
+  tetrisBlockSprite.src = 'logo-games/tetris/hummingblock.png';
   const gameSprite = new Image();
   gameSprite.decoding = 'async';
-  gameSprite.src = GAME_SPRITE_URL;
+  gameSprite.src = GAME_SPRITE_URLS.flappy;
   const chessKingImage = new Image();
   chessKingImage.decoding = 'async';
   const chessDarkKingCanvas = document.createElement('canvas');
@@ -54,7 +58,7 @@
     darkContext.globalCompositeOperation = 'source-over';
     if (mode === 'chess') draw();
   };
-  chessKingImage.src = 'img/hummingblock.png';
+  chessKingImage.src = 'logo-games/chess/hummingblock.png';
 
   const titles = {
     flappy: 'Flappy Bird',
@@ -234,6 +238,7 @@
   function open(nextMode) {
     if (!titles[nextMode] || !buildInlineGame()) return;
     stopPongCrownScroll();
+    if (GAME_SPRITE_URLS[nextMode]) gameSprite.src = GAME_SPRITE_URLS[nextMode];
     mode = nextMode;
     canvas.setAttribute('aria-label', mode === 'pong'
       ? 'Pong. Click to lock the mouse, or turn the Digital Crown / scroll wheel to move your paddle. Press Escape to close.'
@@ -966,7 +971,7 @@
   const CHESS_KING = [-17,-16,-15,-1,1,15,16,17];
   const CHESS_GLYPH = {P:'♙',N:'♘',B:'♗',R:'♖',Q:'♕',p:'♟︎',n:'♞',b:'♝',r:'♜',q:'♛'};
   const CHESS_PROMOTIONS = ['q','r','b','n'];
-  const STOCKFISH_WORKER_PATH = 'engine/stockfish/stockfish-19-lite-single.js';
+  const STOCKFISH_WORKER_PATH = 'logo-games/chess/stockfish-19-lite-single.js';
   const CHESS_SKILL_LEVELS = 21;
   let chessEngineMoveTimer = 0;
   let chessEngineStartupTimer = 0;

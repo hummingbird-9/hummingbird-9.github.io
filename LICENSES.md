@@ -12,7 +12,7 @@ The license also applies to the original HummingEngine interface and implementat
 
 HRUL does not replace or override third-party licenses, rights, or notices. In particular:
 
-- `engine/stockfish/` contains Stockfish.js and related engine material under GNU GPL version 3. See its `README.txt` and `Copying.txt`.
+- `logo-games/chess/` contains Stockfish.js and related engine material under GNU GPL version 3. See its `README.txt` and `Copying.txt`.
 - `proxy/HummingEngine/static/` and `proxy/HummingEngine/public/static/` contain separately licensed upstream engine/transport material. Preserve their existing license files and notices.
 - HummingEngine dependencies and integrations such as Scramjet, BareMux, libcurl, Epoxy, Wisp, Fastify, and other npm/Python packages remain under their respective upstream licenses.
 - `GTA-San-Andreas/` and game files, game code, brands, artwork, audio, and other game content are not claimed as humming[bird]Tech property merely because they are hosted or linked here.

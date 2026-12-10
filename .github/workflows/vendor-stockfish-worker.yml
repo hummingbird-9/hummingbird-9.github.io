@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target="engine/stockfish/stockfish-19-lite-single.js"
+          target="logo-games/chess/stockfish-19-lite-single.js"
           expected="ccb130d7ff29408531c47d859a49f91d59d4f482d05a53eb1a3231a4f624c91a"
           tmp="$(mktemp)"
           trap 'rm -f "$tmp"' EXIT
@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine/stockfish/stockfish-19-lite-single.js
+          git add logo-games/chess/stockfish-19-lite-single.js
           if git diff --cached --quiet; then
             echo "Official Stockfish worker is already present."
             exit 0
