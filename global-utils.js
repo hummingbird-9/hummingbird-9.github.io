@@ -172,26 +172,29 @@
     const backgroundOptions = ['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper', 'custom', 'plain', ...Object.keys(SOLID_BACKGROUND_COLORS)];
     if (!backgroundOptions.includes(background)) background = DEFAULTS.background;
     const legacyAndromedaMoving = source.movingBackground === 'andromeda-rotating';
-    const backgroundStyle = legacyAndromedaMoving
+    const savedBackgroundStyle = legacyAndromedaMoving
       ? 'space'
       : (['gradient', 'flat', 'liquid', 'image', 'moving', 'space', 'landscapes'].includes(source.backgroundStyle)
         ? source.backgroundStyle
         : DEFAULTS.backgroundStyle);
+    const backgroundStyle = savedBackgroundStyle === 'landscapes' ? 'space' : savedBackgroundStyle;
     const savedMovingBackground = source.movingBackground === 'snowy-lake' ? 'snowing-lake' : source.movingBackground;
     const movingBackground = ['flurry', 'snowing-lake'].includes(savedMovingBackground)
       ? savedMovingBackground
       : DEFAULTS.movingBackground;
+    const normalizedLandscapeBackground = source.landscapeBackground === 'half-dome'
+      ? 'macos-half-dome' : source.landscapeBackground;
+    const legacyImageBackground = source.backgroundStyle === 'landscapes'
+      ? normalizedLandscapeBackground : source.spaceBackground;
     const normalizedSpaceBackground = ({
       'andromeda-edge': 'galaxy',
       'blue-rays': 'blue-aurora',
       nebula: 'pink-aurora'
-    })[source.spaceBackground] || source.spaceBackground;
+    })[legacyImageBackground] || legacyImageBackground;
     const spaceBackground = legacyAndromedaMoving || normalizedSpaceBackground === 'andromeda-faceon'
       ? 'andromeda'
-      : (['bliss', 'andromeda', 'galaxy', 'blue-aurora', 'pink-aurora'].includes(normalizedSpaceBackground)
+      : (['bliss', 'andromeda', 'galaxy', 'blue-aurora', 'pink-aurora', 'macos-half-dome', 'yosemite-lake'].includes(normalizedSpaceBackground)
         ? normalizedSpaceBackground : DEFAULTS.spaceBackground);
-    const normalizedLandscapeBackground = source.landscapeBackground === 'half-dome'
-      ? 'macos-half-dome' : source.landscapeBackground;
     const landscapeBackground = ['macos-half-dome', 'yosemite-lake'].includes(normalizedLandscapeBackground)
       ? normalizedLandscapeBackground : DEFAULTS.landscapeBackground;
 
@@ -674,7 +677,6 @@
         backgroundStyle: settings.backgroundStyle,
         movingBackground: settings.movingBackground,
         spaceBackground: settings.spaceBackground,
-        landscapeBackground: settings.landscapeBackground,
         pageBackground,
         backgroundSize: gradientLayerStyle?.backgroundSize || bodyStyle.backgroundSize || 'cover',
         backgroundPosition: gradientLayerStyle?.backgroundPosition || bodyStyle.backgroundPosition || 'center center',
@@ -715,8 +717,10 @@
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
-    const backgroundStyle = ['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(settings.backgroundStyle)
-      ? settings.backgroundStyle : DEFAULTS.backgroundStyle;
+    const backgroundStyle = settings.backgroundStyle === 'landscapes'
+      ? 'space'
+      : (['gradient', 'flat', 'image', 'moving', 'space'].includes(settings.backgroundStyle)
+        ? settings.backgroundStyle : DEFAULTS.backgroundStyle);
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
@@ -918,7 +922,7 @@
   }
 
   function backgroundSampleColor() {
-    if (['moving', 'space', 'landscapes'].includes(settings.backgroundStyle)) return '#142336';
+    if (['moving', 'space'].includes(settings.backgroundStyle)) return '#142336';
     const samples = {
       classic: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
@@ -1037,10 +1041,9 @@
     // The image presets need their own contrast hint: their color sample is not
     // representative of the photo's overall brightness.
     const brightPhoto =
-      (settings.backgroundStyle === 'landscapes'
-        && ['macos-half-dome', 'yosemite-lake'].includes(settings.landscapeBackground)) ||
-      (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake') ||
-      (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
+      (settings.backgroundStyle === 'space'
+        && ['bliss', 'blue-aurora', 'macos-half-dome', 'yosemite-lake'].includes(settings.spaceBackground)) ||
+      (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake');
     const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
     const flurryBackground = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     const isLight = !flurryBackground && (
@@ -1146,23 +1149,18 @@
               <button class="settings-background-style-option" type="button" data-background-style="flat" aria-pressed="false">Flat color</button>
               <button class="settings-background-style-option" type="button" data-background-style="liquid" aria-pressed="false">Liquid Glass</button>
               
-              <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false">PNG image</button>
+              <button class="settings-background-style-option" type="button" data-background-style="image" aria-pressed="false">Upload a PNG</button>
               <button class="settings-background-style-option" type="button" data-background-style="space" aria-pressed="false">Image backgrounds</button>
-              <button class="settings-background-style-option" type="button" data-background-style="landscapes" aria-pressed="false">Landscapes</button>
               <button class="settings-background-style-option" type="button" data-background-style="moving" aria-pressed="false">Moving backgrounds</button>
             </div>
           </div>
-          <label class="settings-field settings-space-background-field" id="spaceBackgroundField"><span>Image background</span>
-            <select id="settingSpaceBackground" aria-label="Image background">
+          <label class="settings-field settings-space-background-field" id="spaceBackgroundField"><span>Choose image background</span>
+            <select id="settingSpaceBackground" aria-label="Choose image background">
               <option value="bliss">Bliss</option>
               <option value="andromeda">Andromeda</option>
               <option value="galaxy">Galaxy</option>
               <option value="blue-aurora">Blue Aurora</option>
               <option value="pink-aurora">Pink Aurora</option>
-            </select>
-          </label>
-          <label class="settings-field settings-landscape-background-field" id="landscapeBackgroundField"><span>Landscape background</span>
-            <select id="settingLandscapeBackground" aria-label="Landscape background">
               <option value="macos-half-dome">macOS Half Dome</option>
               <option value="yosemite-lake">Yosemite Lake</option>
             </select>
@@ -1323,7 +1321,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingSpaceBackground: 'spaceBackground', settingLandscapeBackground: 'landscapeBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
+      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingSpaceBackground: 'spaceBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -1350,7 +1348,7 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
-        if (!['gradient', 'flat', 'image', 'moving', 'space', 'landscapes'].includes(nextStyle)) return;
+        if (!['gradient', 'flat', 'image', 'moving', 'space'].includes(nextStyle)) return;
         if (nextStyle === 'image') {
           // Select the saved image immediately when one exists, then open the picker to replace it.
           if (customBackgroundImage) {
@@ -1402,6 +1400,11 @@
     const select = panel.querySelector('#settingBackground');
     if (!picker || !select || picker.dataset.initialized === 'true') return;
     picker.dataset.initialized = 'true';
+    // The custom accessible dropdown is the visible control; keep the native select as its data source only.
+    select.hidden = true;
+    select.setAttribute('aria-hidden', 'true');
+    select.tabIndex = -1;
+    select.style.setProperty('display', 'none', 'important');
 
     const trigger = document.createElement('button');
     trigger.type = 'button';
@@ -1502,7 +1505,7 @@
     if (!picker || !select) return;
     const mode = settings.backgroundStyle;
     const visibleGroup = mode === 'gradient' ? 'gradient' : mode === 'flat' ? 'flat' : 'all';
-    const isSpecialBackground = ['image', 'moving', 'space', 'landscapes', 'liquid'].includes(mode);
+    const isSpecialBackground = ['image', 'moving', 'space', 'liquid'].includes(mode);
     const backgroundField = document.querySelector('.settings-background-field');
     if (backgroundField) backgroundField.hidden = isSpecialBackground;
     picker.hidden = isSpecialBackground;
@@ -1510,8 +1513,6 @@
     if (movingField) movingField.hidden = mode !== 'moving';
     const spaceField = document.getElementById('spaceBackgroundField');
     if (spaceField) spaceField.hidden = mode !== 'space';
-    const landscapeField = document.getElementById('landscapeBackgroundField');
-    if (landscapeField) landscapeField.hidden = mode !== 'landscapes';
     const liquidGlassField = document.getElementById('liquidGlassBackgroundField');
     if (liquidGlassField) liquidGlassField.hidden = mode !== 'liquid';
     updateLiquidGlassControls();
@@ -2225,7 +2226,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingLandscapeBackground: settings.landscapeBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur,

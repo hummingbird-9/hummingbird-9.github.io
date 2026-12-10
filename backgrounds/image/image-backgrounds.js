@@ -3,14 +3,12 @@
   const scriptUrl = document.currentScript?.src
     || new URL('backgrounds/image/image-backgrounds.js', location.href).href;
   const imageFolder = new URL('.', scriptUrl);
-  const spaceScenes = {
+  const imageScenes = {
     bliss: 'bliss.webp',
     andromeda: 'andromeda.webp',
     galaxy: 'galaxy.webp',
     'blue-aurora': 'blue-aurora.webp',
-    'pink-aurora': 'pink-aurora.webp'
-  };
-  const landscapeScenes = {
+    'pink-aurora': 'pink-aurora.webp',
     'macos-half-dome': 'macos-half-dome.webp',
     'yosemite-lake': 'yosemite-lake.webp'
   };
@@ -26,10 +24,8 @@
   function apply(settings) {
     if (document.body.classList.contains('game-viewer-open')) { stop(); return; }
     const mode = settings?.backgroundStyle;
-    let image = '';
-    if (mode === 'space') image = spaceScenes[settings.spaceBackground] || spaceScenes.bliss;
-    else if (mode === 'landscapes') image = landscapeScenes[settings.landscapeBackground] || landscapeScenes['macos-half-dome'];
-    else { stop(); return; }
+    if (mode !== 'space') { stop(); return; }
+    const image = imageScenes[settings.spaceBackground] || imageScenes.bliss;
 
     const key = mode + ':' + image;
     if (root && root.isConnected && activeKey === key) return;
