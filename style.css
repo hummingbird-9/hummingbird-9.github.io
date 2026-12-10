@@ -3921,3 +3921,22 @@ body.settings-page #siteSettingsPanel .settings-background-option.is-selected {
 #gamesLibraryPanel .game-card > .game-bookmark-btn.is-bookmarked {
   color:#ffd56e !important;
 }
+
+
+/* Appearance background controls: let hidden rows stay hidden even though the
+   desktop layout normally forces these labels to use flex display. */
+body.settings-page .site-settings-panel .settings-background-field[hidden],
+body.settings-page .site-settings-panel .settings-background-picker[hidden],
+body.settings-page .site-settings-panel .settings-field[hidden] {
+  display:none !important;
+}
+
+/* The preset chooser is intentionally one native select, not a duplicate
+   custom trigger layered over the same select. */
+body.settings-page .site-settings-panel #backgroundPicker > #settingBackground {
+  display:block !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+}

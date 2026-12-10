@@ -719,7 +719,7 @@
     );
     const backgroundStyle = settings.backgroundStyle === 'landscapes'
       ? 'space'
-      : (['gradient', 'flat', 'image', 'moving', 'space'].includes(settings.backgroundStyle)
+      : (['gradient', 'flat', 'liquid', 'image', 'moving', 'space'].includes(settings.backgroundStyle)
         ? settings.backgroundStyle : DEFAULTS.backgroundStyle);
     settings.backgroundStyle = backgroundStyle;
     if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
@@ -1042,7 +1042,7 @@
     // representative of the photo's overall brightness.
     const brightPhoto =
       (settings.backgroundStyle === 'space'
-        && ['bliss', 'blue-aurora', 'macos-half-dome', 'yosemite-lake'].includes(settings.spaceBackground)) ||
+        && ['bliss', 'blue-aurora', 'pink-aurora', 'macos-half-dome', 'yosemite-lake'].includes(settings.spaceBackground)) ||
       (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake');
     const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
     const flurryBackground = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
@@ -1348,7 +1348,7 @@
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.addEventListener('click', () => {
         const nextStyle = button.dataset.backgroundStyle;
-        if (!['gradient', 'flat', 'image', 'moving', 'space'].includes(nextStyle)) return;
+        if (!['gradient', 'flat', 'liquid', 'image', 'moving', 'space'].includes(nextStyle)) return;
         if (nextStyle === 'image') {
           // Select the saved image immediately when one exists, then open the picker to replace it.
           if (customBackgroundImage) {
@@ -1400,105 +1400,15 @@
     const select = panel.querySelector('#settingBackground');
     if (!picker || !select || picker.dataset.initialized === 'true') return;
     picker.dataset.initialized = 'true';
-    // The custom accessible dropdown is the visible control; keep the native select as its data source only.
-    select.hidden = true;
-    select.setAttribute('aria-hidden', 'true');
-    select.tabIndex = -1;
-    select.style.setProperty('display', 'none', 'important');
 
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.id = 'settingBackgroundTrigger';
-    trigger.className = 'settings-background-trigger';
-    trigger.setAttribute('aria-haspopup', 'listbox');
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.setAttribute('aria-controls', 'settingBackgroundMenu');
-    trigger.innerHTML = '<span class="settings-background-trigger-label"></span><span class="settings-background-chevron" aria-hidden="true">⌄</span>';
-
-    const menu = document.createElement('div');
-    menu.id = 'settingBackgroundMenu';
-    menu.className = 'settings-background-menu';
-    menu.setAttribute('role', 'listbox');
-    menu.setAttribute('aria-label', 'Choose a background');
-    menu.hidden = true;
-
-    [...select.querySelectorAll('optgroup')].forEach(group => {
-      const groupElement = document.createElement('div');
-      groupElement.className = 'settings-background-group';
-      groupElement.dataset.backgroundGroup = group.label.toLowerCase().includes('gradient') ? 'gradient' : 'flat';
-      groupElement.setAttribute('role', 'group');
-      groupElement.setAttribute('aria-label', group.label);
-      const heading = document.createElement('div');
-      heading.className = 'settings-background-group-heading';
-      heading.textContent = group.label;
-      groupElement.appendChild(heading);
-
-      [...group.querySelectorAll('option')].forEach(option => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'settings-background-option';
-        item.dataset.backgroundValue = option.value;
-        item.textContent = option.textContent;
-        item.setAttribute('role', 'option');
-        item.tabIndex = -1;
-        item.addEventListener('click', () => {
-          select.value = option.value;
-          select.dispatchEvent(new Event('change', { bubbles: true }));
-          closeMenu(true);
-        });
-        groupElement.appendChild(item);
-      });
-      menu.appendChild(groupElement);
-    });
-
-    function closeMenu(returnFocus = false) {
-      menu.hidden = true;
-      trigger.setAttribute('aria-expanded', 'false');
-      if (returnFocus) trigger.focus();
-    }
-    function openMenu(focusSelected = false) {
-      menu.hidden = false;
-      trigger.setAttribute('aria-expanded', 'true');
-      if (focusSelected) {
-        const selected = menu.querySelector('.settings-background-option[aria-selected="true"]');
-        (selected || menu.querySelector('.settings-background-option'))?.focus();
-      }
-    }
-    trigger.addEventListener('click', () => {
-      if (menu.hidden) openMenu(false);
-      else closeMenu(false);
-    });
-    trigger.addEventListener('keydown', event => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        openMenu(true);
-      } else if (event.key === 'Escape') closeMenu(false);
-    });
-    menu.addEventListener('keydown', event => {
-      const items = [...menu.querySelectorAll('.settings-background-option')];
-      const index = items.indexOf(document.activeElement);
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeMenu(true);
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const next = (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        items[next]?.focus();
-      } else if (event.key === 'Home' || event.key === 'End') {
-        event.preventDefault();
-        (event.key === 'Home' ? items[0] : items[items.length - 1])?.focus();
-      }
-    });
-    document.addEventListener('pointerdown', event => {
-      if (!picker.contains(event.target)) closeMenu(false);
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !menu.hidden) closeMenu(false);
-    });
-    picker.append(trigger, menu);
-    updateBackgroundPicker();
+    // Use one real native select. The former custom button/listbox duplicated it
+    // and could leave an empty Background row when special modes hid the picker.
+    picker.querySelectorAll('#settingBackgroundTrigger, #settingBackgroundMenu').forEach(element => element.remove());
+    select.hidden = false;
+    select.removeAttribute('aria-hidden');
+    select.removeAttribute('tabindex');
+    select.style.removeProperty('display');
   }
-
   function updateBackgroundPicker() {
     const picker = document.getElementById('backgroundPicker');
     const select = document.getElementById('settingBackground');
