@@ -485,7 +485,7 @@
           ? 'backgrounds/moving/flurry/flurry.css'
           : 'backgrounds/moving/snowing-lake/snowing-lake.css'
       };
-    } else if (mode === 'space' || mode === 'landscapes') {
+    } else if (mode === 'space') {
       spec = {
         key: 'image',
         script: 'backgrounds/image/image-backgrounds.js',
