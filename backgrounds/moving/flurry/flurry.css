@@ -1,3 +1,33 @@
-/* Flurry-specific rendering surface. */
+/* Flurry background: its own page layer, canvas, and WebGL scene. */
+body.background-style-moving {
+  position:relative;
+  isolation:isolate;
+  background:#07101c !important;
+  background-image:none !important;
+}
+body.background-style-moving::before,
+body.background-style-moving::after {
+  display:none !important;
+  content:none !important;
+  animation:none !important;
+}
+#hbMovingBackground {
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  pointer-events:none;
+  contain:strict;
+}
+#hbMovingBackground canvas {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+}
+body.game-viewer-open #hbMovingBackground { opacity:0; }
+
 #hbMovingBackground.is-flurry { background:#020711; }
-#hbMovingBackground.is-flurry canvas { display:block; }

@@ -456,19 +456,98 @@
     updateBackgroundImageControl();
   }
 
+  let backgroundRuntimeLoadingKey = '';
+  let backgroundRuntimeStyleLink = null;
+
   function ensureMovingBackgroundRuntime() {
-    if (window.HBMovingBackgrounds) {
-      window.HBMovingBackgrounds.apply(settings);
+    const mode = settings.backgroundStyle;
+    let spec = null;
+    if (mode === 'moving') {
+      const effect = settings.movingBackground === 'snowing-lake' ? 'snowing-lake' : 'flurry';
+      spec = {
+        key: 'moving:' + effect,
+        script: effect === 'flurry'
+          ? 'backgrounds/moving/flurry/flurry-background.js'
+          : 'backgrounds/moving/snowing-lake/snowing-lake.js',
+        stylesheet: effect === 'flurry'
+          ? 'backgrounds/moving/flurry/flurry.css'
+          : 'backgrounds/moving/snowing-lake/snowing-lake.css'
+      };
+    } else if (mode === 'space' || mode === 'landscapes') {
+      spec = {
+        key: 'image',
+        script: 'backgrounds/image/image-backgrounds.js',
+        stylesheet: ''
+      };
+    }
+
+    if (!spec) {
+      window.HBBackgroundRuntime?.stop?.();
+      window.HBBackgroundRuntime = null;
+      document.querySelector('script[data-hb-background-runtime]')?.remove();
+      backgroundRuntimeStyleLink?.remove();
+      backgroundRuntimeStyleLink = null;
+      backgroundRuntimeLoadingKey = '';
       return;
     }
-    if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
-    const script = document.createElement('script');
-    script.src = new URL('backgrounds/moving/moving-backgrounds.js?v=20261210-moving-folders-v2', SITE_ROOT_URL).href;
-    script.async = true;
-    script.dataset.hbMovingBackgrounds = 'true';
-    script.onload = () => window.HBMovingBackgrounds?.apply(settings);
-    script.onerror = () => console.warn('Moving background effects could not be loaded.');
-    document.head.appendChild(script);
+
+    if (window.HBBackgroundRuntime?.key === spec.key) {
+      window.HBBackgroundRuntime.apply(settings);
+      return;
+    }
+    if (backgroundRuntimeLoadingKey === spec.key) return;
+
+    window.HBBackgroundRuntime?.stop?.();
+    window.HBBackgroundRuntime = null;
+    document.querySelector('script[data-hb-background-runtime]')?.remove();
+    backgroundRuntimeStyleLink?.remove();
+    backgroundRuntimeStyleLink = null;
+    backgroundRuntimeLoadingKey = spec.key;
+
+    const loadScript = () => {
+      if (backgroundRuntimeLoadingKey !== spec.key) return;
+      if (settings.backgroundStyle !== 'moving' && spec.key !== 'image') return;
+      const script = document.createElement('script');
+      script.src = new URL(spec.script + '?v=20261210-background-effects-v3', SITE_ROOT_URL).href;
+      script.async = true;
+      script.dataset.hbBackgroundRuntime = spec.key;
+      script.onload = () => {
+        if (backgroundRuntimeLoadingKey !== spec.key) {
+          window.HBBackgroundRuntime?.stop?.();
+          window.HBBackgroundRuntime = null;
+          ensureMovingBackgroundRuntime();
+          return;
+        }
+        if (window.HBBackgroundRuntime?.key === spec.key) {
+          backgroundRuntimeLoadingKey = '';
+          window.HBBackgroundRuntime.apply(settings);
+        } else {
+          backgroundRuntimeLoadingKey = '';
+          console.warn('Background effect script did not initialize:', spec.script);
+        }
+      };
+      script.onerror = () => {
+        if (backgroundRuntimeLoadingKey === spec.key) backgroundRuntimeLoadingKey = '';
+        console.warn('Background effect could not be loaded:', spec.script);
+      };
+      document.head.appendChild(script);
+    };
+
+    if (!spec.stylesheet) {
+      loadScript();
+      return;
+    }
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = new URL(spec.stylesheet + '?v=20261210-background-effects-v3', SITE_ROOT_URL).href;
+    stylesheet.dataset.hbBackgroundRuntimeStyle = spec.key;
+    stylesheet.onload = loadScript;
+    stylesheet.onerror = () => {
+      if (backgroundRuntimeLoadingKey === spec.key) backgroundRuntimeLoadingKey = '';
+      console.warn('Background effect styles could not be loaded:', spec.stylesheet);
+    };
+    backgroundRuntimeStyleLink = stylesheet;
+    document.head.appendChild(stylesheet);
   }
 
   function initialize() {
@@ -738,7 +817,7 @@
     body.style.setProperty('--custom-page-background', settings.customBackground);
     applyBackgroundReadability(body);
     syncGradientBackdrop(body);
-    window.HBMovingBackgrounds?.apply(settings);
+    ensureMovingBackgroundRuntime();
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
     if (browserThemeColor) browserThemeColor.content = backgroundSampleColor();
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));

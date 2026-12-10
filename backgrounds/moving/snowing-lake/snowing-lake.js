@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  window.HBSnowingLakeBackground = function startSnow(canvas) {
+  window.HBSnowingLakeEffect = function startSnow(canvas) {
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return null;
     let width = 0, height = 0, dpr = 0.72, flakes = [], frameId = 0, previous = 0, stopped = false;
@@ -78,5 +78,76 @@
       cancelAnimationFrame(frameId);
       window.removeEventListener('resize', resize);
     };
+  };
+})();
+
+
+(() => {
+  'use strict';
+  const scriptUrl = document.currentScript?.src
+    || new URL('backgrounds/moving/snowing-lake/snowing-lake.js', location.href).href;
+  const folderUrl = new URL('.', scriptUrl);
+  let root = null;
+  let disposeEffect = null;
+  let activeKey = '';
+  let currentSettings = null;
+
+  function stop() {
+    if (typeof disposeEffect === 'function') {
+      try { disposeEffect(); } catch (error) { console.info('Could not stop Snowing Lake:', error); }
+    }
+    disposeEffect = null;
+    root?.remove();
+    root = null;
+    activeKey = '';
+  }
+
+  function apply(settings) {
+    if (settings) currentSettings = settings;
+    if (!currentSettings || currentSettings.backgroundStyle !== 'moving'
+      || currentSettings.movingBackground !== 'snowing-lake'
+      || document.body.classList.contains('game-viewer-open')) {
+      stop();
+      return;
+    }
+
+    const animate = !currentSettings.reducedMotion && !currentSettings.lightweight
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nextKey = animate ? 'animated' : 'static';
+    if (root && root.isConnected && activeKey === nextKey) return;
+
+    stop();
+    activeKey = nextKey;
+    root = document.createElement('div');
+    root.id = 'hbMovingBackground';
+    root.dataset.category = 'moving';
+    root.dataset.preset = 'snowing-lake';
+    root.setAttribute('aria-hidden', 'true');
+    document.body.prepend(root);
+
+    const image = document.createElement('img');
+    image.alt = '';
+    image.decoding = 'async';
+    image.draggable = false;
+    image.src = new URL('snowing-lake.webp', folderUrl).href;
+    image.addEventListener('error', () => {
+      console.warn('Snowing Lake background image could not be loaded.');
+    }, { once: true });
+    root.appendChild(image);
+
+    if (!animate) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hb-snow-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    root.appendChild(canvas);
+    disposeEffect = window.HBSnowingLakeEffect(canvas);
+  }
+
+  window.HBBackgroundRuntime = {
+    key: 'moving:snowing-lake',
+    apply,
+    stop,
+    pause: stop,
+    resume: () => apply(currentSettings)
   };
 })();

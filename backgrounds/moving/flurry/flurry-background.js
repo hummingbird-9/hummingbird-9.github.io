@@ -1,7 +1,7 @@
 // Flurry screensaver - WebGL port
 // Original by Calum Robinson, ported from C/OpenGL to WebGL
 
-window.HBFlurryBackground = function(canvas) {
+window.HBFlurryRenderer = function(canvas) {
 if (!canvas) return () => {};
 const lowPowerDevice = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 const gl = canvas.getContext('webgl', {
@@ -753,3 +753,63 @@ return function stopFlurry() {
   try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) {}
 };
 };
+
+
+(() => {
+  'use strict';
+  let root = null;
+  let disposeRenderer = null;
+  let activeKey = '';
+  let currentSettings = null;
+
+  function stop() {
+    if (typeof disposeRenderer === 'function') {
+      try { disposeRenderer(); } catch (error) { console.info('Could not stop Flurry:', error); }
+    }
+    disposeRenderer = null;
+    root?.remove();
+    root = null;
+    activeKey = '';
+  }
+
+  function apply(settings) {
+    if (settings) currentSettings = settings;
+    if (!currentSettings || currentSettings.backgroundStyle !== 'moving'
+      || currentSettings.movingBackground !== 'flurry'
+      || document.body.classList.contains('game-viewer-open')
+      || document.body.classList.contains('web-page')) {
+      stop();
+      return;
+    }
+
+    const animate = !currentSettings.reducedMotion && !currentSettings.lightweight
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nextKey = animate ? 'animated' : 'static';
+    if (root && root.isConnected && activeKey === nextKey) return;
+
+    stop();
+    activeKey = nextKey;
+    root = document.createElement('div');
+    root.id = 'hbMovingBackground';
+    root.dataset.category = 'moving';
+    root.dataset.preset = 'flurry';
+    root.className = 'is-flurry';
+    root.setAttribute('aria-hidden', 'true');
+    document.body.prepend(root);
+
+    if (!animate) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    root.appendChild(canvas);
+    disposeRenderer = window.HBFlurryRenderer(canvas);
+  }
+
+  window.HBBackgroundRuntime = {
+    key: 'moving:flurry',
+    apply,
+    stop,
+    pause: stop,
+    resume: () => apply(currentSettings)
+  };
+})();
