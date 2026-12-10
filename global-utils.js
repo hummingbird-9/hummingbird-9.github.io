@@ -898,24 +898,29 @@
       }
     }
 
+    // Four panels let the animation travel across a normal/mirrored pair,
+    // then reset onto an identical pair without a visible orientation jump.
     let track = backdrop.querySelector('.liquid-glass-track');
-    if (backdrop.dataset.loopVersion !== '6' || !track || track.children.length !== 2) {
+    if (backdrop.dataset.loopVersion !== '7' || !track || track.children.length !== 4) {
       backdrop.replaceChildren();
       track = document.createElement('div');
       track.className = 'liquid-glass-track';
-      for (let index = 0; index < 2; index += 1) {
+      for (let index = 0; index < 4; index += 1) {
         const panel = document.createElement('div');
         panel.className = 'liquid-glass-panel';
         panel.setAttribute('aria-hidden', 'true');
+        const artwork = document.createElement('div');
+        artwork.className = 'liquid-glass-artwork';
+        panel.appendChild(artwork);
         track.appendChild(panel);
       }
       backdrop.appendChild(track);
-      backdrop.dataset.loopVersion = '6';
+      backdrop.dataset.loopVersion = '7';
     }
 
-    track.querySelectorAll('.liquid-glass-panel').forEach(panel => {
-      panel.style.backgroundImage = backgroundImage;
-      panel.style.backgroundBlendMode = blendMode;
+    track.querySelectorAll('.liquid-glass-artwork').forEach(artwork => {
+      artwork.style.backgroundImage = backgroundImage;
+      artwork.style.backgroundBlendMode = blendMode;
     });
     backdrop.classList.add('is-visible');
   }

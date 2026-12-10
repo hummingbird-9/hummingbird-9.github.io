@@ -3940,3 +3940,80 @@ body.settings-page .site-settings-panel #backgroundPicker > #settingBackground {
   max-width:100% !important;
   min-width:0 !important;
 }
+
+
+/* Mirrored Liquid Glass panorama loop.
+   The four-panel sequence is normal / mirrored / normal / mirrored.
+   Moving by 50% advances exactly two panels, so the loop reset repeats the
+   same orientation and avoids a jump or a cut-off at the far edge. */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+  display:flex !important;
+  position:absolute !important;
+  inset:0 auto auto 0 !important;
+  width:max-content !important;
+  height:max(100vh,28.125vw) !important;
+  transform:translate3d(0,0,0);
+  animation:hbLiquidGlassMirrorLoopV6 240s linear infinite !important;
+  will-change:transform;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel {
+  display:block !important;
+  position:relative !important;
+  flex:0 0 max(355.5556vh,100vw) !important;
+  width:max(355.5556vh,100vw) !important;
+  height:max(100vh,28.125vw) !important;
+  overflow:visible !important;
+  background:none !important;
+  -webkit-mask-image:none !important;
+  mask-image:none !important;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-artwork {
+  position:absolute !important;
+  inset:0 !important;
+  background-position:0 0 !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+  transform-origin:center center;
+  backface-visibility:hidden;
+}
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel:nth-child(even) .liquid-glass-artwork {
+  transform:scaleX(-1);
+}
+
+/* A subtle frosted strip softens every panel join without obscuring the artwork. */
+body.background-style-liquid .liquid-glass-backdrop .liquid-glass-panel::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  top:0;
+  right:-1px;
+  bottom:0;
+  width:clamp(22px,2.2vw,42px);
+  pointer-events:none;
+  background:linear-gradient(90deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,.09) 38%,
+    rgba(255,255,255,.16) 52%,
+    rgba(255,255,255,.07) 72%,
+    rgba(255,255,255,0) 100%);
+  -webkit-backdrop-filter:blur(10px) saturate(1.18);
+  backdrop-filter:blur(10px) saturate(1.18);
+  opacity:.82;
+}
+@keyframes hbLiquidGlassMirrorLoopV6 {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+body.reduced-motion .liquid-glass-backdrop .liquid-glass-track,
+body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
+  animation:none !important;
+  transform:none !important;
+  will-change:auto;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.background-style-liquid .liquid-glass-backdrop .liquid-glass-track {
+    animation:none !important;
+    transform:none !important;
+    will-change:auto;
+  }
+}
