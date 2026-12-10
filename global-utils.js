@@ -749,13 +749,17 @@
       body.style.removeProperty('background-attachment');
     }
     body.style.removeProperty('--solid-page-background');
-    if (settings.background === 'plain') body.classList.add('plain-background');
-    else if (['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper'].includes(settings.background)) {
-      body.classList.add(`background-${settings.background}`);
-    } else if (Object.prototype.hasOwnProperty.call(SOLID_BACKGROUND_COLORS, settings.background)) {
-      body.classList.add('solid-background');
-      body.style.setProperty('--solid-page-background', SOLID_BACKGROUND_COLORS[settings.background]);
-    } else if (settings.background === 'custom') body.classList.add('custom-background');
+    // Preset/flat color classes belong only to the Gradient and Flat color modes.
+    // Keep the selected color saved, but do not let it paint over an image or effect mode.
+    if (backgroundStyle === 'gradient' || backgroundStyle === 'flat') {
+      if (settings.background === 'plain') body.classList.add('plain-background');
+      else if (['classic', 'forest', 'midnight', 'slate', 'sunrise', 'ocean', 'charcoal', 'lavender', 'sand', 'green-blue', 'paper'].includes(settings.background)) {
+        body.classList.add(`background-${settings.background}`);
+      } else if (Object.prototype.hasOwnProperty.call(SOLID_BACKGROUND_COLORS, settings.background)) {
+        body.classList.add('solid-background');
+        body.style.setProperty('--solid-page-background', SOLID_BACKGROUND_COLORS[settings.background]);
+      } else if (settings.background === 'custom') body.classList.add('custom-background');
+    }
     if (settings.lightweight) body.classList.add('lightweight-mode');
     if (surfaceStyle !== 'glass') body.classList.add('no-glass');
     if (settings.reducedMotion) body.classList.add('reduced-motion');
