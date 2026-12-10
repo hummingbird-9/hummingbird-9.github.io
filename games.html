@@ -430,13 +430,6 @@
         thumbnail.appendChild(img);
         img.src = coverCandidates[nextCoverCandidate++];
       }
-          return;
-        }
-        img.remove();
-        addCoverPlaceholder();
-      };
-      thumbnail.appendChild(img);
-      img.src = coverCandidates[nextCoverCandidate++];
 
       const bookmarkButton = document.createElement('button');
       bookmarkButton.type = 'button';
