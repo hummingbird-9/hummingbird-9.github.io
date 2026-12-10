@@ -215,11 +215,13 @@
     }
 
     function gameProxyPageUrl(game, file) {
-      const page = new URL('gameproxy.html', window.location.href);
+      const page = new URL('web.html', window.location.href);
       const selectedFile = file || 'index.html';
       saveGameProxyLaunch(game, selectedFile);
-      page.search = '?' + encodeURIComponent(game.folder) +
-        (selectedFile !== 'index.html' ? '&file=' + encodeURIComponent(selectedFile) : '');
+      page.searchParams.set('hummingbird-game', '1');
+      page.searchParams.set('game', game.folder);
+      if (selectedFile !== 'index.html') page.searchParams.set('file', selectedFile);
+      else page.searchParams.delete('file');
       return page.href;
     }
 
@@ -690,8 +692,8 @@
       updateGameAddress(game, activeHtml);
       const frame = createGameFrame();
 
-      // Anura mode uses a dedicated, game-only player page with Scramjet handling
-      // every game request over wss://anura.pro/. It keeps this same player surface.
+      // Anura mode opens the game-launch mode inside web.html. Scramjet handles
+      // the game requests over wss://anura.pro/ while reusing the single web entry page.
       // Direct mode loads the game's real URL, preserving relative assets and workers.
       frame.src = gameAccessMode === 'anura'
         ? gameProxyPageUrl(game, activeHtml)
@@ -759,7 +761,7 @@
     function openGameInAboutBlank() {
       if (!activeGame) return;
       const file = htmlSelector.value || activeHtml || 'index.html';
-      // A new Anura tab uses the dedicated game-only proxy player, never the HummingProxy browser UI.
+      // A new Anura tab uses web.html's game-launch mode rather than a separate HTML page.
       const target = gameAccessMode === 'anura'
         ? gameProxyPageUrl(activeGame, file)
         : gameUrl(activeGame, file);
@@ -767,7 +769,7 @@
         target,
         null,
         gameAccessMode === 'anura'
-          ? 'Opened ' + activeGame.title + ' in the Anura game proxy.'
+          ? 'Opened ' + activeGame.title + ' in the HummingWeb game proxy.'
           : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.'
       );
     }
