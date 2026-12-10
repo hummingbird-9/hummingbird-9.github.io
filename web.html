@@ -5,14 +5,6 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="app-base" content="/proxy/HummingEngine/">
   <meta name="app-host" content="github-pages">
-  <script>
-    (() => {
-      const params = new URLSearchParams(location.search);
-      if (params.get('hummingbird-game') === '1') {
-        document.documentElement.classList.add('game-proxy-mode');
-      }
-    })();
-  </script>
   <title>Search the HummingWeb</title>
   <link rel="stylesheet" href="style.css?v=20261210-background-folders-v1">
   <link rel="stylesheet" href="backgrounds/gradient/gradient-backgrounds.css?v=20261210-background-folders-v1">
@@ -20,60 +12,6 @@
   <link rel="stylesheet" href="backgrounds/image/image-backgrounds.css?v=20261210-background-folders-v1">
   <link rel="shortcut icon" href="img/humming.png">
   <link rel="stylesheet" href="navigation.css?v=20261203-active-tab-accent-fix">
-  <style id="gameProxyModeStyles">
-    #gameProxyPage { display:none; }
-    html.game-proxy-mode, html.game-proxy-mode body {
-      width:100%; height:100%; min-height:100%; margin:0; overflow:hidden;
-      background:#000; color:#fff; color-scheme:dark;
-    }
-    html.game-proxy-mode body.web-page {
-      display:block; padding:0; text-align:left;
-      font-family:Arial,Helvetica,sans-serif;
-    }
-    html.game-proxy-mode body.web-page > :not(#gameProxyPage) {
-      display:none !important;
-    }
-    html.game-proxy-mode #gameProxyPage {
-      display:block !important; position:fixed; inset:0; z-index:2147483000;
-      width:100%; height:100%; background:#000; color:#fff;
-    }
-    #gameProxyPage #gameProxyFrameHost {
-      position:fixed; inset:0; width:100%; height:100%; background:#000;
-    }
-    #gameProxyPage #gameProxyFrameHost iframe {
-      display:block; width:100%; height:100%; border:0; background:#000;
-    }
-    #gameProxyPage #gameProxyLoading {
-      position:fixed; inset:0; z-index:10; display:flex; flex-direction:column;
-      align-items:center; justify-content:center; gap:14px; padding:24px;
-      background:#000; text-align:center; transition:opacity .2s ease;
-    }
-    #gameProxyPage #gameProxyLoading.hidden { opacity:0; pointer-events:none; }
-    #gameProxyPage #gameProxySpinner {
-      width:34px; height:34px; border:3px solid #343434; border-top-color:#fff;
-      border-radius:50%; animation:gameProxySpin .8s linear infinite;
-    }
-    @keyframes gameProxySpin { to { transform:rotate(360deg); } }
-    #gameProxyPage #gameProxyName { font-size:16px; font-weight:600; }
-    #gameProxyPage #gameProxyStatus {
-      color:#aaa; font-size:13px; line-height:1.5; max-width:540px;
-    }
-    #gameProxyPage #gameProxyError {
-      display:none; max-width:640px; padding:14px 16px; border:1px solid #633;
-      border-radius:8px; background:#210b0b; color:#ffd8d8; font-size:13px;
-      line-height:1.55; text-align:left;
-    }
-    #gameProxyPage #gameProxyError.visible { display:block; }
-    #gameProxyPage #gameProxyRetry {
-      display:none; min-height:36px; padding:8px 14px; border:1px solid #777;
-      border-radius:7px; background:#202020; color:#fff; cursor:pointer;
-    }
-    #gameProxyPage #gameProxyRetry.visible { display:inline-flex; align-items:center; }
-    @media(prefers-reduced-motion:reduce) {
-      #gameProxyPage #gameProxySpinner { animation:none; }
-      #gameProxyPage #gameProxyLoading { transition:none; }
-    }
-  </style>
   <!-- HummingProxy's scoped styles are inlined below to avoid a second stylesheet request. -->
   <style>
     body.web-page {
@@ -796,16 +734,6 @@
   </style>
 </head>
 <body class="web-page">
-  <main id="gameProxyPage" aria-label="Proxied game">
-    <div id="gameProxyFrameHost"></div>
-    <section id="gameProxyLoading" role="status" aria-live="polite">
-      <div id="gameProxySpinner" aria-hidden="true"></div>
-      <div id="gameProxyName">Opening game…</div>
-      <div id="gameProxyStatus">Connecting to proxy...</div>
-      <div id="gameProxyError"></div>
-      <button id="gameProxyRetry" type="button">Retry</button>
-    </section>
-  </main>
   <div class="web-controls"><span>HummingWeb</span></div>
   <div id="hummingProxyApp" class="hummingproxy-embedded">
     <div class="shell">
@@ -966,22 +894,7 @@
       }
     })();
   </script>
-  <script>
-    (() => {
-      const gameMode = document.documentElement.classList.contains('game-proxy-mode');
-      const load = src => {
-        const script = document.createElement('script');
-        script.src = src;
-        script.async = false;
-        document.body.appendChild(script);
-      };
-      if (gameMode) {
-        load('/proxy/runtime/GameProxy/game-runtime.js?v=20261210-single-web-entry-v1');
-      } else {
-        load('global-utils.js?v=20261210-background-effects-v3');
-        load('/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261208-scramjet2-stable-fallback-v1');
-      }
-    })();
-  </script>
+  <script src="global-utils.js?v=20261210-background-effects-v3"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261208-scramjet2-stable-fallback-v1"></script>
 </body>
 </html>
