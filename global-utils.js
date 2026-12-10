@@ -178,13 +178,19 @@
     const movingBackground = ['flurry', 'snowing-lake'].includes(savedMovingBackground)
       ? savedMovingBackground
       : DEFAULTS.movingBackground;
-    const normalizedSpaceBackground = source.spaceBackground === 'andromeda-edge' ? 'galaxy' : source.spaceBackground;
+    const normalizedSpaceBackground = ({
+      'andromeda-edge': 'galaxy',
+      'blue-rays': 'blue-aurora',
+      nebula: 'pink-aurora'
+    })[source.spaceBackground] || source.spaceBackground;
     const spaceBackground = legacyAndromedaMoving || normalizedSpaceBackground === 'andromeda-faceon'
       ? 'andromeda'
-      : (['bliss', 'andromeda', 'galaxy', 'blue-rays', 'nebula'].includes(normalizedSpaceBackground)
+      : (['bliss', 'andromeda', 'galaxy', 'blue-aurora', 'pink-aurora'].includes(normalizedSpaceBackground)
         ? normalizedSpaceBackground : DEFAULTS.spaceBackground);
-    const landscapeBackground = ['half-dome', 'yosemite-lake'].includes(source.landscapeBackground)
-      ? source.landscapeBackground : DEFAULTS.landscapeBackground;
+    const normalizedLandscapeBackground = source.landscapeBackground === 'half-dome'
+      ? 'macos-half-dome' : source.landscapeBackground;
+    const landscapeBackground = ['macos-half-dome', 'yosemite-lake'].includes(normalizedLandscapeBackground)
+      ? normalizedLandscapeBackground : DEFAULTS.landscapeBackground;
 
     // The legacy-compatible "auto" accent value is authoritative when old and new
     // preference fields disagree. New installs default to automatic accent as well.
@@ -457,7 +463,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('js/moving-backgrounds.js?v=20261209-galaxy-v3', SITE_ROOT_URL).href;
+    script.src = new URL('js/moving-backgrounds.js?v=20261210-background-assets-v1', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
@@ -917,7 +923,7 @@
     // representative of the photo's overall brightness.
     const brightPhoto =
       (settings.backgroundStyle === 'landscapes'
-        && ['half-dome', 'yosemite-lake'].includes(settings.landscapeBackground)) ||
+        && ['macos-half-dome', 'yosemite-lake'].includes(settings.landscapeBackground)) ||
       (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake') ||
       (settings.backgroundStyle === 'space' && settings.spaceBackground === 'blue-rays');
     const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
@@ -1035,13 +1041,13 @@
               <option value="bliss">Bliss</option>
               <option value="andromeda">Andromeda</option>
               <option value="galaxy">Galaxy</option>
-              <option value="blue-rays">Blue star field</option>
-              <option value="nebula">Blue nebula</option>
+              <option value="blue-aurora">Blue Aurora</option>
+              <option value="pink-aurora">Pink Aurora</option>
             </select>
           </label>
           <label class="settings-field settings-landscape-background-field" id="landscapeBackgroundField"><span>Landscape background</span>
             <select id="settingLandscapeBackground" aria-label="Landscape background">
-              <option value="half-dome">Half Dome</option>
+              <option value="macos-half-dome">macOS Half Dome</option>
               <option value="yosemite-lake">Yosemite Lake</option>
             </select>
           </label>
