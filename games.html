@@ -410,17 +410,18 @@
         const legacyCoverPart = game.cdnPart ?? game.cdn_part;
         const rawCoverPart = game.coverPart ?? game.cover_part ?? legacyCoverPart ?? '';
         const configuredCoverPart = Number(String(rawCoverPart).replace(/^pt/i, ''));
+        const coverPartReady = game.coverPartReady === true || game.cover_part_ready === true ||
+          (game.coverPart == null && game.cover_part == null && legacyCoverPart != null);
         const coverCandidates = [];
-        // Try the game's assigned partition first, even while its migration readiness
-        // flag is still being updated. A 404/network failure automatically falls through.
-        const coverCacheQuery = game.folder === '17Bucks' ? '?v=20261210' : '';
-        if (Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
-          coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath) + coverCacheQuery);
+        // Never request a partitioned cover until its Worker has been fully deployed and verified.
+        if (coverPartReady && Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
+          coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
         }
-        // Keep the legacy CDN as a fallback for partitions that are not deployed yet.
-        coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath) + coverCacheQuery);
+        // The legacy CDN resolves unmigrated files from their configured Pages project
+        // or from hummingbird-9/games on GitHub.
+        coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
         // Last-resort direct source for covers that are still in the public Games repo.
-        coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath) + coverCacheQuery);
+        coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
 
         let nextCoverCandidate = 0;
         img.onerror = () => {
