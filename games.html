@@ -136,7 +136,7 @@
     // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
     const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
     const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
-    const CACHE_KEY = 'hummingbird-games-catalog-v10-cdn';
+    const CACHE_KEY = 'hummingbird-games-catalog-v11-cover-parts';
     const GAME_ACCESS_MODE_KEY = 'hummingbird-games-access-mode-v1';
     const PAGE_SIZE = 100;
     const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
@@ -402,9 +402,14 @@
         img.decoding = 'async';
         img.alt = game.title + ' cover';
         const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
-        const configuredCoverPart = Number(String(game.cdnPart ?? game.cdn_part ?? '').replace(/^pt/i, ''));
+        const legacyCoverPart = game.cdnPart ?? game.cdn_part;
+        const rawCoverPart = game.coverPart ?? game.cover_part ?? legacyCoverPart ?? '';
+        const configuredCoverPart = Number(String(rawCoverPart).replace(/^pt/i, ''));
+        const coverPartReady = game.coverPartReady === true || game.cover_part_ready === true ||
+          (game.coverPart == null && game.cover_part == null && legacyCoverPart != null);
         const coverCandidates = [];
-        if (Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
+        // Never request a partitioned cover until its Worker has been fully deployed and verified.
+        if (coverPartReady && Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
           coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
         }
         // The legacy CDN resolves unmigrated files from their configured Pages project
