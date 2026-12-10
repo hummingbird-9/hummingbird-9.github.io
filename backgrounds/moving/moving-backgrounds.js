@@ -1,8 +1,8 @@
 (() => {
   'use strict';
-  const currentScriptUrl = document.currentScript?.src || new URL('js/moving-backgrounds.js', location.href).href;
+  const currentScriptUrl = document.currentScript?.src || new URL('backgrounds/moving/moving-backgrounds.js', location.href).href;
   const scriptBase = new URL('.', currentScriptUrl);
-  const assetBase = new URL('../img/backgrounds/', scriptBase);
+  const imageBase = new URL('../image/', scriptBase);
   const spaceScenes = {
     bliss: 'bliss.webp',
     andromeda: 'andromeda.webp',
@@ -23,13 +23,13 @@
   let cleanups = [];
   let flurryLoadPromise = null;
   let currentSettings = null;
-  function asset(name) {
+  function asset(name, folder = 'space') {
     if (typeof name !== 'string' || !name.trim()) {
       throw new TypeError('A background image filename is required.');
     }
-    return new URL(name, assetBase).href;
+    return new URL(folder + '/' + name, imageBase).href;
   }
-  function addImage(parent, file, className) {
+  function addImage(parent, file, className, folder) {
     const img = document.createElement('img');
     img.className = className;
     img.alt = '';
@@ -38,7 +38,7 @@
     img.addEventListener('error', () => {
       console.warn('Background image failed to load:', file);
     }, { once: true });
-    img.src = asset(file);
+    img.src = asset(file, folder);
     parent.appendChild(img);
     return img;
   }
@@ -55,7 +55,7 @@
     if (flurryLoadPromise) return flurryLoadPromise;
     flurryLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('flurry-background.js?v=20261203-flurry-render-optimized-v1', scriptBase).href;
+      script.src = new URL('flurry-background.js?v=20261210-background-folders-v1', scriptBase).href;
       script.async = true;
       script.onload = () => typeof window.HBFlurryBackground === 'function'
         ? resolve() : reject(new Error('Flurry renderer did not initialize.'));
@@ -157,8 +157,8 @@
     if (mode === 'space' && !spaceScenes[choice]) choice = 'bliss';
     if (mode === 'landscapes' && !landscapeScenes[choice]) choice = 'macos-half-dome';
     if (mode === 'moving' && !movingScenes[choice]) choice = 'flurry';
-    const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice] }
-      : mode === 'landscapes' ? { type: 'photo', image: landscapeScenes[choice] }
+    const preset = mode === 'space' ? { type: 'photo', image: spaceScenes[choice], folder: 'space' }
+      : mode === 'landscapes' ? { type: 'photo', image: landscapeScenes[choice], folder: 'landscape' }
       : movingScenes[choice];
     if (preset.type === 'flurry' && document.body.classList.contains('web-page')) {
       stop();
@@ -192,7 +192,7 @@
       }).catch(error => console.warn('Flurry background is unavailable:', error));
       return;
     }
-    addImage(root, preset.image, 'hb-moving-photo');
+    addImage(root, preset.image, 'hb-moving-photo', preset.folder || 'landscape');
     if (preset.type === 'snow' && animate) {
       const canvas = document.createElement('canvas');
       canvas.className = 'hb-snow-canvas';

@@ -37,11 +37,7 @@ body {
 }
 body.gallery-body { min-height: 100vh; justify-content: flex-start; padding-top: 104px; }
 body.home-page { padding-top: 38px; justify-content: flex-start; }
-@keyframes gradientBG {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
+
 
 body.theme-dark {
   color-scheme: dark;
@@ -61,25 +57,14 @@ body.theme-light {
   --card-text: #193525;
   --card-title: var(--accent);
 }
-body.background-forest { --page-bg:radial-gradient(ellipse at 50% 0%,#1b6038,#0b321d 58%,#03140b); }
-body.background-midnight { --page-bg:radial-gradient(ellipse at 50% 0%,#293f70,#111d39 55%,#050914); }
-body.background-slate { --page-bg:linear-gradient(145deg,#30495e,#1c2d3d 55%,#0d151e); }
-body.background-sunrise { --page-bg:linear-gradient(135deg,#913b3b 0%,#c26a36 32%,#ae526c 68%); }
-body.custom-background { --page-bg: var(--custom-page-background,#ffffff); background: var(--page-bg); animation: none; }
-body.background-forest, body.background-midnight, body.background-slate, body.background-sunrise { background: var(--page-bg); }
 
-body.plain-background {
-  color-scheme: light;
-  --page-bg: #fff;
-  --page-text: #202124;
-  --page-muted: #5f6368;
-  --panel: #fff;
-  --panel-border: #e3e5e8;
-  --card-text: #202124;
-  --card-title: #202124;
-  background: #fff;
-  animation: none;
-}
+
+
+
+
+
+
+
 
 /* Brightness modes also change the actual page background, not just the cards/text.
    The selected background remains the base layer; Normal leaves it untouched. */
@@ -89,7 +74,7 @@ body.theme-dark {
 body.theme-light {
   background-image: linear-gradient(rgba(255,255,255,.44), rgba(255,255,255,.44)), var(--page-bg);
 }
-body.plain-background .brand-logo { filter: none; }
+
 body.plain-background .game-card,
 body.plain-background .site-header,
 body.plain-background .site-settings-dialog,
@@ -2615,37 +2600,9 @@ body.settings-page #siteSettingsPanel .settings-category-button[hidden] {
 
 
 /* Background presentation modes. The mode changes the backdrop, not the selected palette. */
-body.background-style-flat {
-  background-color:var(--flat-page-background,#1a5d1a) !important;
-  background-image:none !important;
-  background-size:auto !important;
-  background-attachment:fixed !important;
-  animation:none !important;
-}
-body.background-sand:not(.background-style-liquid):not(.background-style-flat) {
-  --page-bg:linear-gradient(135deg,#725438,#a17c4d 52%,#4d3d2d);
-  background-color:#e3d2b2 !important;
-  background-image:var(--page-bg) !important;
-  background-repeat:no-repeat !important;
-  background-size:300% 300% !important;
-  background-attachment:scroll !important;
-  animation:gradientBG 24s ease infinite !important;
-}
-body.background-paper:not(.background-style-liquid):not(.background-style-flat) {
-  --page-bg:linear-gradient(135deg,#f1eee5 0%,#fbf9f2 54%,#e9e5da 100%);
-  --page-text:#292b27;
-  --page-muted:#666960;
-  --panel:rgba(255,255,255,.82);
-  --panel-border:rgba(40,42,39,.14);
-  --card-text:#292b27;
-  background-color:#f4f1e8 !important;
-  background-image:var(--page-bg) !important;
-  background-repeat:no-repeat !important;
-  background-size:cover !important;
-  background-attachment:fixed !important;
-  color-scheme:light !important;
-  animation:none !important;
-}
+
+
+
 
 /* Liquid Glass background artwork removed; interface surface styling remains separate. */
 
@@ -3500,124 +3457,10 @@ body.game-viewer-open #siteLegalFooter {
 
 
 /* Green & Blue is a restrained teal-to-blue gradient, not a rainbow palette. */
-body.background-green-blue {
-  --page-bg:linear-gradient(138deg,#04302f 0%,#07535d 48%,#102f63 100%);
-  background-color:#06232d !important;
-  background-image:var(--page-bg) !important;
-  background-repeat:no-repeat !important;
-  background-size:cover !important;
-  background-attachment:scroll !important;
-  background-size:300% 300% !important;
-  animation:gradientBG 24s ease infinite !important;
-}
-body.theme-dark.background-green-blue {
-  background-image:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--page-bg) !important;
-  background-color:#04161d !important;
-}
-body.theme-light.background-green-blue {
-  background-image:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16)),var(--page-bg) !important;
-  background-color:#e9f5f4 !important;
-}
-body.theme-contrast.background-green-blue {
-  background-image:var(--page-bg) !important;
-  background-color:#000 !important;
-}
 
 
-/* Shared animated photo backgrounds sit behind the site interface. */
-body.background-style-moving {
-  position:relative;
-  isolation:isolate;
-  background:#07101c !important;
-  background-image:none !important;
-}
-body.background-style-moving::before,
-body.background-style-moving::after {
-  display:none !important;
-  content:none !important;
-  animation:none !important;
-}
-#hbMovingBackground {
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  width:100%;
-  height:100%;
-  overflow:hidden;
-  pointer-events:none;
-  contain:strict;
-  background:#02050c;
-}
-#hbMovingBackground img {
-  user-select:none;
-  -webkit-user-drag:none;
-}
-#hbMovingBackground canvas {
-  position:absolute;
-  inset:0;
-  display:block;
-  width:100%;
-  height:100%;
-}
-#hbMovingBackground .hb-moving-photo {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center center;
-}#hbMovingBackground .hb-snow-canvas { z-index:2; }
-body.game-viewer-open #hbMovingBackground { opacity:0; }@media(prefers-reduced-motion:reduce) {}
 
 
-/* Local, user-supplied Space / Landscape images and their animation layers. */
-body.background-style-space,
-body.background-style-landscapes,
-body.background-style-moving {
-  position:relative;
-  isolation:isolate;
-  background:#07101c !important;
-  background-image:none !important;
-}
-body.background-style-space::before,
-body.background-style-space::after,
-body.background-style-landscapes::before,
-body.background-style-landscapes::after,
-body.background-style-moving::before,
-body.background-style-moving::after {
-  display:none !important;
-  content:none !important;
-  animation:none !important;
-}
-#hbMovingBackground {
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  width:100%;
-  height:100%;
-  overflow:hidden;
-  pointer-events:none;
-  contain:strict;
-  background:#02050c;
-}
-#hbMovingBackground img {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center center;
-  user-select:none;
-  -webkit-user-drag:none;
-}
-#hbMovingBackground canvas {
-  position:absolute;
-  inset:0;
-  display:block;
-  width:100%;
-  height:100%;
-}#hbMovingBackground .hb-snow-canvas { z-index:2; }
-body.game-viewer-open #hbMovingBackground { opacity:0; }@media(prefers-reduced-motion:reduce) {}
 
 
 /* Text and artwork stay clean on dark scenes. Contrast halos are enabled only
