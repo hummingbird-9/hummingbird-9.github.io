@@ -219,6 +219,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # These are temporary source checkouts, not website content.
+          # Remove them before staging so Git does not record them as submodules.
+          rm -rf games-source hummingengine-source games-stage
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
