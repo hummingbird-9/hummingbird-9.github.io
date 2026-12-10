@@ -1,42 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="app-host" content="github-pages">
-  <title>Game Proxy | humming[bird]Tech</title>
-  <style>
-    :root { color-scheme:dark; font-family:Arial,Helvetica,sans-serif; background:#000; color:#fff; }
-    * { box-sizing:border-box; }
-    html,body { width:100%; height:100%; min-height:100%; margin:0; overflow:hidden; background:#000; }
-    #gameFrameHost { position:fixed; inset:0; width:100%; height:100%; background:#000; }
-    #gameFrameHost iframe { display:block; width:100%; height:100%; border:0; background:#000; }
-    #loading { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; background:#000; text-align:center; transition:opacity .2s ease; }
-    #loading.hidden { opacity:0; pointer-events:none; }
-    #spinner { width:34px; height:34px; border:3px solid #343434; border-top-color:#fff; border-radius:50%; animation:spin .8s linear infinite; }
-    @keyframes spin { to { transform:rotate(360deg); } }
-    #gameName { font-size:16px; font-weight:600; }
-    #status { color:#aaa; font-size:13px; line-height:1.5; max-width:540px; }
-    #error { display:none; max-width:640px; padding:14px 16px; border:1px solid #633; border-radius:8px; background:#210b0b; color:#ffd8d8; font-size:13px; line-height:1.55; text-align:left; }
-    #error.visible { display:block; }
-    #retry { display:none; min-height:36px; padding:8px 14px; border:1px solid #777; border-radius:7px; background:#202020; color:#fff; cursor:pointer; }
-    #retry.visible { display:inline-flex; align-items:center; }
-    @media(prefers-reduced-motion:reduce){#spinner{animation:none}#loading{transition:none}}
-  </style>
-</head>
-<body>
-  <main id="gameFrameHost" aria-label="Proxied game"></main>
-  <section id="loading" role="status" aria-live="polite">
-    <div id="spinner" aria-hidden="true"></div>
-    <div id="gameName">Opening game…</div>
-    <div id="status">Connecting to proxy...</div>
-    <div id="error"></div>
-    <button id="retry" type="button">Retry</button>
-  </section>
-
-  <script>
-  (() => {
+(() => {
     'use strict';
 
     const CATALOG_URL = 'https://cdn.humming6ird-9.workers.dev/.cdn/catalog.json';
@@ -364,6 +326,3 @@
 
     void start();
   })();
-  </script>
-</body>
-</html>

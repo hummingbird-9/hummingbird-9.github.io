@@ -215,7 +215,7 @@
     }
 
     function gameProxyPageUrl(game, file) {
-      const page = new URL('gameproxy.html', window.location.href);
+      const page = new URL('proxy/GameProxy/', window.location.href);
       const selectedFile = file || 'index.html';
       saveGameProxyLaunch(game, selectedFile);
       page.search = '?' + encodeURIComponent(game.folder) +
