@@ -1,3 +1,6 @@
+@import url('./flurry/flurry.css');
+@import url('./snowing-lake/snowing-lake.css');
+
 /* Moving background roots, canvas layers, and animation effects. */
 body.background-style-moving {
   position:relative;
@@ -18,4 +21,3 @@ body.background-style-moving::after {
   width:100%;
   height:100%;
 }
-#hbMovingBackground .hb-snow-canvas { z-index:2; }

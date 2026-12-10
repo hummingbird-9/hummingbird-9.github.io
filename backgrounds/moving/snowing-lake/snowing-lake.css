@@ -1,0 +1,2 @@
+/* Snowing Lake-specific overlay. */
+#hbMovingBackground[data-preset="snowing-lake"] .hb-snow-canvas { z-index:2; filter:blur(.4px); }

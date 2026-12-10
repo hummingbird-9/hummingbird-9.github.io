@@ -1,0 +1,3 @@
+/* Flurry-specific rendering surface. */
+#hbMovingBackground.is-flurry { background:#020711; }
+#hbMovingBackground.is-flurry canvas { display:block; }

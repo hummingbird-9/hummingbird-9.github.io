@@ -463,7 +463,7 @@
     }
     if (document.querySelector('script[data-hb-moving-backgrounds]')) return;
     const script = document.createElement('script');
-    script.src = new URL('backgrounds/moving/moving-backgrounds.js?v=20261210-background-folders-v1', SITE_ROOT_URL).href;
+    script.src = new URL('backgrounds/moving/moving-backgrounds.js?v=20261210-moving-folders-v2', SITE_ROOT_URL).href;
     script.async = true;
     script.dataset.hbMovingBackgrounds = 'true';
     script.onload = () => window.HBMovingBackgrounds?.apply(settings);
