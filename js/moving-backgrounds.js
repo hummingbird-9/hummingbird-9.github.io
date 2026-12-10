@@ -7,13 +7,12 @@
     bliss: 'bliss.webp',
     andromeda: 'andromeda.webp',
     galaxy: 'galaxy.webp',
-    'blue-rays': 'blue-rays.webp',
-    nebula: 'nebula.webp'
+    'blue-aurora': 'blue-aurora.webp',
+    'pink-aurora': 'pink-aurora.webp'
   };
   const landscapeScenes = {
-    'half-dome': 'half-dome.webp',
-    'yosemite-lake': 'yosemite-lake.webp',
-    'snowing-lake': 'snowing-lake.webp'
+    'macos-half-dome': 'macos-half-dome.webp',
+    'yosemite-lake': 'yosemite-lake.webp'
   };
   const movingScenes = {
     flurry: { type: 'flurry' },
