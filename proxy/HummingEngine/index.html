@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#30363b">
+  <meta name="theme-color" content="#0a2e0a">
   <meta name="app-base" content="/proxy/HummingEngine/">
   <meta name="app-host" content="github-pages">
   <base href="/proxy/HummingEngine/">
   <title>HummingProxy</title>
-  <link rel="stylesheet" href="style.css?v=20261203-active-tab-accent-fix">
-  <script src="app-runtime-v11.js?v=20261203-guarded-home-search-v1" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
+  <script src="app-runtime-v8.js?v=20261208-scramjet2-stable-fallback-v1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -24,37 +24,15 @@
     <main>
       <section id="home" class="home">
         <div class="logo-container" id="logo">
-          <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="../img/humminglogo.png">
+          <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%284%29.png">
           <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
         </div>
         <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
         <form id="searchForm" class="search-container">
           <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
-          <button id="go" type="submit">Search</button>
+          <button id="go" type="button">Search</button>
         </form>
-        <script>
-  (() => {
-    const form = document.getElementById('searchForm');
-    if (!form || form.dataset.hummingSearchGuard === 'true') return;
-    form.dataset.hummingSearchGuard = 'true';
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const query = String(document.getElementById('address')?.value || '').trim();
-      if (!query) return;
-      if (typeof window.HummingProxyNavigate === 'function') {
-        window.HummingProxyNavigate(query);
-        return;
-      }
-      window.__HummingProxyPendingSearch = query;
-      document.getElementById('home')?.classList.add('hidden');
-      document.getElementById('browser')?.classList.remove('hidden');
-      const status = document.getElementById('status');
-      if (status) status.textContent = 'Starting HummingEngine… your search is saved.';
-    }, true);
-  })();
-  </script>
-        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, use CTRL + SHIFT + R. If that does not work, clear your cache in Site settings --> Usage --> Delete data.</p>
+        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
         <p id="setupError" class="setup-error hidden" role="alert"></p>
         <button id="openTabs" type="button">Open tabs</button>
         <button id="repairProxy" type="button" class="hidden">Repair proxy storage</button>
@@ -111,17 +89,16 @@
       </div>
       <label class="toggle"><span>Save in-app browsing history<small>Off by default. Enabling asks for confirmation. This only controls history stored by HummingProxy; it cannot control network or server logs.</small></span><input id="historyEnabled" type="checkbox"></label>
       <label class="field">Browser tab title<input id="customTabTitle" type="text" maxlength="80" placeholder="HummingProxy"></label>
-      <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="../img/humming.png"></label>
+      <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="https://example.com/favicon.ico"></label>
       <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
-      <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.1.0 (stable)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
-      <label class="toggle"><span>Automatically fall back to the other Scramjet version if the selected one fails<small>Turn off to show the startup error without switching engines</small></span><input id="autoFallback" type="checkbox" checked></label>
+      <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (default)</option><option value="2-stable">Scramjet 2.1.0 (stable fallback)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
+      <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
       <label class="field">Transport<select id="transport"><option value="epoxy">Epoxy (default)</option><option value="libcurl">libcurl (alternative)</option></select><small>Epoxy is the default transport. Switch to libcurl if a connection fails.</small></label>
       <label class="toggle"><span>Enable adblock<small>Basic page-element hiding only</small></span><input id="adblock" type="checkbox"></label>
       <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
       <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
       <details class="appearance-options" open><summary>Appearance and customization</summary>
-        <label class="toggle"><span>Match Hummingbird website colors<small>Use the website's current background and accent automatically.</small></span><input id="followWebsiteColors" type="checkbox" checked></label>
-        <label class="field">Color preset<select id="theme"><option value="charcoal">Charcoal</option><option value="classic">Classic (green)</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
+        <label class="field">Color preset<select id="theme"><option value="classic">Classic HummingProxy</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
         <div class="color-options"><label>Background A<input id="colorA" type="color"></label><label>Background B<input id="colorB" type="color"></label><label>Accent<input id="accent" type="color"></label></div>
         <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
         <label class="field">Home background image URL<input id="pageBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
@@ -140,7 +117,6 @@
       </details>
       <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Use if HummingProxy stops working after Render sleeps or a deployment. Removes locally stored tabs, bookmarks, customizations, cache, IndexedDB, and proxy service workers. Does not clear other websites.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
       <p class="settings-note">Bookmarks are stored on this device. Tor requires the Docker backend and may start slowly.</p>
-      <p class="settings-note"><b>HummingEngine tip:</b> If you encounter a problem, use CTRL + SHIFT + R. If that does not work, clear your cache in Site settings --&gt; Usage --&gt; Delete data.</p>
     </aside>
     <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
       <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
@@ -153,7 +129,7 @@
       <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button><a href="repair.html" target="_blank" rel="noopener">Storage diagnostics</a></div>
     </aside>
     <div class="loader hidden" id="loader" role="status" aria-live="polite">
-      <div class="loading-bird" aria-hidden="true"><img src="../img/humming.png" alt=""></div>
+      <div class="loading-bird" aria-hidden="true"><img src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%285%29.png" alt=""></div>
       <p>our hummingbird army is looking for relevant sites</p>
       <progress id="loadProgress" class="load-progress" max="100" value="0" aria-label="Page loading progress"></progress>
       <small id="loadDetail">Connecting…</small>

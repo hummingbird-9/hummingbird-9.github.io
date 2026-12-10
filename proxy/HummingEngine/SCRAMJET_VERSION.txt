@@ -1,8 +1,8 @@
-Scramjet core: @mercuryworkshop/scramjet 2.1.0
-Scramjet controller: @mercuryworkshop/scramjet-controller 0.1.0
-Scramjet utilities: @mercuryworkshop/scramjet-utils 0.1.0
-Default transport: @mercuryworkshop/libcurl-transport 2.0.6
-Alternative transport: @mercuryworkshop/epoxy-transport 3.0.2
-Default Wisp endpoint: wss://anura.pro/
-Scramjet core, controller, utilities, and transport scripts are pinned to exact jsDelivr package versions in app.js and sw-v2.js.
-The previous narrower /v2/ service-worker registration is removed and replaced with one shared /HummingEngine/ scope so the parent controller can receive worker messages.
+Default Scramjet 2 core: @mercuryworkshop/scramjet 2.0.67-alpha.2
+Default Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.0.14
+Default Scramjet 2 utilities: @mercuryworkshop/scramjet-utils 0.0.3
+Scramjet 2 stable fallback core: @mercuryworkshop/scramjet 2.1.0
+Scramjet 2 stable fallback controller: @mercuryworkshop/scramjet-controller 0.1.0
+Scramjet 2 stable fallback utilities: @mercuryworkshop/scramjet-utils 0.1.0
+Scramjet 2 transports: @mercuryworkshop/libcurl-transport 2.0.6; @mercuryworkshop/epoxy-transport 3.0.2
+Scramjet 1 fallback: @mercuryworkshop/scramjet 1.1.0
