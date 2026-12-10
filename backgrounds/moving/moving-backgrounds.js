@@ -137,6 +137,7 @@
       canvas.style.filter = 'blur(.4px)';
       canvas.setAttribute('aria-hidden', 'true');
       root.appendChild(canvas);
+      const currentRoot = root;
       loadSnowingLake().then(() => {
         if (root !== currentRoot || !canvas.isConnected) return;
         const dispose = window.HBSnowingLakeBackground(canvas);
