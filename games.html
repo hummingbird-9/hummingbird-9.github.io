@@ -143,6 +143,13 @@
     const RECENT_KEY = 'hummingbird-games-recent-v1';
     const SITE_SETTINGS_KEY = 'hummingbird_site_preferences_v1';
 
+    // Do not show repository infrastructure as a playable game, even from an old saved catalog.
+    const HIDDEN_GAME_FOLDERS = new Set(['cloudflare', 'PolyTrack  0.6.3 Ranked']);
+    function isDisplayableGame(game) {
+      return !!game && typeof game.folder === 'string' && !!game.folder &&
+        !HIDDEN_GAME_FOLDERS.has(game.folder);
+    }
+
     const container = document.getElementById('container');
     const searchBar = document.getElementById('searchBar');
     const statusEl = document.getElementById('gamesStatus');
@@ -381,28 +388,43 @@
         thumbnail.prepend(fallback);
       };
 
-      // Use the exact cover filename recorded in the CDN catalog (for example, cover.webp).
-      const img = document.createElement('img');
-      img.className = 'game-thumbnail';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.alt = game.title + ' cover';
-      const coverPath = game.folder + '/' + (game.coverPath || 'cover.png');
-      const configuredCoverPart = Number(String(game.cdnPart ?? game.cdn_part ?? '').replace(/^pt/i, ''));
-      const coverCandidates = [];
-      if (Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
-        coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
-      }
-      // The legacy CDN resolves unmigrated files from their configured Pages project
-      // or from hummingbird-9/games on GitHub.
-      coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
-      // Last-resort direct source for covers that are still in the public Games repo.
-      coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
+      // An empty path in a complete manifest means this game has no cover.
+      // Show the letter placeholder directly instead of requesting a known-missing cover.png.
+      const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
+      const coverKnownMissing = game.coverManifestKnown === true && !declaredCoverPath;
+      if (coverKnownMissing) {
+        addCoverPlaceholder();
+      } else {
+        // Use the exact cover filename recorded in the CDN catalog (for example, cover.webp).
+        const img = document.createElement('img');
+        img.className = 'game-thumbnail';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = game.title + ' cover';
+        const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
+        const configuredCoverPart = Number(String(game.cdnPart ?? game.cdn_part ?? '').replace(/^pt/i, ''));
+        const coverCandidates = [];
+        if (Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
+          coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
+        }
+        // The legacy CDN resolves unmigrated files from their configured Pages project
+        // or from hummingbird-9/games on GitHub.
+        coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
+        // Last-resort direct source for covers that are still in the public Games repo.
+        coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
 
-      let nextCoverCandidate = 0;
-      img.onerror = () => {
-        if (nextCoverCandidate < coverCandidates.length) {
-          img.src = coverCandidates[nextCoverCandidate++];
+        let nextCoverCandidate = 0;
+        img.onerror = () => {
+          if (nextCoverCandidate < coverCandidates.length) {
+            img.src = coverCandidates[nextCoverCandidate++];
+            return;
+          }
+          img.remove();
+          addCoverPlaceholder();
+        };
+        thumbnail.appendChild(img);
+        img.src = coverCandidates[nextCoverCandidate++];
+      }
           return;
         }
         img.remove();
@@ -596,7 +618,7 @@
       })();
 
       if (cached && Array.isArray(cached.games) && cached.games.length) {
-        games = cached.games.filter(game => game && game.folder !== 'PolyTrack  0.6.3 Ranked');
+        games = cached.games.filter(isDisplayableGame);
         applySearch();
       }
 
@@ -614,8 +636,7 @@
         }
 
         games = data.games
-          .filter(game => game && typeof game.folder === 'string' && game.folder &&
-            game.folder !== 'PolyTrack  0.6.3 Ranked')
+          .filter(isDisplayableGame)
           .map(game => {
             const title = typeof game.title === 'string' && game.title
               ? game.title : humanizeFolder(game.folder);
@@ -642,7 +663,7 @@
       } catch (error) {
         console.error('Game catalog load failed:', error);
         if (cached && Array.isArray(cached.games) && cached.games.length) {
-          games = cached.games.filter(game => game && game.folder !== 'PolyTrack  0.6.3 Ranked');
+          games = cached.games.filter(isDisplayableGame);
           applySearch();
           setStatus('Could not refresh the CDN catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN.');
           openGameFromAddress();
