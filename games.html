@@ -136,7 +136,7 @@
     // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
     const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
     const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
-    const CACHE_KEY = 'hummingbird-games-catalog-v11-cover-parts';
+    const CACHE_KEY = 'hummingbird-games-catalog-v12-worker-routing';
     const GAME_ACCESS_MODE_KEY = 'hummingbird-games-access-mode-v1';
     const PAGE_SIZE = 100;
     const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
@@ -195,10 +195,15 @@
     function gameFilesRoot(game) {
       const rawPart = game && (game.cdnPart ?? game.cdn_part);
       const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
-      if (Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length) {
+      const partReady = game && (
+        game.cdnPartReady === true || game.cdn_part_ready === true ||
+        // Keep compatibility with older catalogs that only listed already-deployed parts.
+        (game.cdnPartReady == null && game.cdn_part_ready == null && rawPart != null)
+      );
+      if (partReady && Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length) {
         return CDN_PART_ROOTS[part - 1];
       }
-      // Transitional only: old catalog entries without cdnPart still use the old CDN.
+      // Keep using the legacy CDN until the assigned Worker has all files and verified routes.
       return LEGACY_GAME_FILES_ROOT;
     }
 
