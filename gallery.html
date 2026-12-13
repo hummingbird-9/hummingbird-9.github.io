@@ -33,25 +33,250 @@
       justify-content: center;
       align-items: flex-start;
       width: min(1100px, 100%);
-      margin: 26px auto 0;
+      margin: 18px auto 0;
       padding: 0 10px;
+    }
+    .applications-total {
+      width: min(1100px, calc(100% - 24px));
+      margin: 8px auto 0;
+      color: var(--page-muted);
+      font-size: .85rem;
+    }
+    .applications-empty {
+      width: min(1100px, calc(100% - 24px));
+      margin: 18px auto;
+      color: var(--page-muted);
+    }
+
+    /* Reuse the Games full-screen player layout while an application is open. */
+    body.game-viewer-open {
+      display: block !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      background: #000 !important;
+      background-color: #000 !important;
+      background-image: none !important;
+      background-size: auto !important;
+      animation: none !important;
+      transition: none !important;
+    }
+    body.game-viewer-open::before,
+    body.game-viewer-open::after {
+      display: none !important;
+      content: none !important;
+      animation: none !important;
+    }
+    body.game-viewer-open > :not(.home-page-main) {
+      display: none !important;
+    }
+    body.game-viewer-open .home-page-main {
+      position: fixed !important;
+      inset: 0 !important;
+      display: block !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      z-index: 20000 !important;
+    }
+    body.game-viewer-open .home-page-main > :not(#gameViewer) {
+      display: none !important;
+    }
+    body.game-viewer-open #hbMovingBackground {
+      display: none !important;
+    }
+    body.game-viewer-open #gameViewer {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      position: fixed !important;
+      inset: 0 !important;
     }
   </style>
 </head>
 <body class="gallery-body">
   <main class="home-page-main applications-page">
     <h1>Applications and projects</h1>
+
+    <div class="games-library-topbar">
+      <form id="applicationsSearchForm" class="games-search-form" role="search">
+        <label class="visually-hidden" for="applicationsSearch">Find an application</label>
+        <div class="games-search-controls">
+          <input type="text" id="applicationsSearch" class="search-bar" placeholder="Search applications..." autocomplete="off" spellcheck="false" aria-label="Search applications">
+          <button id="submitApplicationsSearch" class="utility-btn games-submit-search" type="submit">Search</button>
+        </div>
+      </form>
+    </div>
+
+    <p id="applicationsTotal" class="applications-total" aria-live="polite">1 matching application</p>
     <section class="applications-grid" aria-label="Applications and projects">
-      <a class="game-card" href="https://hummingbird-9.github.io/Moonlight-Universal-HTML-Site/" aria-label="Moonlight Web: Universal browser-based Moonlight streaming client and host connector">
+      <article id="moonlightWebCard" class="game-card" tabindex="0" role="group" aria-label="Open Moonlight Web">
         <div class="game-thumbnail-wrap">
           <img class="game-thumbnail" src="img/moonlight-web-cover.webp" alt="Moonlight Web cover" loading="eager" decoding="async" fetchpriority="high">
         </div>
         <h3>Moonlight Web</h3>
         <p>Universal browser-based Moonlight streaming client and host connector.</p>
         <span class="game-folder-name">hummingbird-9/Moonlight-Universal</span>
-      </a>
+      </article>
+      <p id="applicationsEmpty" class="applications-empty" hidden>No applications match that search.</p>
+    </section>
+
+    <section id="gameViewer" aria-hidden="true" aria-label="Application player">
+      <header class="game-viewer-navbar">
+        <h2 id="gameViewerTitle">Moonlight Web</h2>
+        <div class="game-viewer-controls">
+          <button id="aboutBlankApplication" class="utility-btn" type="button">Open in new tab</button>
+          <button id="closeGame" class="utility-btn" type="button">Close</button>
+        </div>
+      </header>
+      <div id="gameFrameWrap" class="game-frame-wrap"></div>
     </section>
   </main>
+
   <script src="global-utils.js?v=20261213-moonlight-web-single-card-v4"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const APPLICATION_URL = 'https://hummingbird-9.github.io/Moonlight-Universal-HTML-Site/';
+    const card = document.getElementById('moonlightWebCard');
+    const searchInput = document.getElementById('applicationsSearch');
+    const searchForm = document.getElementById('applicationsSearchForm');
+    const total = document.getElementById('applicationsTotal');
+    const empty = document.getElementById('applicationsEmpty');
+    const viewer = document.getElementById('gameViewer');
+    const viewerTitle = document.getElementById('gameViewerTitle');
+    const frameWrap = document.getElementById('gameFrameWrap');
+    const closeButton = document.getElementById('closeGame');
+    let searchTimer = null;
+
+    function applySearch() {
+      const query = searchInput.value.trim().toLowerCase();
+      const searchable = 'moonlight web universal browser-based moonlight streaming client host connector hummingbird-9 moonlight-universal';
+      const matches = !query || searchable.includes(query);
+      card.hidden = !matches;
+      empty.hidden = matches;
+      total.textContent = matches ? '1 matching application' : '0 matching applications';
+    }
+
+    function runSearchNow() {
+      if (searchTimer !== null) {
+        clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      applySearch();
+    }
+
+    searchInput.addEventListener('input', () => {
+      if (searchTimer !== null) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchTimer = null;
+        applySearch();
+      }, 500);
+    });
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      runSearchNow();
+    });
+    searchInput.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && searchInput.value) {
+        searchInput.value = '';
+        runSearchNow();
+      }
+    });
+
+    function updateApplicationAddress(open) {
+      const url = new URL(window.location.href);
+      if (open) url.searchParams.set('application', 'moonlight-web');
+      else url.searchParams.delete('application');
+      window.history.replaceState(
+        { ...(window.history.state || {}), activeApplication: open ? 'moonlight-web' : null },
+        '',
+        url.pathname + url.search + url.hash
+      );
+    }
+
+    function createApplicationFrame() {
+      frameWrap.replaceChildren();
+      const frame = document.createElement('iframe');
+      frame.id = 'gameFrame';
+      frame.title = 'Moonlight Web';
+      frame.allow = 'autoplay; fullscreen; gamepad; clipboard-read; clipboard-write';
+      frame.setAttribute('allowfullscreen', '');
+      frame.src = APPLICATION_URL;
+      frameWrap.appendChild(frame);
+      return frame;
+    }
+
+    function openApplication() {
+      if (viewer.classList.contains('is-open')) return;
+      updateApplicationAddress(true);
+      viewerTitle.textContent = 'Moonlight Web';
+      document.body.classList.add('game-viewer-open');
+      document.body.style.overflow = 'hidden';
+      window.HBMovingBackgrounds?.pause?.();
+      viewer.classList.add('is-open');
+      viewer.setAttribute('aria-hidden', 'false');
+      createApplicationFrame();
+      closeButton.focus();
+    }
+
+    function closeApplication() {
+      if (!viewer.classList.contains('is-open')) return;
+      updateApplicationAddress(false);
+      viewer.classList.remove('is-open');
+      viewer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('game-viewer-open');
+      document.body.style.overflow = '';
+      const frame = document.getElementById('gameFrame');
+      if (frame) {
+        frame.src = 'about:blank';
+        frame.remove();
+      }
+      window.HBMovingBackgrounds?.resume?.();
+      card.focus();
+    }
+
+    card.addEventListener('click', openApplication);
+    card.addEventListener('keydown', event => {
+      if (event.target !== card) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openApplication();
+      }
+    });
+    closeButton.addEventListener('click', closeApplication);
+    document.getElementById('aboutBlankApplication').addEventListener('click', () => {
+      window.open(APPLICATION_URL, '_blank', 'noopener,noreferrer');
+    });
+    viewer.addEventListener('click', event => {
+      if (event.target === viewer) closeApplication();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && viewer.classList.contains('is-open')) closeApplication();
+      const target = event.target;
+      const editing = target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (event.key === '/' && !editing && !viewer.classList.contains('is-open')) {
+        event.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    searchInput.value = new URLSearchParams(window.location.search).get('q') || '';
+    applySearch();
+    if (new URLSearchParams(window.location.search).get('application') === 'moonlight-web') {
+      openApplication();
+    }
+  })();
+  </script>
 </body>
 </html>
