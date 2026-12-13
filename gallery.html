@@ -166,10 +166,10 @@
 
     const REGISTRY_URL = 'html/applications-projects/repos.json';
     const REPOSITORY_API = 'https://api.github.com/users/hummingbird-9/repos?per_page=100';
-    const CACHE_KEY = 'hummingbird-applications-repository-metadata-v1';
+    const CACHE_KEY = 'hummingbird-applications-repository-metadata-v2';
     const CACHE_TTL = 6 * 60 * 60 * 1000;
     const TITLE_OVERRIDES = {
-      'moonlight-universal-html-site': 'Moonlight Universal'
+      'moonlight-universal': 'Moonlight Web'
     };
     const container = document.getElementById('applicationsGrid');
     const searchInput = document.getElementById('applicationsSearch');
@@ -273,10 +273,13 @@
 
     function repositoryCoverCandidates(project) {
       const branch = project.branch || project.metadata.default_branch || 'main';
-      const root = 'https://cdn.jsdelivr.net/gh/' + project.owner + '/' +
+      const rawRoot = 'https://raw.githubusercontent.com/' + project.owner + '/' +
+        project.repoName + '/' + encodeURIComponent(branch) + '/';
+      const cdnRoot = 'https://cdn.jsdelivr.net/gh/' + project.owner + '/' +
         project.repoName + '@' + encodeURIComponent(branch) + '/';
       return [
-        root + 'cover.png',
+        rawRoot + 'cover.png',
+        cdnRoot + 'cover.png',
         root + 'Cover.png',
         root + 'thumbnail.png',
         root + 'icon.png',
@@ -348,34 +351,6 @@
       return card;
     }
 
-    function createAnuraCard() {
-      const card = document.createElement('article');
-      card.className = 'game-card application-game-card application-static-card';
-
-      const thumbnail = document.createElement('div');
-      thumbnail.className = 'game-thumbnail-wrap';
-      const placeholder = document.createElement('span');
-      placeholder.className = 'game-thumbnail-placeholder';
-      placeholder.textContent = 'A';
-      thumbnail.appendChild(placeholder);
-
-      const heading = document.createElement('h3');
-      heading.textContent = 'AnuraOS';
-
-      const description = document.createElement('p');
-      description.textContent = 'A separate humming[bird]Tech operating-system project. Project information and downloads will appear here when available.';
-
-      const label = document.createElement('span');
-      label.className = 'game-folder-name';
-      label.textContent = 'In development';
-
-      card.appendChild(thumbnail);
-      card.appendChild(heading);
-      card.appendChild(description);
-      card.appendChild(label);
-      return card;
-    }
-
     function renderProjects() {
       const filtered = projects.filter(project => {
         if (!searchTerm) return true;
@@ -387,14 +362,11 @@
       const fragment = document.createDocumentFragment();
       filtered.forEach(project => fragment.appendChild(createProjectCard(project)));
 
-      const showAnura = !searchTerm || 'anuraos operating system in development'.includes(searchTerm);
-      if (showAnura) fragment.appendChild(createAnuraCard());
-
       container.appendChild(fragment);
 
-      const total = projects.length + 1;
-      setStatus(filtered.length + (showAnura ? 1 : 0) + ' of ' + total + ' applications and projects');
-      if (!filtered.length && !showAnura) {
+      const total = projects.length;
+      setStatus(filtered.length + ' of ' + total + ' applications and projects');
+      if (!filtered.length) {
         const empty = document.createElement('p');
         empty.textContent = 'No applications or projects match that search.';
         container.appendChild(empty);
@@ -424,7 +396,7 @@
             ? metadata.description.trim()
             : 'No GitHub description has been set for this repository.';
           const url = info.owner.toLowerCase() === 'hummingbird-9' &&
-            info.repoName.toLowerCase() === 'moonlight-universal-html-site'
+            info.repoName.toLowerCase() === 'moonlight-universal'
             ? 'https://hummingbird-9.github.io/Moonlight-Universal-HTML-Site/'
             : new URL('/' + encodeURIComponent(info.repoName) + '/', window.location.origin).href;
 
