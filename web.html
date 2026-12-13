@@ -841,7 +841,7 @@
           <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (default)</option><option value="2-stable">Scramjet 2.1.0 (stable fallback)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
           <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
           <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (best compatibility; recommended)</option><option value="epoxy">Epoxy (lighter; alternative)</option></select><small>libcurl is the recommended option for YouTube and video sites. Epoxy may be lighter, but some TLS connections can fail.</small></label>
-          <label class="toggle"><span>Enable adblock<small>Basic page-element hiding only</small></span><input id="adblock" type="checkbox"></label>
+          <label class="toggle"><span>Block ads and trackers<small>Lightweight proxy-side filter for common ad and tracking networks. This is built in; it does not install a browser extension.</small></span><input id="adblock" type="checkbox"></label>
           <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
           <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
           <details class="appearance-options" open><summary>Appearance and customization</summary>
@@ -895,6 +895,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261213-hurl-v1"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261213-proxy-worker-path-fix-v1"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261213-lowmem-adblock-cookiefix-v1"></script>
 </body>
 </html>
