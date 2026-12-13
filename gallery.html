@@ -36,26 +36,38 @@
       line-height: 1.5;
     }
     .applications-search {
-      display: flex;
+      width: min(1100px, calc(100% - 24px));
+      margin: 12px auto 16px;
+    }
+    .applications-search-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: stretch;
-      gap: 8px;
-      width: min(680px, 100%);
-      margin: 0 auto 18px;
+      gap: 9px;
+      width: 100%;
     }
     .applications-search .search-bar {
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
-      min-height: 42px;
+      min-height: 50px;
       margin: 0;
-      padding: 10px 13px;
+      padding: 14px 20px;
+      border-radius: 7px !important;
       text-align: left;
+      font-size: 1.02rem;
     }
     .applications-search button {
-      flex: 0 0 auto;
-      min-height: 42px;
+      min-width: 88px;
+      min-height: 50px;
       margin: 0;
-      padding: 9px 16px;
+      border-radius: 7px !important;
+      padding: 11px 15px;
+    }
+    .applications-page button,
+    .applications-page .utility-btn,
+    .applications-page input {
+      border-radius: 7px !important;
     }
     .applications-status {
       width: min(1100px, 100%);
@@ -152,10 +164,13 @@
   <main class="home-page-main applications-page">
     <h1>Applications and projects</h1>
     <p class="applications-intro">Standalone apps, web projects, and tools from humming[bird]Tech.</p>
-    <div class="applications-search">
-      <input id="applicationsSearch" class="search-bar" type="search" placeholder="Search applications and projects..." autocomplete="off" spellcheck="false" aria-label="Search applications and projects">
-      <button id="clearApplicationsSearch" class="utility-btn" type="button">Clear</button>
-    </div>
+    <form id="applicationsSearchForm" class="applications-search games-search-form" role="search">
+      <label class="visually-hidden" for="applicationsSearch">Find an application or project</label>
+      <div class="applications-search-controls">
+        <input id="applicationsSearch" class="search-bar" type="search" placeholder="Search applications and projects..." autocomplete="off" spellcheck="false" aria-label="Search applications and projects">
+        <button id="submitApplicationsSearch" class="utility-btn" type="submit">Search</button>
+      </div>
+    </form>
     <p id="applicationsStatus" class="applications-status" role="status" aria-live="polite">Loading repository list…</p>
     <section id="applicationsGrid" class="applications-grid" aria-label="Applications and projects"></section>
     <p class="applications-note">More applications and projects will be added here as they become available.</p>
@@ -164,7 +179,7 @@
   (() => {
     'use strict';
 
-    const REGISTRY_URL = 'html/applications-projects/repos.json';
+    const REGISTRY_URL = 'html/applications-projects/repos.json?v=20261213-moonlight-web-only-v3';
     const REPOSITORY_API = 'https://api.github.com/users/hummingbird-9/repos?per_page=100';
     const CACHE_KEY = 'hummingbird-applications-repository-metadata-v2';
     const CACHE_TTL = 6 * 60 * 60 * 1000;
@@ -173,7 +188,7 @@
     };
     const container = document.getElementById('applicationsGrid');
     const searchInput = document.getElementById('applicationsSearch');
-    const clearButton = document.getElementById('clearApplicationsSearch');
+    const searchForm = document.getElementById('applicationsSearchForm');
     const status = document.getElementById('applicationsStatus');
 
     let projects = [];
@@ -280,10 +295,6 @@
       return [
         rawRoot + 'cover.png',
         cdnRoot + 'cover.png',
-        root + 'Cover.png',
-        root + 'thumbnail.png',
-        root + 'icon.png',
-        root + 'assets/cover.png',
         'https://github.com/' + encodeURIComponent(project.owner) + '.png?size=256'
       ];
     }
@@ -385,7 +396,11 @@
           throw new Error('The repository registry must contain a repo_links array.');
         }
 
-        const entries = data.repo_links.map(parseRepositoryLink).filter(Boolean);
+        const entries = data.repo_links
+        .map(parseRepositoryLink)
+        .filter(info => info &&
+          info.owner.toLowerCase() === 'hummingbird-9' &&
+          info.repoName.toLowerCase() === 'moonlight-universal');
         projects = entries.map(info => {
           const metadata = repositoryMetadata[info.repoName.toLowerCase()] || {};
           const title = TITLE_OVERRIDES[info.repoName.toLowerCase()] ||
@@ -443,15 +458,15 @@
       }
     }
 
-    searchInput.addEventListener('input', () => {
+    function applyProjectSearch() {
       searchTerm = searchInput.value.trim().toLowerCase();
       renderProjects();
-    });
-    clearButton.addEventListener('click', () => {
-      searchInput.value = '';
-      searchTerm = '';
-      renderProjects();
-      searchInput.focus();
+    }
+
+    searchInput.addEventListener('input', applyProjectSearch);
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      applyProjectSearch();
     });
 
     loadProjects();
