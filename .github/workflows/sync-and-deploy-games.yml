@@ -167,6 +167,8 @@ jobs:
           grep -q 'sendSetCookie:async()=>{}' proxy/HummingEngine/v2-stable-controller/controller.sw.js
           grep -q 'HUMMINGPROXY_ADBLOCK' proxy/HummingEngine/sw-v2-runtime.js
           grep -q 'HUMMINGPROXY_ADBLOCK' proxy/HummingEngine/sw-v2-stable-runtime.js
+          grep -Fq 'return /^\\/(?:ads\\/measurement|pagead\\/)/i.test(target.pathname);' proxy/HummingEngine/sw-v2-runtime.js
+          grep -Fq 'return /^\\/(?:ads\\/measurement|pagead\\/)/i.test(target.pathname);' proxy/HummingEngine/sw-v2-stable-runtime.js
           test -s proxy/HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 core: @mercuryworkshop/scramjet 2.0.67-alpha.2' proxy/HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.0.14' proxy/HummingEngine/SCRAMJET_VERSION.txt
