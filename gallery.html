@@ -15,45 +15,108 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    .applications-coming-soon-page {
-      width: min(1000px, 100%);
+    .applications-page {
+      width: min(1120px, 100%);
       min-height: calc(100vh - 120px);
       margin: 0 auto;
-      padding: 24px 18px;
-      gap: 14px;
-      text-align: center;
+      padding: 28px 18px 64px;
       font-family: "EB Garamond", Garamond, "Times New Roman", serif;
     }
-    .applications-coming-soon-page h1 {
+    .applications-page > h1 {
       margin: 0;
       color: var(--page-text);
-      font-size: clamp(1.55rem, 3.5vw, 2.25rem);
+      font-size: clamp(2rem, 4vw, 3rem);
       font-weight: 600;
-      letter-spacing: -.025em;
-    }
-    .applications-coming-soon-title {
-      margin: 8px 0 0;
-      color: var(--accent);
-      font-size: clamp(2.1rem, 7vw, 4.2rem);
-      font-weight: 700;
       letter-spacing: -.035em;
+    }
+    .applications-intro {
+      max-width: 760px;
+      margin: 8px 0 26px;
+      color: var(--page-muted);
+      font-size: 1.2rem;
+      line-height: 1.5;
+    }
+    .application-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    .application-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 250px;
+      padding: 20px;
+      border: 1px solid color-mix(in srgb, var(--page-text) 16%, transparent);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--page-bg, #15171b) 80%, transparent);
+      color: var(--page-text);
+      text-decoration: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .application-card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: color-mix(in srgb, var(--accent) 7%, var(--page-bg, #15171b));
+    }
+    .application-card .kind {
+      color: var(--accent);
+      font: 700 .75rem/1.2 system-ui, sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .application-card h2 {
+      margin: 15px 0 8px;
+      font-size: clamp(1.65rem, 3vw, 2.1rem);
+      font-weight: 700;
       line-height: 1.08;
     }
-    .applications-coming-soon-description {
-      max-width: 760px;
+    .application-card p {
       margin: 0;
       color: var(--page-muted);
-      font-size: clamp(1.15rem, 2.6vw, 1.5rem);
-      font-weight: 500;
-      line-height: 1.55;
+      font-size: 1.12rem;
+      line-height: 1.5;
+    }
+    .application-card .card-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 23px;
+      color: var(--accent);
+      font: 700 .85rem system-ui, sans-serif;
+    }
+    .applications-note {
+      margin: 22px 0 0;
+      color: var(--page-muted);
+      font-size: 1rem;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .application-card { transition: none; }
+      .application-card:hover { transform: none; }
     }
   </style>
 </head>
 <body class="gallery-body">
-  <main class="home-page-main applications-coming-soon-page">
+  <main class="home-page-main applications-page">
     <h1>Applications and projects</h1>
-    <p class="applications-coming-soon-title">Coming soon...</p>
-    <p class="applications-coming-soon-description">AnuraOS, Universal Moonlight Web Client, and many more.</p>
+    <p class="applications-intro">Standalone apps, web projects, and tools from humming[bird]Tech.</p>
+    <section class="application-grid" aria-label="Applications and projects">
+      <a class="application-card" href="https://hummingbird-9.github.io/Moonlight-Universal-HTML-Site/">
+        <span class="kind">Desktop app · Web portal</span>
+        <h2>Moonlight Universal</h2>
+        <p>Set up a Sunshine host, pair it with Moonlight Web, and connect through an automatically generated Cloudflare link. Includes Windows, macOS, and Linux downloads.</p>
+        <span class="card-footer"><span>Open project portal</span><span aria-hidden="true">↗</span></span>
+      </a>
+      <article class="application-card">
+        <span class="kind">Operating system · In development</span>
+        <h2>AnuraOS</h2>
+        <p>A separate humming[bird]Tech operating-system project. Project information and downloads will appear here when available.</p>
+        <span class="card-footer"><span>In development</span></span>
+      </article>
+    </section>
+    <p class="applications-note">More applications and projects will be added here as they become available.</p>
   </main>
   <script src="global-utils.js?v=20261210-liquid-glass-mirror-v1"></script>
 </body>
