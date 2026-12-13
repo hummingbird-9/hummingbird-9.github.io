@@ -161,6 +161,12 @@ jobs:
           grep -q "new URL('../scramjet-runtime/v1/scramjet.all.js', self.location.href)" proxy/HummingEngine/sw-v1-runtime.js
           grep -q "new URL('../scramjet-runtime/v2/controller/controller.sw.js', self.location.href)" proxy/HummingEngine/sw-v2-runtime.js
           grep -q "new URL('../scramjet-runtime/v2-stable/controller/controller.sw.js', self.location.href)" proxy/HummingEngine/sw-v2-stable-runtime.js
+          grep -q 'indexedDB.open("__scramjet_controller",2)' proxy/HummingEngine/v2-controller/controller.api.js
+          grep -q 'indexedDB.open("__scramjet_controller",2)' proxy/HummingEngine/v2-stable-controller/controller.api.js
+          grep -q 'sendSetCookie:async()=>{}' proxy/HummingEngine/v2-controller/controller.sw.js
+          grep -q 'sendSetCookie:async()=>{}' proxy/HummingEngine/v2-stable-controller/controller.sw.js
+          grep -q 'HUMMINGPROXY_ADBLOCK' proxy/HummingEngine/sw-v2-runtime.js
+          grep -q 'HUMMINGPROXY_ADBLOCK' proxy/HummingEngine/sw-v2-stable-runtime.js
           test -s proxy/HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 core: @mercuryworkshop/scramjet 2.0.67-alpha.2' proxy/HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.0.14' proxy/HummingEngine/SCRAMJET_VERSION.txt
