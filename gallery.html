@@ -178,9 +178,14 @@
 
     function loadCover(branch) {
       if (!cover || !owner || !name) return;
-      cover.onload = () => coverWrap?.classList.add('has-cover');
+      cover.hidden = true;
+      cover.onload = () => {
+        cover.hidden = false;
+        coverWrap?.classList.add('has-cover');
+      };
       cover.onerror = () => {
-        cover.remove();
+        cover.hidden = true;
+        coverWrap?.classList.remove('has-cover');
         if (placeholder) placeholder.hidden = false;
       };
       cover.src = 'https://raw.githubusercontent.com/' +
