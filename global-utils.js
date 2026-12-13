@@ -7,7 +7,6 @@
   const SETTINGS_KEY = 'hummingbird_site_preferences_v1';
   const LEGACY_SETTINGS_KEY = 'hummingbird-site-settings-v2';
   const LOGO_URL = 'img/humminglogo.png';
-  const TAB_PRESETS_KEY = 'hummingbird_tab_disguise_presets_v1';
   const DEFAULT_FAVICON = 'img/humming.png';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
@@ -1260,26 +1259,23 @@
           <div class="settings-action-row"><button id="previewEmergencyDisguise" type="button">Preview screen overlay</button></div>
           <div class="settings-subsection" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--panel-border)">
             <h4 style="margin:0 0 12px;font-size:.9rem;letter-spacing:.045em;text-transform:uppercase;color:var(--page-text)">Tab disguise</h4>
-            <label class="settings-field"><span>Tab title</span><input id="settingDisguiseTitle" type="text" maxlength="100" placeholder="Title shown in the browser tab"></label>
-            <label class="settings-field"><span>Favicon URL (optional)</span><input id="settingDisguiseFaviconUrl" type="url" placeholder="https://example.com/favicon.ico"></label>
-            <label class="settings-field"><span>Upload a favicon</span><input id="settingDisguiseFaviconFile" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"></label>
-            <div class="settings-preset-grid" aria-label="Built-in tab disguises">
-              <button type="button" data-tab-preset="classroom">🏫 Google Classroom</button>
-              <button type="button" data-tab-preset="khan">📚 Khan Academy</button>
-              <button type="button" data-tab-preset="docs">📄 Google Docs</button>
-              <button type="button" data-tab-preset="youtube">▶️ YouTube</button>
-              <button type="button" data-tab-preset="wikipedia">📖 Wikipedia</button>
-              <button type="button" data-tab-preset="desmos">📐 Desmos</button>
-              <button type="button" data-tab-preset="quizlet">🗂️ Quizlet</button>
-              <button type="button" data-tab-preset="gmail">✉️ Gmail</button>
-              <button type="button" data-tab-preset="drive">📁 Google Drive</button>
-              <button type="button" data-tab-preset="canvas">🎓 Canvas</button>
-            </div>
-            <div class="settings-preset-manager">
-              <label class="settings-field"><span>My presets</span><select id="myTabPresets"><option value="">No saved presets</option></select></label>
-              <div class="settings-action-row"><button id="saveTabPreset" type="button">Save current as preset</button><button id="applyTabPreset" type="button">Apply saved preset</button></div>
-            </div>
-            <div class="settings-action-row"><button id="applyTabDisguise" type="button">Apply tab disguise</button><button id="clearTabDisguise" type="button">Clear disguise</button></div>
+            <label class="settings-field">
+              <span>Choose a tab disguise</span>
+              <select id="settingDisguiseChoice">
+                <option value="">Choose one…</option>
+                <option value="classroom">Google Classroom</option>
+                <option value="khan">Khan Academy</option>
+                <option value="docs">Google Docs</option>
+                <option value="youtube">YouTube</option>
+                <option value="wikipedia">Wikipedia</option>
+                <option value="desmos">Desmos</option>
+                <option value="quizlet">Quizlet</option>
+                <option value="gmail">Gmail</option>
+                <option value="drive">Google Drive</option>
+                <option value="canvas">Canvas</option>
+              </select>
+            </label>
+            <div class="settings-action-row"><button id="applyTabDisguise" type="button">Apply</button><button id="clearTabDisguise" type="button">Clear</button></div>
           </div>
         </section>
 
@@ -1387,20 +1383,25 @@
       if (emergencyOverlayActive) exitEmergencyDisguise();
       else enterEmergencyDisguise(true);
     });
-    document.getElementById('settingDisguiseFaviconFile').addEventListener('change', handleFaviconUpload);
-    document.querySelectorAll('[data-tab-preset]').forEach(button => {
-      button.addEventListener('click', () => chooseBuiltInTabPreset(button.dataset.tabPreset));
-    });
-    document.getElementById('saveTabPreset').addEventListener('click', saveCurrentTabPreset);
-    document.getElementById('applyTabPreset').addEventListener('click', applySavedTabPreset);
     document.getElementById('applyTabDisguise').addEventListener('click', () => {
+      const choice = document.getElementById('settingDisguiseChoice')?.value || '';
+      const preset = BUILT_IN_TAB_PRESETS[choice];
+      if (!preset) {
+        window.alert('Choose a tab disguise first.');
+        return;
+      }
+      settings.disguiseTitle = preset.title;
+      if (['classroom', 'khan', 'youtube', 'wikipedia', 'desmos', 'gmail'].includes(choice)) {
+        settings.emergencyTemplate = choice;
+      }
+      settings.disguiseFaviconUrl = getPresetFaviconUrl(preset);
+      settings.disguiseFaviconData = '';
       settings.tabDisguiseActive = true;
       saveSettings();
-      applyTabDisguise();
+      syncSettingsControls();
     });
     document.getElementById('clearTabDisguise').addEventListener('click', clearTabDisguise);
 
-    renderTabPresetOptions();
     syncSettingsControls();
   }
 
@@ -1715,7 +1716,6 @@
       saveSettings();
       applySettings();
       syncSettingsControls();
-      renderTabPresetOptions();
       window.alert('Site data restored. The page will reload so saved game data can be re-read.');
       window.location.reload();
     } catch (error) {
@@ -1812,79 +1812,11 @@
     return Object.values(BUILT_IN_TAB_PRESETS).find(preset => preset.title === title) || null;
   }
 
-  function chooseBuiltInTabPreset(key) {
-    const preset = BUILT_IN_TAB_PRESETS[key];
-    if (!preset) return;
-    settings.disguiseTitle = preset.title;
-    if (['classroom', 'khan', 'youtube', 'wikipedia', 'desmos', 'gmail'].includes(key)) settings.emergencyTemplate = key;
-    settings.disguiseFaviconUrl = getPresetFaviconUrl(preset);
-    settings.disguiseFaviconData = '';
-    syncSettingsControls();
-    saveSettings();
-  }
-
-  function loadTabPresets() {
-    try {
-      const presets = JSON.parse(localStorage.getItem(TAB_PRESETS_KEY) || '[]');
-      return Array.isArray(presets) ? presets.filter(item => item && typeof item.name === 'string' && typeof item.title === 'string') : [];
-    } catch (_) { return []; }
-  }
-
-  function renderTabPresetOptions() {
-    const select = document.getElementById('myTabPresets');
-    if (!select) return;
-    const presets = loadTabPresets();
-    const previous = select.value;
-    select.replaceChildren();
-    const empty = document.createElement('option');
-    empty.value = '';
-    empty.textContent = presets.length ? 'Choose a saved preset' : 'No saved presets';
-    select.appendChild(empty);
-    presets.forEach((preset, index) => {
-      const option = document.createElement('option');
-      option.value = String(index);
-      option.textContent = preset.name;
-      select.appendChild(option);
-    });
-    if (previous && Number(previous) < presets.length) select.value = previous;
-  }
-
-  function saveCurrentTabPreset() {
-    const name = window.prompt('Name this tab disguise:');
-    if (!name || !name.trim()) return;
-    const presets = loadTabPresets();
-    presets.push({
-      name: name.trim().slice(0, 40),
-      title: settings.disguiseTitle || '',
-      faviconUrl: settings.disguiseFaviconUrl || '',
-      faviconData: settings.disguiseFaviconData || ''
-    });
-    try { localStorage.setItem(TAB_PRESETS_KEY, JSON.stringify(presets)); }
-    catch (_) { window.alert('Could not save this preset. Browser storage may be full.'); return; }
-    renderTabPresetOptions();
-    const select = document.getElementById('myTabPresets');
-    if (select) select.value = String(presets.length - 1);
-  }
-
-  function applySavedTabPreset() {
-    const select = document.getElementById('myTabPresets');
-    const index = Number(select?.value);
-    const preset = loadTabPresets()[index];
-    if (!preset) { window.alert('Choose one of your saved presets first.'); return; }
-    settings.disguiseTitle = preset.title || '';
-    settings.disguiseFaviconUrl = preset.faviconUrl || '';
-    settings.disguiseFaviconData = preset.faviconData || '';
-    syncSettingsControls();
-    saveSettings();
-  }
-
   function clearTabDisguise() {
     settings.disguiseTitle = '';
     settings.disguiseFaviconUrl = '';
     settings.disguiseFaviconData = '';
     settings.tabDisguiseActive = false;
-    const file = document.getElementById('settingDisguiseFaviconFile');
-    if (file) file.value = '';
     saveSettings();
     syncSettingsControls();
     applyTabDisguise();
@@ -2113,11 +2045,6 @@
       if (accentSelect) accentSelect.value = 'custom';
     }
     if (key === 'surfaceStyle') settings.liquidGlass = settings.surfaceStyle === 'glass';
-    if (key === 'disguiseFaviconUrl') {
-      settings.disguiseFaviconData = '';
-      const upload = document.getElementById('settingDisguiseFaviconFile');
-      if (upload) upload.value = '';
-    }
     saveSettings();
     applySettings();
     updateBackgroundPicker();
@@ -2157,7 +2084,6 @@
       settingLightweight: settings.lightweight, settingContextMenu: settings.customContextMenu,
       settingShowRecentlyPlayed: settings.showRecentlyPlayed, settingHideGameThumbnails: settings.hideGameThumbnails,
       settingLogoClickGame: settings.logoClickGame,
-      settingDisguiseTitle: settings.disguiseTitle, settingDisguiseFaviconUrl: settings.disguiseFaviconUrl,
       settingEmergencyTemplate: settings.emergencyTemplate, settingDisguiseOnLeave: settings.disguiseOnLeave,
       settingStayDisguisedOnReturn: settings.stayDisguisedOnReturn,
     };
@@ -2167,6 +2093,11 @@
       if (control.type === 'checkbox') control.checked = Boolean(value);
       else control.value = String(value);
     });
+    const disguiseChoice = document.getElementById('settingDisguiseChoice');
+    if (disguiseChoice) {
+      disguiseChoice.value = Object.entries(BUILT_IN_TAB_PRESETS)
+        .find(([, preset]) => preset.title === settings.disguiseTitle)?.[0] || '';
+    }
     document.querySelectorAll('[data-background-style]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.backgroundStyle === settings.backgroundStyle));
     });
