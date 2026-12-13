@@ -66,8 +66,38 @@
       letter-spacing: .12em;
       text-transform: uppercase;
     }
+    .application-cover-wrap {
+      position: relative;
+      width: 100%;
+      height: 132px;
+      margin: 0 0 12px;
+      overflow: hidden;
+      border-radius: max(0px, calc(var(--corner-radius) - 5px));
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 6%, transparent));
+    }
+    .application-cover {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+    }
+    .application-cover-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--page-text);
+      font: 700 2rem/1 system-ui, sans-serif;
+      opacity: .7;
+    }
+    .application-cover-wrap.has-cover .application-cover-placeholder {
+      display: none;
+    }
     .application-card h2 {
-      margin: 15px 0 8px;
+      margin: 10px 0 8px;
       font-size: clamp(1.65rem, 3vw, 2.1rem);
       font-weight: 700;
       line-height: 1.08;
@@ -103,10 +133,15 @@
     <h1>Applications and projects</h1>
     <p class="applications-intro">Standalone apps, web projects, and tools from humming[bird]Tech.</p>
     <section class="application-grid" aria-label="Applications and projects">
-      <a class="application-card" href="https://hummingbird-9.github.io/Moonlight-Universal-HTML-Site/">
+      <a class="application-card" href="https://hummingbird-9.github.io/Moonlight-Universal-HTML-Site/" data-github-repo="hummingbird-9/Moonlight-Universal-HTML-Site">
+        <div class="application-cover-wrap">
+          <span class="application-cover-placeholder" aria-hidden="true">M</span>
+          <img class="application-cover" data-project-cover alt="Moonlight Universal repository cover" loading="lazy" decoding="async">
+        </div>
         <span class="kind">Desktop app · Web portal</span>
         <h2>Moonlight Universal</h2>
-        <p>Set up a Sunshine host, pair it with Moonlight Web, and connect through an automatically generated Cloudflare link. Includes Windows, macOS, and Linux downloads.</p>
+        <p data-project-description>Loading GitHub description…</p>
+        <span class="application-repo-name" data-project-repository>hummingbird-9/Moonlight-Universal-HTML-Site</span>
         <span class="card-footer"><span>Open project portal</span><span aria-hidden="true">↗</span></span>
       </a>
       <article class="application-card">
@@ -118,6 +153,90 @@
     </section>
     <p class="applications-note">More applications and projects will be added here as they become available.</p>
   </main>
+  <script>
+  (() => {
+    'use strict';
+
+    const card = document.querySelector('[data-github-repo]');
+    if (!card) return;
+
+    const repository = card.dataset.githubRepo;
+    const [owner, name] = repository.split('/');
+    const description = card.querySelector('[data-project-description]');
+    const repositoryLabel = card.querySelector('[data-project-repository]');
+    const cover = card.querySelector('[data-project-cover]');
+    const coverWrap = card.querySelector('.application-cover-wrap');
+    const placeholder = card.querySelector('.application-cover-placeholder');
+    const cacheKey = 'hummingbird-project-repository-v1:' + repository;
+    const cacheLifetime = 6 * 60 * 60 * 1000;
+
+    let cached = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (saved && typeof saved === 'object') cached = saved;
+    } catch (_) {}
+
+    function loadCover(branch) {
+      if (!cover || !owner || !name) return;
+      cover.onload = () => coverWrap?.classList.add('has-cover');
+      cover.onerror = () => {
+        cover.remove();
+        if (placeholder) placeholder.hidden = false;
+      };
+      cover.src = 'https://raw.githubusercontent.com/' +
+        encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/' +
+        encodeURIComponent(branch || 'main') + '/cover.png';
+    }
+
+    function showRepository(data) {
+      if (description) {
+        const text = typeof data.description === 'string' ? data.description.trim() : '';
+        description.textContent = text || 'No GitHub description has been set for this repository.';
+      }
+      if (repositoryLabel) repositoryLabel.textContent = data.full_name || repository;
+      loadCover(data.default_branch || 'main');
+    }
+
+    const hasCachedData = cached && typeof cached.savedAt === 'number' &&
+      typeof cached.default_branch === 'string';
+    if (hasCachedData) showRepository(cached);
+
+    async function updateRepositoryDetails() {
+      try {
+        const response = await fetch('https://api.github.com/repos/' +
+          encodeURIComponent(owner) + '/' + encodeURIComponent(name), {
+            headers: { Accept: 'application/vnd.github+json' },
+            cache: 'no-store'
+          });
+        if (!response.ok) {
+          throw new Error('GitHub returned HTTP ' + response.status + '.');
+        }
+        const data = await response.json();
+        if (!data || typeof data !== 'object') throw new Error('GitHub returned invalid repository data.');
+
+        const details = {
+          description: typeof data.description === 'string' ? data.description : '',
+          full_name: typeof data.full_name === 'string' ? data.full_name : repository,
+          default_branch: typeof data.default_branch === 'string' ? data.default_branch : 'main',
+          savedAt: Date.now()
+        };
+        showRepository(details);
+        try { localStorage.setItem(cacheKey, JSON.stringify(details)); }
+        catch (error) { console.info('Could not cache project repository details:', error); }
+      } catch (error) {
+        console.warn('Could not load the Moonlight repository details:', error);
+        if (!hasCachedData) {
+          if (description) description.textContent = 'GitHub repository details are unavailable right now.';
+          loadCover('main');
+        }
+      }
+    }
+
+    if (!hasCachedData || Date.now() - cached.savedAt > cacheLifetime) {
+      updateRepositoryDetails();
+    }
+  })();
+  </script>
   <script src="global-utils.js?v=20261213-tab-disguise-chooser-v1"></script>
 </body>
 </html>
