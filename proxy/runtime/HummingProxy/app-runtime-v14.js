@@ -50,7 +50,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261207-proxy-crash-recovery-v2');
+  url.searchParams.set('humming-runtime', '20261213-proxy-relative-worker-assets-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
