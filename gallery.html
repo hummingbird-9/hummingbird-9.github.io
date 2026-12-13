@@ -430,6 +430,7 @@
 
           return {
             ...info,
+            explicitBranch: info.branch,
             branch,
             metadata: { ...metadata, default_branch: branch },
             title,
@@ -454,8 +455,8 @@
                 title,
                 fullName: metadata.full_name || project.fullName,
                 description,
-                branch: project.branch || metadata.default_branch || 'main',
-                metadata: { ...metadata, default_branch: project.branch || metadata.default_branch || 'main' }
+                branch: project.explicitBranch || metadata.default_branch || 'main',
+                metadata: { ...metadata, default_branch: project.explicitBranch || metadata.default_branch || 'main' }
               };
             });
             renderProjects();
