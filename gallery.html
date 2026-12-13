@@ -65,6 +65,17 @@
     .applications-page .utility-btn {
       border-radius: 4px !important;
     }
+    .applications-page .application-repo-link {
+      width: fit-content;
+      color: var(--page-muted);
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, var(--page-muted) 45%, transparent);
+      text-underline-offset: 2px;
+    }
+    .applications-page .application-repo-link:hover {
+      color: var(--page-text);
+      text-decoration-color: var(--accent);
+    }
     body.gallery-body .site-tab {
       border-radius: 4px 4px 0 0;
     }
@@ -168,7 +179,7 @@
         </div>
         <h3>Moonlight Web</h3>
         <p>Universal browser-based Moonlight streaming client and host connector.</p>
-        <span class="game-folder-name">hummingbird-9/Moonlight-Universal</span>
+        <a class="game-folder-name application-repo-link" href="https://github.com/hummingbird-9/Moonlight-Universal" target="_blank" rel="noopener noreferrer" aria-label="View the Moonlight-Universal GitHub repository">hummingbird-9/Moonlight-Universal</a>
       </article>
       <p id="applicationsEmpty" class="applications-empty" hidden>No applications match that search.</p>
     </section>
@@ -290,6 +301,9 @@
     }
 
     card.addEventListener('click', openApplication);
+    card.querySelector('.application-repo-link')?.addEventListener('click', event => {
+      event.stopPropagation();
+    });
     card.addEventListener('keydown', event => {
       if (event.target !== card) return;
       if (event.key === 'Enter' || event.key === ' ') {
