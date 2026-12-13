@@ -28,6 +28,46 @@
       font-weight: 600;
       letter-spacing: -.035em;
     }
+
+    /* A smaller search field and sharper controls, scoped to this page. */
+    .applications-page .games-library-topbar {
+      width: min(430px, calc(100% - 24px));
+      margin: 16px auto 0;
+      gap: 8px;
+    }
+    .applications-page .games-search-form {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .applications-page .games-search-controls {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+    }
+    .applications-page .games-search-controls .search-bar {
+      height: 38px;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: .9rem;
+    }
+    .applications-page .games-search-controls .games-submit-search {
+      width: auto;
+      min-width: 0;
+      height: 38px;
+      min-height: 38px;
+      margin: 0;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: .85rem;
+    }
+    .applications-page button,
+    .applications-page .utility-btn {
+      border-radius: 4px !important;
+    }
+    body.gallery-body .site-tab {
+      border-radius: 4px 4px 0 0;
+    }
     .applications-grid {
       display: flex;
       justify-content: center;
@@ -145,7 +185,7 @@
     </section>
   </main>
 
-  <script src="global-utils.js?v=20261213-hurl-v1"></script>
+  <script src="global-utils.js?v=20261213-hurl-footer-v2"></script>
   <script>
   (() => {
     'use strict';
