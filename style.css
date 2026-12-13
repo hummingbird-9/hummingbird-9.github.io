@@ -4037,3 +4037,15 @@ body.lightweight-mode .liquid-glass-backdrop .liquid-glass-track {
     width:calc(100% - 20px) !important;
   }
 }
+
+
+/* Project covers share the game thumbnail frame; keep the fallback layered
+   behind the image and hide either element reliably when it is not needed. */
+.application-game-card .game-thumbnail-placeholder {
+  position:absolute;
+  inset:0;
+}
+.application-game-card .game-thumbnail-placeholder[hidden],
+.application-game-card img.game-thumbnail[hidden] {
+  display:none !important;
+}
