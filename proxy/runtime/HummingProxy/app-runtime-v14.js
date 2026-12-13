@@ -395,7 +395,7 @@ function monitorTabMetadata(tab){
     const isMetadataNode=node=>{
       if(!node||node.nodeType!==1)return false;
       if(node.tagName==='TITLE')return true;
-      if(node.tagName==='LINK'&&/(^|\\s)(icon|shortcut icon)(\\s|$)/i.test(node.rel||''))return true;
+      if(node.tagName==='LINK'&&/(^|\s)(icon|shortcut icon)(\s|$)/i.test(node.rel||''))return true;
       return Boolean(node.querySelector?.('title,link[rel~="icon"],link[rel="shortcut icon"]'));
     };
     const observer=new MutationObserver(records=>{
