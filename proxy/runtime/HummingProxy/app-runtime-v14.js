@@ -6,7 +6,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
@@ -14,6 +14,12 @@ if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engin
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
+const adblockDefaultMigrationKey='hummingproxy-adblock-default-v1';
+if(!read(adblockDefaultMigrationKey,false)){
+  settings.adblock=true;
+  try{localStorage.setItem(adblockDefaultMigrationKey,'true');}catch{}
+  persist();
+}
 const APP_BASE = (() => {
   const raw=document.querySelector('meta[name="app-base"]')?.content?.trim();
   if(!raw)return '';
@@ -50,7 +56,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261213-proxy-relative-worker-assets-v1');
+  url.searchParams.set('humming-runtime', '20261213-lowmem-adblock-cookiefix-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -79,11 +85,19 @@ const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
 (appRoot||document.documentElement).classList.toggle('proxy-only',proxyOnlyMode());
 const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
-let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
+let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, activeServiceWorker=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
 let staticWisp='wss://anura.pro/';
+function syncAdblockWithServiceWorker(){
+  try{
+    activeServiceWorker?.postMessage({
+      type:'HUMMINGPROXY_ADBLOCK',
+      enabled:settings.adblock!==false
+    });
+  }catch{}
+}
 const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
 function readDirectSiteAppearance(){
@@ -159,7 +173,7 @@ const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d'
 function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
 applyAppearance();
 if(directIntegrated){
-  setInterval(syncDirectSiteAppearance,300);
+  setInterval(()=>{if(!document.hidden)syncDirectSiteAppearance();},1500);
   window.addEventListener('hummingbird-settings-updated',syncDirectSiteAppearance);
 }
 const diagnosticEvents=[];
@@ -378,7 +392,21 @@ function monitorTabMetadata(tab){
     const doc=tab.frame.frame.contentDocument;
     if(!doc)return;
     if(tab.metadataObserver)tab.metadataObserver.disconnect();
-    const observer=new MutationObserver(()=>refreshTabMetadata(tab));
+    const isMetadataNode=node=>{
+      if(!node||node.nodeType!==1)return false;
+      if(node.tagName==='TITLE')return true;
+      if(node.tagName==='LINK'&&/(^|\\s)(icon|shortcut icon)(\\s|$)/i.test(node.rel||''))return true;
+      return Boolean(node.querySelector?.('title,link[rel~="icon"],link[rel="shortcut icon"]'));
+    };
+    const observer=new MutationObserver(records=>{
+      const relevant=records.some(record=>{
+        if(record.type==='characterData')return record.target?.parentElement?.tagName==='TITLE';
+        if(record.type==='attributes')return isMetadataNode(record.target);
+        if(record.type==='childList')return [...record.addedNodes,...record.removedNodes].some(isMetadataNode);
+        return false;
+      });
+      if(relevant)refreshTabMetadata(tab);
+    });
     observer.observe(doc.head||doc.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['href','rel']});
     tab.metadataObserver=observer;
   }catch{}
@@ -820,6 +848,8 @@ async function initializeV2(variant='2'){
     {scope:appPath(roots.scope),updateViaCache:'none'}
   );
   const activatedWorker=await waitForWorker(registration);
+  activeServiceWorker=activatedWorker;
+  syncAdblockWithServiceWorker();
   const {default:Transport}=await import(runtimeAsset(
     appPath((settings.transport==='libcurl'?roots.libcurl:roots.epoxy)+'/index.mjs')
   ));
@@ -1080,7 +1110,7 @@ if($('historyEnabled'))$('historyEnabled').onchange=e=>{if(e.target.checked&&!co
 if($('customTabTitle'))$('customTabTitle').oninput=e=>{settings.customTabTitle=e.target.value.slice(0,80);persist();applyAppearance();};
 if($('customFavicon'))$('customFavicon').onchange=e=>{settings.customFavicon=safeImage(e.target.value);e.target.value=settings.customFavicon;persist();applyAppearance();};
 if($('autoFallback'))$('autoFallback').onchange=e=>{settings.autoFallback=e.target.checked;persist();};
-if($('adblock'))$('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);};
+if($('adblock'))$('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);syncAdblockWithServiceWorker();};
 if($('showBookmarks'))$('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
 if($('theme'))$('theme').onchange=e=>{const palette=themes[e.target.value];if(!palette)return;settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;persist();applyAppearance();syncAppearanceControls();};
 for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent'].includes(id))settings.theme='custom';persist();applyAppearance();if(id==='theme')syncAppearanceControls();});
