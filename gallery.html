@@ -47,6 +47,10 @@
       margin: 18px auto;
       color: var(--page-muted);
     }
+    .applications-grid .game-card[hidden],
+    .applications-empty[hidden] {
+      display: none !important;
+    }
 
     /* Reuse the Games full-screen player layout while an application is open. */
     body.game-viewer-open {
