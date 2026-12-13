@@ -1,4 +1,6 @@
-importScripts('/scramjet-runtime/v2-stable/controller/controller.sw.js?humming-runtime=20261208-v2-stable-fallback-v1');
+const scramjetControllerUrl = new URL('../scramjet-runtime/v2-stable/controller/controller.sw.js', self.location.href);
+scramjetControllerUrl.searchParams.set('humming-runtime', '20261213-proxy-relative-worker-assets-v1');
+importScripts(scramjetControllerUrl.href);
 const proxyPrefix=new URL('p/',self.registration.scope).pathname;
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
