@@ -47,7 +47,7 @@ const runtimeAsset = path => {
     '/HummingEngine/scram/scramjet.wasm.wasm':'/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261202-root-runtime-assets-v3');
+  url.searchParams.set('humming-runtime', '20261213-proxy-relative-worker-assets-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
