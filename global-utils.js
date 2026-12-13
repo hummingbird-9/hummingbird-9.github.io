@@ -1845,16 +1845,17 @@
 
   function applyTabDisguise() {
     if (emergencyOverlayActive) return;
-    const link = getFaviconLink();
+    getFaviconLink();
     if (settings.tabDisguiseActive) {
       document.title = settings.disguiseTitle || originalDocumentTitle;
       const preset = getBuiltInPresetForTitle(settings.disguiseTitle);
-      const savedUrl = settings.disguiseFaviconUrl || '';
-      // Existing saved presets may still hold Google's generic favicon-service URL.
-      const resolvedUrl = preset
-        ? getPresetFaviconUrl(preset)
-        : savedUrl;
-      setFavicon(preset ? resolvedUrl : (settings.disguiseFaviconData || resolvedUrl || originalFaviconHref || DEFAULT_FAVICON));
+      // Only Google Classroom changes the favicon. Every other disguise keeps
+      // the page's regular site icon, even when an older saved setting contains one.
+      if (preset === BUILT_IN_TAB_PRESETS.classroom) {
+        setFavicon(preset.faviconUrl);
+      } else {
+        setFavicon(originalFaviconHref || DEFAULT_FAVICON);
+      }
     } else {
       document.title = originalDocumentTitle;
       setFavicon(originalFaviconHref || DEFAULT_FAVICON);
