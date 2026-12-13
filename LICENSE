@@ -1,317 +1,213 @@
-HUMMINGBIRDTECH RESTRICTED USE LICENSE
-(HRUL) — VERSION 1.2
-Effective date: 29 November 2026
+HUMMINGBIRD UNIVERSAL REDISTRIBUTION LICENSE
+(HURL) — VERSION 1.0
+Effective date: 13 December 2026
 
 Copyright © 2026 humming[bird]Tech. All rights reserved in the Covered
-Material identified in the accompanying LICENSES.md files.
+Material identified in the accompanying LICENSES.md.
 
-IMPORTANT: This is a custom, source-visible, permission-required license.
-It is not an open-source license and is not an OSI-approved license.
+HURL is a custom attribution-required license for original material owned
+by humming[bird]Tech. It permits copying, modification, contribution,
+redistribution, public website and application deployment, and commercial
+use of Covered Material, provided that the required source attribution
+and notices are preserved.
 
 1. DEFINITIONS
 
-"Owner" means the person or entity that owns or is authorized to license
-the applicable Covered Material under the humming[bird]Tech name.
+"Owner" means humming[bird]Tech and the copyright holder authorized to
+license the relevant Covered Material.
 
-"Covered Material" means only the original code, authored text, original
+"Covered Material" means only original code, authored text, original
 visual design, original CSS, HTML, JavaScript, application structure,
-rendering and interface implementation, original graphics, and other
-original materials that the Owner owns and expressly identifies as covered
-in a repository's LICENSES.md file. Copies of those original materials in
-a build or deployment directory remain Covered Material to the same extent.
+interface implementation, original graphics, and other original
+materials that the Owner owns and identifies as covered in LICENSES.md.
+Coverage applies only to the Owner's original expression, not to an
+underlying idea, feature, library, asset, or third-party contribution.
 
 "Third-Party Material" means any software, library, engine, dependency,
 game, media, image, logo, font, data, source file, or other content that
-the Owner does not own, or that is accompanied by its own license,
-copyright notice, attribution, or separate terms. Third-Party Material is
-not Covered Material merely because it appears in the same repository,
-application, webpage, or distribution.
+the Owner does not own, or that has its own license, copyright notice,
+attribution, or separate terms. Third-Party Material is not Covered
+Material merely because it appears in the same repository, application,
+webpage, or distribution.
 
-"Local-Use Distribution Artifact" means a compiled executable, native
-desktop or mobile application package, installer, command-line program,
-or other ready-to-run package designed for installation or execution on
-an end user's own device. It must not be a website bundle, static-site
-output, webroot directory, browser-hosted application bundle, or a package
-that includes a server configured to make the Covered Material publicly
-reachable. It may include embedded web technology solely as an internal
-part of a locally installed application, provided it cannot be placed on
-an ordinary web host and served as a website or public web service as
-distributed.
+"Attribution Notice" means a clear and noticeable statement identifying
+humming[bird]Tech as the source of the Covered Material and linking to
+the original project at https://ghp.hummingbird.rf.gd/.
 
-"Web-Deployable Artifact" means a folder, bundle, archive, build output,
-container, server package, or other distribution that can be placed on a
-web host, webroot, static-site host, or internet-accessible server and
-served or run as a public website, web application, demo, or service
-without substantive redevelopment or repackaging.
+2. PERMISSION TO USE AND REDISTRIBUTE
 
-"Written Permission" means an express, prior written authorization issued
-by the Owner or an authorized representative. The authorization must
-identify the material and the allowed use with enough detail to determine
-its scope. Silence, public availability, a repository fork, a pull request,
-a message from an unauthorized person, or the display of attribution is
-not Written Permission.
+Subject to this License, the Owner grants you a worldwide, non-exclusive,
+royalty-free permission to:
 
-2. PERMITTED SOURCE-ONLY USE, PRIVATE MODIFICATION, AND LOCAL BUILDS
+(a) access, view, download, copy, clone, and keep Covered Material;
 
-You may access, view, read, download, clone, and fork Covered Material.
-You may create and maintain modified versions, experiment, refactor, test,
-and improve Covered Material for personal, educational, or non-commercial
-development, subject to this License.
+(b) use, run, execute, display, and incorporate Covered Material;
 
-You may keep original or modified copies in private repositories, local
-working directories, and private development or test environments.
+(c) study, modify, adapt, translate, and create derivative works from
+    Covered Material;
 
-You may also publish or maintain a source-only repository containing
-Covered Material, including a public GitHub repository or public GitHub
-fork, provided that all of the following conditions are met:
+(d) contribute changes and improvements to a project containing Covered
+    Material, subject to Section 5;
 
-(a) the repository is for source-code viewing, development, collaboration,
-    and version history;
+(e) publish, distribute, share, and redistribute original or modified
+    copies of Covered Material in source or compiled form;
 
-(b) it is not configured or used to publish, deploy, or operate a public
-    website, application, hosted demo, public service, or public endpoint
-    containing or based on Covered Material;
+(f) include Covered Material in websites, web applications, desktop
+    applications, mobile applications, hosted services, products, and
+    other projects; and
 
-(c) it does not contain or distribute a Web-Deployable Artifact, except
-    that it may contain or link to Local-Use Distribution Artifacts that
-    satisfy Section 2.2;
+(g) use, sell, license, host, or provide products and services containing
+    Covered Material for personal, educational, business, institutional,
+    organizational, or commercial purposes.
 
-(d) it retains this License and all applicable ownership and third-party
-    notices; and
+No separate written permission or fee is required for these uses when
+you comply with this License. You may charge for copies, hosting, support,
+products, or services containing Covered Material. The required
+Attribution Notice still applies.
 
-(e) its README or repository description displays clear attribution to
-    humming[bird]Tech and links to https://ghp.hummingbird.rf.gd/.
+3. REQUIRED ATTRIBUTION
 
-For clarity, a public source-only fork or repository is permitted under
-this Section even though its source files are publicly viewable. A GitHub
-Pages deployment, or deployment to Netlify, Vercel, Cloudflare Pages,
-Render, another static host, web server, public cloud service, or other
-publicly reachable hosting platform is not a source-only repository and
-is not permitted without prior Written Permission.
+If you publish or distribute a website, web application, desktop or
+mobile application, hosted service, product, or other public-facing
+project that includes Covered Material, you must display an Attribution
+Notice prominently to its users.
 
-2.2. PERMITTED DISTRIBUTION OF LOCAL-USE BUILDS
+The notice must be easy to notice and reasonably easy to find during
+normal use. For a website or web application, place it in a visible
+footer or in an obvious About/Credits section reachable from the main
+navigation. For a desktop or mobile application, place it in the About
+or Credits screen, or another clearly visible in-app location. For a
+service without a conventional user interface, put the notice on its
+public landing page and in the documentation supplied to users.
 
-You may build, publish, share, and distribute Local-Use Distribution
-Artifacts, including standalone desktop or mobile applications, installers,
-compiled executables, command-line binaries, and offline packages, without
-obtaining separate Written Permission, provided that:
+A notice hidden only in source comments, commit history, repository
+metadata, an unlinked README, or an obscure legal page is not sufficient.
+It must be readable and must not be obscured, collapsed by default, or
+made difficult to see.
 
-(a) the artifact is designed for local installation or execution on an
-    end user's device, and is not a Web-Deployable Artifact;
+The following wording satisfies the attribution requirement:
 
-(b) the artifact does not include a website folder, static-site build,
-    webroot, or other files arranged so that the Covered Material can be
-    placed on an ordinary web host and served as a page or public web app;
+"Original code and materials by humming[bird]Tech. Used and modified
+under the Hummingbird Universal Redistribution License (HURL).
+Original source: https://ghp.hummingbird.rf.gd/"
 
-(c) the artifact does not include or enable a publicly reachable web server,
-    hosted demo, public API, or network service for the Covered Material.
-    An internal loopback service used only by the locally running app is
-    permitted if it is not exposed to other devices or the public internet;
+You may adapt the wording to accurately describe the material used, but
+you must retain the author's identity and a working link to the original
+project. If the project includes Third-Party Material, identify those
+sources separately when their own licenses or notices require it.
 
-(d) each distributed copy includes this License and all applicable
-    third-party license and attribution notices; and
+**Attribution is not advertising.** This License does not require a
+"Powered by" message, logo placement, promotional wording, or any claim
+that the Owner endorses your project.
 
-(e) the distribution carries the attribution required by Section 5.
+4. COPYING, REDISTRIBUTION, AND MODIFICATIONS
 
-This permission covers free, personal, educational, and non-commercial
-distribution and use. It does not authorize commercial sale, paid access,
-advertising-supported operation, use for a business, school, district,
-client, or other organization, or provision of a service to customers;
-those activities still require prior Written Permission under Section 3.
+When redistributing Covered Material, in source or compiled form, you
+must:
 
-A package does not become a Local-Use Distribution Artifact merely because
-it is compressed, renamed, minified, or placed inside an installer. The
-actual contents and capabilities control. If a recipient can deploy the
-package as a website or public web service as distributed, it is a
-Web-Deployable Artifact and requires Written Permission.
+(a) include a copy of this License;
 
-You may run and test your own modified copy locally or in a private
-environment not accessible to the general public. Private testing does not
-permit commercial use or operation as a service for customers, clients,
-an organization, school, or district.
+(b) preserve applicable copyright, author, license, and source notices;
 
-Nothing in this Section removes rights that a hosting platform independently
-grants under its own terms. Those platform rights do not authorize public
-deployment or other uses prohibited by this License.
+(c) retain the relevant Third-Party Material notices and license texts;
 
-3. USES THAT REQUIRE PRIOR WRITTEN PERMISSION
+(d) identify substantial modifications and name the modifier, where
+    reasonably practical; and
 
-Except for the source-only, private-development, and Local-Use Distribution
-Artifact permissions in Section 2 and rights that cannot lawfully be
-restricted, you must obtain Written Permission BEFORE doing any of the
-following with Covered Material or a protected portion of it:
+(e) not claim that the Owner authored changes made by you or another
+    contributor.
 
-(a) publishing, deploying, hosting, self-hosting, or making publicly
-    accessible any website, web page, web application, hosted demo, public
-    game, service, API, endpoint, or other internet-accessible product that
-    contains or is based on Covered Material;
+You may redistribute your own original additions under terms of your
+choice, but those terms must not remove or weaken the HURL conditions
+that continue to apply to the Covered Material itself.
 
-(b) using Covered Material in a commercial, revenue-generating,
-    institutional, business, school, district, client, or organizational
-    deployment, distribution, or service, whether or not it is publicly
-    reachable;
+A public source repository or fork is permitted. Keep this License and
+the required copyright and source attribution with it. A README near the
+top of the repository is an appropriate place for source-repository
+attribution; public-facing websites and applications must also meet
+Section 3.
 
-(c) distributing or publishing a Web-Deployable Artifact, including a
-    static website bundle, website folder, webroot, browser-hosted app
-    bundle, public-hosting container, or server package capable of
-    publishing or operating Covered Material as a public website, web app,
-    hosted demo, API, or service;
+5. CONTRIBUTIONS
 
-(d) selling, licensing, sublicensing, renting, or otherwise providing
-    Covered Material or a Local-Use Distribution Artifact for payment,
-    commercial advantage, or an organizational purpose;
+Contributions are welcome. You may create patches, submit pull requests,
+maintain forks, and share improvements.
 
-(e) embedding or incorporating Covered Material into another publicly
-    deployed website, application, service, product, or publication;
+Each contributor retains ownership of their own original contribution.
+Submitting a contribution does not transfer copyright to the Owner and
+does not automatically make the contribution Covered Material under
+HURL. A contribution is covered by HURL only if its copyright holder
+expressly agrees to license it under HURL or otherwise grants the Owner
+the rights needed to distribute it under HURL.
 
-(f) using Covered Material to provide a hosted service, managed service,
-    white-label product, or service for customers or third parties;
+Do not remove a contributor's copyright notice or claim their work as
+your own. If a contribution has a separate license or attribution notice,
+that separate license and notice must be preserved.
 
-(g) removing, altering, obscuring, or bypassing copyright, ownership,
-    attribution, or license notices; or
-
-(h) using Covered Material as training, fine-tuning, evaluation, or
-    benchmarking data for a machine-learning or generative-AI system, or
-    using automated extraction to assemble a competing Web-Deployable
-    Artifact or substantial reproduction outside a permitted source-only
-    repository or Local-Use Distribution Artifact.
-
-These restrictions apply regardless of whether a proposed deployment or
-distribution is free or paid. Giving credit, linking to the Owner, changing
-names or colors, or rewriting only small parts does not replace the need
-for Written Permission where the proposed use falls within this Section.
-
-For avoidance of doubt, maintaining a source-only repository or
-distributing a qualifying Local-Use Distribution Artifact under Section 2
-does not require separate Written Permission. Turning a repository or
-artifact into a public web deployment or distributing a Web-Deployable
-Artifact does require Written Permission.
-
-4. NO IMPLIED LICENSE; CONTRIBUTIONS
-
-No rights beyond those expressly granted in Section 2 are granted by
-implication, estoppel, publication, access to the website, or access to
-the public repository.
-
-You may make and maintain your own changes in your own source-only fork or
-repository as permitted by Section 2. You are not required to contribute
-changes back to the Owner. A pull request, issue, feature request, or
-suggestion does not automatically transfer ownership of your contribution
-or grant the Owner rights to use it. Any contribution intended for merging
-into the Owner's project may be subject to a separate written contribution
-agreement or explicit Written Permission.
-
-5. ATTRIBUTION CONDITIONS
-
-Any public source-only repository or fork permitted by Section 2 must
-display clear attribution to the original project. The following credit
-must appear prominently in its README near the top, and the repository
-description should identify the original project when the platform allows:
-
-"Original project and source by humming[bird]Tech — used under HRUL v1.2."
-
-The credit must include a working link to
-https://ghp.hummingbird.rf.gd/. It must be readable and must not be hidden
-in source comments, commit history, collapsed sections, hover states, or
-an obscure credits document. Keep the LICENSE file and this attribution
-with the source repository.
-
-Every Local-Use Distribution Artifact must include this License and
-applicable third-party notices. It must also carry prominent attribution
-in the application's About/Credits screen or, if the application has no
-such screen, in a clearly visible notice displayed on first launch or in
-the documentation supplied directly alongside the download. The notice
-must identify humming[bird]Tech as the source of the original material and
-include a working link to https://ghp.hummingbird.rf.gd/. It must not be
-hidden in source comments, commit history, metadata, or an obscure file.
-
-If Written Permission is granted for a public website, application, or
-service, the authorization may require a more prominent user-facing credit.
-Unless the written permission states otherwise, that credit must appear
-on each user-facing application or website in a persistent footer or
-equally visible About/Credits area, be readable and high-contrast, and
-link to the official project.
-
-Attribution does NOT itself grant permission for a public deployment,
-commercial or organizational use, or distribution of a Web-Deployable
-Artifact. No attribution requirement grants permission to use a trademark,
-logo, or Third-Party Material.
-
-6. OWNERSHIP AND RESERVED RIGHTS
-
-The Owner retains all rights, title, and interest in the Covered Material.
-This License does not transfer ownership and does not grant patent,
-trademark, publicity, privacy, or other rights. The names humming[bird]Tech
-and HummingEngine, and their logos and branding, may not be used to imply
-sponsorship, affiliation, or endorsement without separate Written
-Permission.
-
-No permission is granted to claim authorship of, ownership of, or
-affiliation with the Covered Material. No permission is granted to remove
-or replace the Owner's identity or provenance notices.
-
-7. THIRD-PARTY MATERIAL AND LEGAL LIMITS
+6. THIRD-PARTY MATERIAL AND SCOPE LIMITS
 
 This License applies only to rights the Owner owns or is authorized to
-license. Third-Party Material is excluded and remains governed by its own
-licenses and terms. You are responsible for identifying and complying with
-those terms before using Third-Party Material.
+license. It does not replace, override, or relicense Third-Party Material.
 
-Nothing in this License claims copyright over ideas, procedures, processes,
-systems, methods of operation, concepts, facts, or functionality standing
-alone to the extent applicable law excludes them from copyright
-protection. Nothing in this License prohibits fair use, fair dealing, or
-another exception or limitation that applicable law does not permit the
-Owner to restrict. This License does not create rights in material the
-Owner does not own.
+Third-Party Material remains governed by its own license, copyright
+notice, terms, and attribution requirements. This includes upstream
+engines, frameworks, libraries, images, games, fonts, media, generated
+assets, and code copied or adapted from another project.
+
+Where Covered Material and Third-Party Material appear together, HURL
+covers only the separable original expression owned by the Owner. If a
+file or asset contains inseparable mixed-origin material, follow the
+applicable third-party terms for that material; do not assume the entire
+file is covered by HURL. The repository's LICENSES.md describes known
+scope and exclusions.
+
+7. OWNERSHIP, NAMES, AND ENDORSEMENT
+
+The Owner retains ownership of the Covered Material. This License does
+not transfer copyright or grant patent, trademark, publicity, privacy,
+or other rights beyond the permissions stated above.
+
+You may make factual statements identifying the original source as
+required by this License. You may not use the humming[bird]Tech name,
+HummingEngine name, logos, or other branding in a way that falsely
+suggests sponsorship, partnership, or endorsement.
 
 8. TERMINATION
 
-Any permission granted under this License terminates automatically if you
-materially breach its conditions. After termination, you must stop the
-unauthorized activity and, to the extent legally required and within your
-control, stop distributing or making available the affected Covered
-Material. Rights may be reinstated only by express Written Permission.
-Termination does not limit any other rights or remedies available under
-applicable law.
+The permissions granted by this License terminate automatically if you
+materially breach its conditions. They are reinstated when the breach is
+fully corrected, unless the Owner has expressly terminated the permission
+in writing or applicable law provides otherwise. Termination does not
+revoke rights that applicable law does not permit the Owner to revoke.
 
 9. NO WARRANTY
 
-To the maximum extent permitted by applicable law, the Covered Material is
-provided "AS IS" and without warranties or conditions of any kind, whether
-express, implied, or statutory, including warranties of title,
+To the maximum extent permitted by applicable law, Covered Material is
+provided "AS IS" and without warranties or conditions of any kind,
+whether express, implied, or statutory, including warranties of title,
 merchantability, fitness for a particular purpose, and non-infringement.
 The Owner does not promise support, updates, availability, or continued
 hosting.
 
 10. LIMITATION OF LIABILITY
 
-To the maximum extent permitted by applicable law, the Owner will not be
-liable for indirect, incidental, special, consequential, exemplary, or
-punitive damages, or for loss of data, profits, goodwill, business, or
-service interruption arising from access to or use of the Covered
-Material. Nothing in this License excludes liability that applicable law
-does not permit to be excluded.
+To the maximum extent permitted by applicable law, the Owner will not
+be liable for indirect, incidental, special, consequential, exemplary,
+or punitive damages, or for loss of data, profits, goodwill, business,
+or service interruption arising from access to or use of the Covered
+Material. Nothing in this License excludes liability that applicable
+law does not permit to be excluded.
 
-11. GENERAL TERMS
+11. GENERAL TERMS AND PRIOR RELEASES
 
 If a provision is held unenforceable, it will be limited to the minimum
 extent necessary and the remaining provisions will continue to apply.
-Failure to enforce a provision is not a waiver. Any amendment or additional
-permission must be in writing and issued by the Owner or an authorized
-representative. This License does not create an agency, partnership,
-employment, or endorsement relationship.
+Failure to enforce a provision is not a waiver.
 
-12. PRIOR RELEASES
-
-This version applies to Covered Material released under HRUL v1.2 on or
-after its effective date. It permits source-only public forks and qualifying
-local-use application builds to be distributed with the required notices.
-Public deployment, Web-Deployable Artifacts, and commercial or
-organizational uses still require Written Permission. It does not purport to revoke or retroactively
-alter rights already granted to recipients under a prior license for an
-earlier version. Earlier copies or releases may remain subject to the terms under which they
-were originally distributed. This version does not retroactively change
-those earlier grants.
+HURL version 1.0 applies to Covered Material identified in LICENSES.md
+for releases made under HURL on or after 13 December 2026. It does not
+claim to revoke or retroactively alter rights already granted to
+recipients under an earlier license for an earlier release. Earlier
+copies or releases may remain subject to the terms under which they
+were originally distributed.
 
 END OF LICENSE
