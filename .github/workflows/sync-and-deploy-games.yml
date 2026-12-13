@@ -154,8 +154,13 @@ jobs:
           grep -q 'Scramjet 2.0.67-alpha.2 (default)' proxy/HummingEngine/index.html
           grep -q 'Scramjet 2.1.0 (stable fallback)' proxy/HummingEngine/index.html
           node --check proxy/HummingEngine/app-runtime-v8.js
+          node --check proxy/HummingEngine/sw-v1-runtime.js
+          node --check proxy/HummingEngine/sw-v2-runtime.js
           node --check proxy/HummingEngine/sw-v2-stable-runtime.js
           node --check proxy/runtime/HummingProxy/app-runtime-v14.js
+          grep -q "new URL('../scramjet-runtime/v1/scramjet.all.js', self.location.href)" proxy/HummingEngine/sw-v1-runtime.js
+          grep -q "new URL('../scramjet-runtime/v2/controller/controller.sw.js', self.location.href)" proxy/HummingEngine/sw-v2-runtime.js
+          grep -q "new URL('../scramjet-runtime/v2-stable/controller/controller.sw.js', self.location.href)" proxy/HummingEngine/sw-v2-stable-runtime.js
           test -s proxy/HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 core: @mercuryworkshop/scramjet 2.0.67-alpha.2' proxy/HummingEngine/SCRAMJET_VERSION.txt
           grep -qx 'Default Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.0.14' proxy/HummingEngine/SCRAMJET_VERSION.txt
