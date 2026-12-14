@@ -110,6 +110,57 @@
       display: none !important;
     }
 
+
+    /* Full-screen application player, matching the Games viewer. */
+    body.game-viewer-open {
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      background:#000 !important;
+      background-image:none !important;
+      animation:none !important;
+      transition:none !important;
+    }
+    body.game-viewer-open::before,
+    body.game-viewer-open::after {
+      display:none !important;
+      content:none !important;
+    }
+    body.game-viewer-open > :not(.home-page-main) {
+      display:none !important;
+    }
+    body.game-viewer-open .home-page-main {
+      position:fixed !important;
+      inset:0 !important;
+      display:block !important;
+      width:100vw !important;
+      height:100vh !important;
+      height:100dvh !important;
+      min-height:0 !important;
+      margin:0 !important;
+      padding:0 !important;
+      overflow:hidden !important;
+      z-index:20000 !important;
+    }
+    body.game-viewer-open .home-page-main > :not(#gameViewer) {
+      display:none !important;
+    }
+    body.game-viewer-open #hbMovingBackground {
+      display:none !important;
+    }
+    body.game-viewer-open #gameViewer {
+      display:flex !important;
+      visibility:visible !important;
+      opacity:1 !important;
+      position:fixed !important;
+      inset:0 !important;
+    }
+
   </style>
 </head>
 <body class="gallery-body">
@@ -128,18 +179,28 @@
 
     <p id="applicationsTotal" class="applications-total" aria-live="polite">1 matching application</p>
     <section class="applications-grid" aria-label="Applications and projects">
-      <article id="moonlightWebCard" class="game-card" tabindex="0" role="link" aria-label="Open Moonlight-Universal GitHub repository">
+      <article id="moonlightWebCard" class="game-card" tabindex="0" role="button" aria-label="Open Moonlight Web application">
         <div class="game-thumbnail-wrap">
           <img class="game-thumbnail" src="img/moonlight-web-cover.webp" alt="Moonlight Web cover" loading="eager" decoding="async" fetchpriority="high">
         </div>
         <h3>Moonlight Web</h3>
         <p>Universal browser-based Moonlight streaming client and host connector.</p>
-        <a class="game-folder-name application-repo-link" href="https://github.com/hummingbird-9/Moonlight-Universal" target="_blank" rel="noopener noreferrer" aria-label="View the Moonlight-Universal GitHub repository">hummingbird-9/Moonlight-Universal</a>
+        <a class="game-folder-name application-repo-link" id="applicationRepoLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="View the project source on GitHub">Loading repository…</a>
       </article>
       <p id="applicationsEmpty" class="applications-empty" hidden>No applications match that search.</p>
     </section>
 
-
+    <section id="gameViewer" aria-hidden="true" aria-label="Application player">
+      <header class="game-viewer-navbar">
+        <h2 id="gameViewerTitle">Moonlight Web</h2>
+        <div class="game-viewer-controls">
+          <button id="openApplicationTab" class="utility-btn" type="button">Open in new tab</button>
+          <button id="closeApplication" class="utility-btn" type="button">Close</button>
+        </div>
+      </header>
+      <div id="gameFrameWrap" class="game-frame-wrap"></div>
+    </section>
+    <p id="applicationStatus" class="applications-total" role="status" aria-live="polite" hidden></p>
   </main>
 
   <script src="global-utils.js?v=20261213-hurl-footer-v3"></script>
@@ -147,17 +208,77 @@
   (() => {
     'use strict';
 
-    const REPOSITORY_URL = 'https://github.com/hummingbird-9/Moonlight-Universal';
+    const PROJECTS_ORIGIN = 'https://ghp.hummingbird.rf.gd/';
+    const REPOSITORIES_CONFIG_URL = new URL('html/applications-projects/repos.json', window.location.href).href;
     const card = document.getElementById('moonlightWebCard');
+    const sourceLink = document.getElementById('applicationRepoLink');
     const searchInput = document.getElementById('applicationsSearch');
     const searchForm = document.getElementById('applicationsSearchForm');
     const total = document.getElementById('applicationsTotal');
     const empty = document.getElementById('applicationsEmpty');
+    const viewer = document.getElementById('gameViewer');
+    const viewerTitle = document.getElementById('gameViewerTitle');
+    const frameWrap = document.getElementById('gameFrameWrap');
+    const status = document.getElementById('applicationStatus');
+    const closeButton = document.getElementById('closeApplication');
+    const openTabButton = document.getElementById('openApplicationTab');
     let searchTimer = null;
+    let activeApplicationUrl = '';
+
+    function parseGitHubRepository(value) {
+      try {
+        const url = new URL(String(value));
+        if (!/^github\.com$/i.test(url.hostname)) return null;
+        const parts = url.pathname.split('/').filter(Boolean);
+        if (parts.length < 2) return null;
+
+        const owner = decodeURIComponent(parts[0]);
+        const name = decodeURIComponent(parts[1]).replace(/\.git$/i, '');
+        if (!owner || !name) return null;
+
+        const sourceUrl = 'https://github.com/' +
+          encodeURIComponent(owner) + '/' + encodeURIComponent(name);
+        const applicationUrl = new URL(encodeURIComponent(name) + '/', PROJECTS_ORIGIN).href;
+        return { owner, name, fullName: owner + '/' + name, sourceUrl, applicationUrl };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function loadProjectRepository() {
+      const response = await fetch(REPOSITORIES_CONFIG_URL, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Repository list returned HTTP ' + response.status + '.');
+      const config = await response.json();
+      const links = Array.isArray(config.repo_links) ? config.repo_links : [];
+      const repository = links.map(parseGitHubRepository).find(Boolean);
+      if (!repository) throw new Error('No valid GitHub repository URL was found in repos.json.');
+      sourceLink.href = repository.sourceUrl;
+      sourceLink.textContent = repository.fullName;
+      sourceLink.setAttribute('aria-label', 'View ' + repository.fullName + ' on GitHub');
+      card.setAttribute('aria-label', 'Open Moonlight Web from ' + repository.name);
+      applySearch();
+      return repository;
+    }
+
+    const repositoryPromise = loadProjectRepository().catch(error => {
+      console.error('Could not load the Moonlight Web repository setting:', error);
+      sourceLink.textContent = 'Repository unavailable';
+      showStatus('Could not read the project repository list: ' + error.message);
+      return null;
+    });
+
+    function showStatus(message) {
+      status.textContent = message;
+      status.hidden = !message;
+    }
 
     function applySearch() {
       const query = searchInput.value.trim().toLowerCase();
-      const searchable = 'moonlight web universal browser-based moonlight streaming client host connector hummingbird-9 moonlight-universal';
+      const repositoryText = sourceLink.textContent || '';
+      const searchable = (
+        'moonlight web universal browser-based moonlight streaming client host connector ' +
+        repositoryText.toLowerCase()
+      );
       const matches = !query || searchable.includes(query);
       card.hidden = !matches;
       empty.hidden = matches;
@@ -172,8 +293,65 @@
       applySearch();
     }
 
-    function openRepository() {
-      window.open(REPOSITORY_URL, '_blank', 'noopener,noreferrer');
+    function updateApplicationAddress(open) {
+      const url = new URL(window.location.href);
+      if (open) url.searchParams.set('application', 'moonlight-web');
+      else url.searchParams.delete('application');
+      window.history.replaceState(
+        { ...(window.history.state || {}), activeApplication: open ? 'moonlight-web' : null },
+        '',
+        url.pathname + url.search + url.hash
+      );
+    }
+
+    function createApplicationFrame(repository) {
+      frameWrap.replaceChildren();
+      const frame = document.createElement('iframe');
+      frame.id = 'gameFrame';
+      frame.title = 'Moonlight Web — ' + repository.name;
+      frame.allow = 'autoplay; fullscreen; gamepad; clipboard-read; clipboard-write';
+      frame.setAttribute('allowfullscreen', '');
+      frame.src = repository.applicationUrl;
+      frameWrap.appendChild(frame);
+      return frame;
+    }
+
+    async function openApplication() {
+      if (viewer.classList.contains('is-open')) return;
+      showStatus('');
+      const repository = await repositoryPromise;
+      if (!repository) {
+        showStatus('Moonlight Web could not open because its repository URL was not available.');
+        return;
+      }
+
+      activeApplicationUrl = repository.applicationUrl;
+      updateApplicationAddress(true);
+      viewerTitle.textContent = 'Moonlight Web — ' + repository.name;
+      document.body.classList.add('game-viewer-open');
+      document.body.style.overflow = 'hidden';
+      window.HBMovingBackgrounds?.pause?.();
+      viewer.classList.add('is-open');
+      viewer.setAttribute('aria-hidden', 'false');
+      createApplicationFrame(repository);
+      closeButton.focus();
+    }
+
+    function closeApplication() {
+      if (!viewer.classList.contains('is-open')) return;
+      updateApplicationAddress(false);
+      viewer.classList.remove('is-open');
+      viewer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('game-viewer-open');
+      document.body.style.overflow = '';
+      const frame = document.getElementById('gameFrame');
+      if (frame) {
+        frame.src = 'about:blank';
+        frame.remove();
+      }
+      activeApplicationUrl = '';
+      window.HBMovingBackgrounds?.resume?.();
+      card.focus();
     }
 
     searchInput.addEventListener('input', () => {
@@ -194,22 +372,31 @@
       }
     });
 
-    card.addEventListener('click', openRepository);
-    card.querySelector('.application-repo-link')?.addEventListener('click', event => {
-      event.stopPropagation();
+    card.addEventListener('click', event => {
+      if (event.target.closest('.application-repo-link')) return;
+      openApplication();
     });
     card.addEventListener('keydown', event => {
       if (event.target !== card) return;
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        openRepository();
+        openApplication();
       }
     });
+    sourceLink.addEventListener('click', event => event.stopPropagation());
+    closeButton.addEventListener('click', closeApplication);
+    openTabButton.addEventListener('click', () => {
+      if (activeApplicationUrl) window.open(activeApplicationUrl, '_blank', 'noopener,noreferrer');
+    });
     document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && viewer.classList.contains('is-open')) {
+        closeApplication();
+        return;
+      }
       const target = event.target;
       const editing = target instanceof HTMLElement &&
         (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-      if (event.key === '/' && !editing) {
+      if (event.key === '/' && !editing && !viewer.classList.contains('is-open')) {
         event.preventDefault();
         searchInput.focus();
       }
@@ -217,6 +404,9 @@
 
     searchInput.value = new URLSearchParams(window.location.search).get('q') || '';
     applySearch();
+    if (new URLSearchParams(window.location.search).get('application') === 'moonlight-web') {
+      openApplication();
+    }
   })();
   </script>
 </body>
