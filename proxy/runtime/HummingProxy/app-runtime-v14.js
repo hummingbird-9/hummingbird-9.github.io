@@ -56,7 +56,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261213-lowmem-adblock-cookiefix-v1');
+  url.searchParams.set('humming-runtime', '20261213-lowmem-adblock-cookiefix-v2');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
