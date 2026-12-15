@@ -56,7 +56,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261215-lowmem-relay-adfilter-v1');
+  url.searchParams.set('humming-runtime', '20261215-proxy-v2-stable-frame-fix-v2');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -437,7 +437,7 @@ function popupDestination(value,base){
     if(!['http:','https:'].includes(destination.protocol))return '';
     if(destination.origin===location.origin){
       const pathname=decodeURIComponent(destination.pathname);
-      for(const prefix of [appPath('/static/scramjet/'),appPath('/v2/p/'),appPath('/service/')]){
+      for(const prefix of [appPath('/static/scramjet/'),appPath('/v2/p/'),appPath('/v2-stable/p/'),appPath('/service/')]){
         if(pathname.startsWith(prefix)){
           const original=pathname.slice(prefix.length).replace(/^\/+/, '');
           if(/^https?:\/\//i.test(original)){
@@ -529,7 +529,7 @@ function ensureFrame(tab){
     tab.frame.frame.classList.toggle('hidden',tab.id!==current);
     return;
   }
-  if(runtimeEngine==='2'){
+  if(runtimeEngine==='2'||runtimeEngine==='2-stable'){
     const plugins=[];
     const utils=window.$scramjetUtils;
     const HttpCachePlugin=utils?.HttpCachePlugin;
