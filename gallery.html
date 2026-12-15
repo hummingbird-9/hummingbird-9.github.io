@@ -40,33 +40,37 @@
       min-width: 0;
     }
     .applications-page .games-search-controls {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: stretch;
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) auto !important;
+      align-items: center !important;
       gap: 7px;
+      height: 40px !important;
+      min-height: 40px !important;
     }
-    .applications-page .games-search-controls .search-bar {
-      box-sizing: border-box;
-      height: 34px !important;
-      min-height: 34px !important;
-      max-height: 34px;
-      padding: 6px 11px;
-      border-radius: 4px;
+    .applications-page #applicationsSearch,
+    .applications-page #submitApplicationsSearch {
+      box-sizing: border-box !important;
+      height: 40px !important;
+      min-height: 40px !important;
+      max-height: 40px !important;
+      margin: 0 !important;
+      border-radius: 4px !important;
+      line-height: normal !important;
+    }
+    .applications-page #applicationsSearch {
+      width: 100% !important;
+      min-width: 0 !important;
+      padding: 0 11px !important;
       font-size: .9rem;
-      line-height: 20px;
     }
-    .applications-page .games-search-controls .games-submit-search {
-      box-sizing: border-box;
-      width: auto;
-      min-width: 0;
-      height: 34px !important;
-      min-height: 34px !important;
-      max-height: 34px;
-      align-self: stretch;
-      margin: 0;
-      padding: 6px 12px;
-      border-radius: 4px;
+    .applications-page #submitApplicationsSearch {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: auto !important;
+      min-width: 82px !important;
+      padding: 0 12px !important;
       font-size: .85rem;
-      line-height: 20px;
     }
     .applications-page button,
     .applications-page .utility-btn {
@@ -278,6 +282,7 @@
         ...repository,
         title: formatProjectTitle(repository.name),
         description: 'Open this project to view it, or visit its GitHub repository.',
+        defaultBranch: 'main',
         card: null
       };
 
@@ -289,10 +294,16 @@
         if (response.ok) {
           const metadata = await response.json();
           if (metadata.description) project.description = metadata.description;
+          if (metadata.default_branch) project.defaultBranch = metadata.default_branch;
         }
       } catch (error) {
-        console.warn('Could not load GitHub description for ' + repository.fullName, error);
+        console.warn('Could not load GitHub details for ' + repository.fullName, error);
       }
+
+      project.coverUrl = 'https://raw.githubusercontent.com/' +
+        encodeURIComponent(project.owner) + '/' +
+        encodeURIComponent(project.name) + '/' +
+        encodeURIComponent(project.defaultBranch) + '/cover.png';
       return project;
     }
 
@@ -306,21 +317,30 @@
 
       const thumbnailWrap = document.createElement('div');
       thumbnailWrap.className = 'game-thumbnail-wrap';
-      if (project.name.toLowerCase().includes('moonlight')) {
-        const image = document.createElement('img');
-        image.className = 'game-thumbnail';
-        image.src = 'img/moonlight-web-cover.webp';
-        image.alt = project.title + ' cover';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        thumbnailWrap.appendChild(image);
-      } else {
+
+      // Prefer the repository's root cover.png. Only one thumbnail element is
+      // shown per card; missing covers fall back to the Moonlight site cover
+      // or a simple initials placeholder.
+      const image = document.createElement('img');
+      image.className = 'game-thumbnail';
+      image.alt = project.title + ' cover';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      let triedLocalMoonlightCover = false;
+      image.onerror = () => {
+        if (!triedLocalMoonlightCover && project.name.toLowerCase().includes('moonlight')) {
+          triedLocalMoonlightCover = true;
+          image.src = 'img/moonlight-web-cover.webp';
+          return;
+        }
         const placeholder = document.createElement('div');
         placeholder.className = 'game-thumbnail-placeholder';
         placeholder.textContent = projectInitials(project.title);
         placeholder.setAttribute('aria-hidden', 'true');
-        thumbnailWrap.appendChild(placeholder);
-      }
+        image.replaceWith(placeholder);
+      };
+      image.src = project.coverUrl;
+      thumbnailWrap.appendChild(image);
 
       const title = document.createElement('h3');
       title.textContent = project.title;
