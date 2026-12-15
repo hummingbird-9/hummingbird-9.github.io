@@ -6,10 +6,11 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
+if(!['top','left','right','bottom'].includes(settings.tabLayout))settings.tabLayout='top';
 if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
@@ -142,6 +143,16 @@ function syncDirectSiteAppearance(){
   root.style.setProperty('--color-a',appearance.baseColor);
   root.style.setProperty('--color-b',appearance.baseColor);
   root.style.setProperty('--accent',appearance.accent);
+  root.style.setProperty('--button-color',appearance.accent);
+  root.style.setProperty('--button-text','#ffffff');
+}
+function applyTabLayout(){
+  if(!directIntegrated)return;
+  const layout=['top','left','right','bottom'].includes(settings.tabLayout)?settings.tabLayout:'top';
+  const browser=$('browser');
+  if(browser)browser.dataset.tabLayout=layout;
+  const control=$('tabLayout');
+  if(control&&control.value!==layout)control.value=layout;
 }
 function applyAppearance(){
   const root=appRoot||document.documentElement;
@@ -167,10 +178,11 @@ function applyAppearance(){
   root.dataset.buttonStyle=['glass','solid','outline'].includes(settings.buttonStyle)?settings.buttonStyle:'glass';
   root.classList.toggle('no-button-hover',settings.buttonHover===false);
   root.classList.toggle('no-motion',settings.motion===false);
+  applyTabLayout();
   syncDirectSiteAppearance();
 }
 const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
-function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
+function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle','tabLayout'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
 
 function installChromeLiteBrowserSkin(){
   if(document.getElementById('hummingproxyChromeLiteSkin'))return;
@@ -591,6 +603,12 @@ applyAppearance();
 installChromeLiteBrowserSkin();
 if(directIntegrated){
   window.addEventListener('hummingbird-settings-updated',syncDirectSiteAppearance);
+  // The site applies saved theme preferences after this script can initialize.
+  // Track its theme variables so HummingWeb never gets stuck on its old mint default.
+  const siteThemeObserver=new MutationObserver(()=>syncDirectSiteAppearance());
+  siteThemeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['style']});
+  if(document.body)siteThemeObserver.observe(document.body,{attributes:true,attributeFilter:['style','class']});
+  syncDirectSiteAppearance();
 }
 const diagnosticEvents=[];
 const logDiagnostic=(kind,detail='')=>{diagnosticEvents.push({time:new Date().toISOString(),kind,detail:String(detail).slice(0,250)});if(diagnosticEvents.length>35)diagnosticEvents.shift();};
@@ -1550,6 +1568,7 @@ if($('customFavicon'))$('customFavicon').onchange=e=>{settings.customFavicon=saf
 if($('autoFallback'))$('autoFallback').onchange=e=>{settings.autoFallback=e.target.checked;persist();};
 if($('adblock'))$('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);syncAdblockWithServiceWorker();};
 if($('showBookmarks'))$('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
+if($('tabLayout'))$('tabLayout').onchange=e=>{settings.tabLayout=['top','left','right','bottom'].includes(e.target.value)?e.target.value:'top';persist();applyTabLayout();};
 if($('theme'))$('theme').onchange=e=>{const palette=themes[e.target.value];if(!palette)return;settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;persist();applyAppearance();syncAppearanceControls();};
 for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent'].includes(id))settings.theme='custom';persist();applyAppearance();if(id==='theme')syncAppearanceControls();});
 if($('motion'))$('motion').onchange=e=>{settings.motion=e.target.checked;persist();applyAppearance();};
