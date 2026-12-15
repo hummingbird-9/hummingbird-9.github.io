@@ -56,7 +56,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261215-proxy-v2-stable-frame-fix-v2');
+  url.searchParams.set('humming-runtime', '20261215-proxy-v3-stable-frame-icons');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -295,7 +295,16 @@ function drawTabs(){
   tabs.forEach(tab=>{
     const item=document.createElement('div');item.className='tab'+(tab.id===current?' active':'');
     const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';const icon=document.createElement('span');icon.className='tab-site-icon';
-    if(tab.icon){const img=document.createElement('img');img.alt='';img.src=tab.icon;img.referrerPolicy='no-referrer';img.onerror=()=>{const backup=tab.url?`https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(tab.url).hostname)}&sz=32`:'';if(backup&&!img.dataset.backup){img.dataset.backup='1';img.src=backup;}else{img.remove();icon.textContent='◎';}};icon.append(img);}else if(tab.url){const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(tab.url).hostname)}&sz=32`;img.onerror=()=>{img.remove();icon.textContent='◎';};icon.append(img);}else icon.textContent='◎';
+    const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
+    const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
+    if(tab.icon&&!lowPowerIcons&&!staleProxyIcon){
+      const img=document.createElement('img');img.alt='';img.src=tab.icon;img.referrerPolicy='no-referrer';
+      img.onerror=()=>{img.remove();icon.textContent='◎';};icon.append(img);
+    }else if(tab.url&&!lowPowerIcons){
+      const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
+      img.src=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(tab.url).hostname)}&sz=32`;
+      img.onerror=()=>{img.remove();icon.textContent='◎';};icon.append(img);
+    }else icon.textContent='◎';
     const caption=document.createElement('span');caption.className='tab-caption';caption.textContent=tab.title;
     pick.append(icon,caption);pick.title=tab.url||'New tab';pick.onclick=()=>activate(tab.id);
     const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.title='Close tab';close.setAttribute('aria-label','Close '+tab.title);close.onclick=()=>closeTab(tab.id);
@@ -360,7 +369,7 @@ function ads(tab){
   try{
     const doc=tab.frame.frame.contentDocument;
     if(!doc||doc.getElementById('humming-cosmetic-filter'))return;
-    const style=doc.createElement('style');style.id='humming-cosmetic-filter';style.textContent='[id="google_ads_iframe"],[data-ad-slot],.adsbygoogle,[id^="div-gpt-ad"],.ad-banner{display:none!important}';doc.head?.append(style);
+    const style=doc.createElement('style');style.id='humming-cosmetic-filter';style.textContent='[id="google_ads_iframe"],[data-ad-slot],.adsbygoogle,[id^="div-gpt-ad"]{display:none!important}';doc.head?.append(style);
   }catch{}
 }
 function refreshTabMetadata(tab){
