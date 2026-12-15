@@ -6,10 +6,11 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',motion:true,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
-delete settings.chromeMode; // Chrome mode has been retired.
+// Remove legacy appearance overrides: the parent website now owns the shared theme.
+for(const key of ['chromeMode','theme','colorA','colorB','accent','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover','customTabTitle','customFavicon'])delete settings[key];
 if(!['top','left','right','bottom'].includes(settings.tabLayout))settings.tabLayout='top';
 if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
@@ -158,31 +159,17 @@ function applyAppearance(){
   const root=appRoot||document.documentElement;
   root.classList.toggle('proxy-only',proxyOnlyMode());
   if(!directIntegrated){
-    document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
+    document.title=searchPresentation?'Google':'HummingProxy';
     let favicon=document.querySelector('link[data-custom-favicon]');
     if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
-    const iconUrl=safeImage(settings.customFavicon);
-    favicon.href=searchPresentation?'https://www.google.com/favicon.ico':(iconUrl||appPath('/favicon.ico'));
+    favicon.href=searchPresentation?'https://www.google.com/favicon.ico':appPath('/favicon.ico');
   }
-  root.style.setProperty('--color-a',hexColor(settings.colorA,'#0a2e0a'));
-  root.style.setProperty('--color-b',hexColor(settings.colorB,'#1a5d1a'));
-  root.style.setProperty('--accent',hexColor(settings.accent,'#90e4c1'));
-  root.style.setProperty('--rounding',Math.max(0,Math.min(30,Number(settings.rounding)||0))+'px');
-  root.style.setProperty('--wallpaper-dim',Math.max(0,Math.min(90,Number(settings.wallpaperDim)||0))/100);
-  root.style.setProperty('--home-image',safeImage(settings.pageBackground)?`url("${safeImage(settings.pageBackground).replaceAll('"','%22')}")`:'none');
   root.style.setProperty('--tab-image',safeImage(settings.newTabBackground)?`url("${safeImage(settings.newTabBackground).replaceAll('"','%22')}")`:'none');
-  root.style.setProperty('--app-font',({ 'Segoe UI':'"Segoe UI",Tahoma,sans-serif',Arial:'Arial,sans-serif',Verdana:'Verdana,sans-serif',Georgia:'Georgia,serif',Monospace:'ui-monospace,monospace'})[settings.font]||'"Segoe UI",Tahoma,sans-serif');
-  root.style.setProperty('--button-color',hexColor(settings.buttonColor,'#205b35'));
-  root.style.setProperty('--button-text',hexColor(settings.buttonTextColor,'#e0f7e0'));
-  root.style.setProperty('--button-scale',({compact:.82,normal:1,large:1.18})[settings.buttonSize]||1);
-  root.dataset.buttonStyle=['glass','solid','outline'].includes(settings.buttonStyle)?settings.buttonStyle:'glass';
-  root.classList.toggle('no-button-hover',settings.buttonHover===false);
   root.classList.toggle('no-motion',settings.motion===false);
   applyTabLayout();
   syncDirectSiteAppearance();
 }
-const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
-function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle','tabLayout'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
+function syncAppearanceControls(){for(const id of ['newTabBackground','tabLayout'])if($(id))$(id).value=settings[id];if($('motion'))$('motion').checked=settings.motion!==false;}
 
 function installChromeLiteBrowserSkin(){
   if(document.getElementById('hummingproxyChromeLiteSkin'))return;
@@ -1569,11 +1556,8 @@ if($('autoFallback'))$('autoFallback').onchange=e=>{settings.autoFallback=e.targ
 if($('adblock'))$('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);syncAdblockWithServiceWorker();};
 if($('showBookmarks'))$('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
 if($('tabLayout'))$('tabLayout').onchange=e=>{settings.tabLayout=['top','left','right','bottom'].includes(e.target.value)?e.target.value:'top';persist();applyTabLayout();};
-if($('theme'))$('theme').onchange=e=>{const palette=themes[e.target.value];if(!palette)return;settings.theme=e.target.value;[settings.colorA,settings.colorB,settings.accent]=palette;persist();applyAppearance();syncAppearanceControls();};
-for(const id of ['colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])$(id).addEventListener('input',e=>{settings[id]=e.target.value;if(['colorA','colorB','accent'].includes(id))settings.theme='custom';persist();applyAppearance();if(id==='theme')syncAppearanceControls();});
+if($('newTabBackground'))$('newTabBackground').onchange=e=>{settings.newTabBackground=safeImage(e.target.value);e.target.value=settings.newTabBackground;persist();applyAppearance();};
 if($('motion'))$('motion').onchange=e=>{settings.motion=e.target.checked;persist();applyAppearance();};
-if($('buttonHover'))$('buttonHover').onchange=e=>{settings.buttonHover=e.target.checked;persist();applyAppearance();};
-if($('resetAppearance'))$('resetAppearance').onclick=()=>{for(const key of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','motion','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover'])settings[key]=defaults[key];persist();applyAppearance();syncAppearanceControls();};
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{
