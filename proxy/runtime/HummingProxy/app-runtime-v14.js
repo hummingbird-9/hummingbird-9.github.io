@@ -101,7 +101,6 @@ function syncAdblockWithServiceWorker(){
     });
   }catch{}
 }
-const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
 function readDirectSiteAppearance(){
   if(!directIntegrated)return null;
