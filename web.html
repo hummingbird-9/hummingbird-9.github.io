@@ -1163,6 +1163,129 @@
   }
 </style>
 
+
+<style id="hummingWebHomeSiteButtonsAndTabClose">
+  /* Only the HummingWeb home panel gets the main site's normal button appearance. */
+  #hummingProxyApp.hummingproxy-embedded #home :is(button,.site-control-btn) {
+    position:relative !important;
+    isolation:isolate !important;
+    display:inline-block !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:10px 15px !important;
+    border:1px solid color-mix(in srgb,var(--liquid-base) 16%,rgba(255,255,255,.62)) !important;
+    border-radius:var(--corner-radius) !important;
+    background:
+      linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.09) 48%,rgba(255,255,255,.045)),
+      color-mix(in srgb,var(--liquid-base) 8%,rgba(255,255,255,.13)) !important;
+    color:var(--page-text) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.38),
+      inset 0 -1px 0 rgba(30,45,30,.055),
+      0 4px 14px rgba(26,40,30,.075) !important;
+    backdrop-filter:blur(11px) saturate(145%) !important;
+    -webkit-backdrop-filter:blur(11px) saturate(145%) !important;
+    font-family:inherit !important;
+    font-size:14px !important;
+    font-weight:550 !important;
+    line-height:1.2 !important;
+    text-shadow:none !important;
+    filter:none !important;
+    overflow:hidden !important;
+    transition:
+      background-color .22s ease,
+      border-color .22s ease,
+      box-shadow .22s ease,
+      transform .22s cubic-bezier(.2,.8,.2,1),
+      backdrop-filter .22s ease !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home :is(button,.site-control-btn)::before {
+    content:"" !important;
+    position:absolute !important;
+    inset:0 !important;
+    z-index:0 !important;
+    border-radius:inherit !important;
+    pointer-events:none !important;
+    background:linear-gradient(112deg,transparent 16%,rgba(255,255,255,.16) 34%,rgba(255,255,255,.34) 48%,rgba(255,255,255,.08) 56%,transparent 75%) !important;
+    background-size:230% 100% !important;
+    background-position:150% 0 !important;
+    opacity:.34 !important;
+    transition:opacity .2s ease !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home :is(button,.site-control-btn):hover {
+    border-color:color-mix(in srgb,var(--accent) 34%,rgba(255,255,255,.72)) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.5),
+      inset 0 -1px 0 rgba(30,45,30,.05),
+      0 7px 20px rgba(26,40,30,.11) !important;
+    transform:translateY(-1px) !important;
+    filter:none !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home :is(button,.site-control-btn):hover::before {
+    opacity:.72 !important;
+    animation:hbGlassButtonShimmer 1.4s ease-out 1 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home #openTabs {
+    min-width:0 !important;
+    margin:8px auto !important;
+  }
+
+  /* Keep the tab title and close control in separate, centered flex columns. */
+  #hummingProxyApp.hummingproxy-embedded #browser .tab {
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    min-width:0 !important;
+    height:34px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-pick {
+    display:flex !important;
+    flex:1 1 0 !important;
+    width:auto !important;
+    min-width:0 !important;
+    height:32px !important;
+    min-height:32px !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    overflow:hidden !important;
+    padding:0 7px !important;
+    margin:0 !important;
+    line-height:1.2 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close {
+    display:flex !important;
+    flex:0 0 26px !important;
+    width:26px !important;
+    min-width:26px !important;
+    max-width:26px !important;
+    height:26px !important;
+    min-height:26px !important;
+    max-height:26px !important;
+    align-self:center !important;
+    align-items:center !important;
+    justify-content:center !important;
+    margin:0 3px 0 0 !important;
+    padding:0 !important;
+    position:static !important;
+    inset:auto !important;
+    line-height:1 !important;
+    text-align:center !important;
+    vertical-align:middle !important;
+    font-size:15px !important;
+    box-sizing:border-box !important;
+    transform:none !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close:hover {
+    background:rgba(255,255,255,.12) !important;
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #hummingProxyApp.hummingproxy-embedded #home :is(button,.site-control-btn)::before {
+      animation:none !important;
+    }
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -1182,7 +1305,7 @@
             <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
             <form id="searchForm" class="search-container">
               <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
-              <button id="go" type="submit">Search</button>
+              <button id="go" class="site-control-btn" type="submit">Search</button>
             </form>
             <aside class="web-recovery-notice" role="note" aria-label="Search and proxy troubleshooting">
               If you encounter an issue, press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> to hard-refresh.
@@ -1213,8 +1336,8 @@
   </script>
             <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, press Ctrl + Shift + R to hard-refresh. If that does not help, in Chrome open Site settings → Usage → Clear data. Clearing site data removes saved proxy sign-in cookies and may sign you out of Google.</p>
             <p id="setupError" class="setup-error hidden" role="alert"></p>
-            <button id="openTabs" type="button">Open tabs</button>
-            <button id="repairProxy" type="button" class="hidden">Repair proxy storage</button>
+            <button id="openTabs" class="site-control-btn" type="button">Open tabs</button>
+            <button id="repairProxy" class="site-control-btn" type="button" hidden>Repair proxy storage</button>
           </section>
           <section id="browser" class="browser hidden">
             <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window">×</button></div>
@@ -1311,7 +1434,7 @@
       }
     })();
   </script>
-  <script src="global-utils.js?v=20261213-hurl-v1"></script>
+  <script src="global-utils.js?v=20261215-home-flurry-toggle-v1"></script>
   <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v6"></script>
 </body>
 </html>
