@@ -1104,11 +1104,11 @@
     applyBrightNavigationGlass(document.body);
 
     injectSettingsDialog();
-    const current = location.pathname.replace(/\\/+$/, '').split('/').pop() || 'index.html';
+    const current = location.pathname.replace(/\/+$/, '').split('/').pop() || 'index.html';
     header.querySelectorAll('a.site-tab').forEach(link => {
       try {
         const target = new URL(link.getAttribute('href'), location.href).pathname
-          .replace(/\\/+$/, '').split('/').pop() || 'index.html';
+          .replace(/\/+$/, '').split('/').pop() || 'index.html';
         if (target === current) {
           link.classList.add('is-current');
           link.setAttribute('aria-current', 'page');
