@@ -1082,6 +1082,86 @@
   }
 </style>
 
+
+<style id="hummingWebPillShape">
+  /* Use the same fully rounded capsule controls throughout HummingWeb. */
+  #hummingProxyApp.hummingproxy-embedded button,
+  #hummingProxyApp.hummingproxy-embedded input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  #hummingProxyApp.hummingproxy-embedded select,
+  #hummingProxyApp.hummingproxy-embedded .bookmark-link,
+  #hummingProxyApp.hummingproxy-embedded .recovery-actions a {
+    border-radius: 999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .search-bar,
+  #hummingProxyApp.hummingproxy-embedded .browser-form input,
+  #hummingProxyApp.hummingproxy-embedded .empty-tab-form input,
+  #hummingProxyApp.hummingproxy-embedded .settings-panel input,
+  #hummingProxyApp.hummingproxy-embedded .settings-panel select,
+  #hummingProxyApp.hummingproxy-embedded .custom-search-setting input {
+    border-radius: 999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab {
+    border-radius: 999px 999px 0 0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab .tab-pick,
+  #hummingProxyApp.hummingproxy-embedded .tab .tab-close {
+    border-radius: 999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser,
+  #hummingProxyApp.hummingproxy-embedded .settings-panel:not(.hidden),
+  #hummingProxyApp.hummingproxy-embedded .diagnostics-panel:not(.hidden),
+  #hummingProxyApp.hummingproxy-embedded .recovery-help:not(.hidden) {
+    border-radius: 26px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .settings-head {
+    border-radius: 26px 26px 0 0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .custom-search-setting,
+  #hummingProxyApp.hummingproxy-embedded .browser-display-settings,
+  #hummingProxyApp.hummingproxy-embedded .button-customizations {
+    border-radius: 22px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded input[type="checkbox"],
+  #hummingProxyApp.hummingproxy-embedded input[type="radio"] {
+    accent-color: var(--accent) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded input[type="range"] {
+    border-radius: 999px !important;
+    accent-color: var(--accent) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser-form button,
+  #hummingProxyApp.hummingproxy-embedded .viewport-controls button,
+  #hummingProxyApp.hummingproxy-embedded .viewport-navbar > button,
+  #hummingProxyApp.hummingproxy-embedded .tabs-header #newTab,
+  #hummingProxyApp.hummingproxy-embedded .tabs-header #closeBrowserWindow,
+  #hummingProxyApp.hummingproxy-embedded .tab .tab-close,
+  #hummingProxyApp.hummingproxy-embedded .settings-head button {
+    border-radius: 999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser-display-settings {
+    margin: 16px 0;
+    padding: 15px;
+    border: 1px solid rgba(190,205,226,.16);
+    background: rgba(255,255,255,.025);
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser-display-settings h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 650;
+    color: #f1f4fa;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser-display-settings .settings-note {
+    margin: 12px 0 0;
+    line-height: 1.5;
+  }
+  #hummingProxyApp.hummingproxy-embedded .search-container #go,
+  #hummingProxyApp.hummingproxy-embedded .empty-tab-form button {
+    min-width: 88px !important;
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -1185,8 +1265,6 @@
             <small>In Chrome, open Settings → Search engine → Manage search engines → Add. Use HummingProxy as the name, hp as the shortcut, and paste the regular search URL.</small>
           </div>
           <label class="toggle"><span>Save in-app browsing history<small>Off by default. Enabling asks for confirmation. This only controls history stored by HummingProxy; it cannot control network or server logs.</small></span><input id="historyEnabled" type="checkbox"></label>
-          <label class="field">Browser tab title<input id="customTabTitle" type="text" maxlength="80" placeholder="HummingProxy"></label>
-          <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="https://example.com/favicon.ico"></label>
           <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
           <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (default)</option><option value="2-stable">Scramjet 2.1.0 (stable fallback)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
           <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
@@ -1194,25 +1272,12 @@
           <label class="toggle"><span>Block ads and trackers<small>Lightweight proxy-side filter for common ad and tracking networks. This is built in; it does not install a browser extension.</small></span><input id="adblock" type="checkbox"></label>
           <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
           <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
-          <label class="field">Tab layout<select id="tabLayout"><option value="top">Tabs across the top</option><option value="left">Vertical tabs on the left</option><option value="right">Vertical tabs on the right</option><option value="bottom">Tabs across the bottom</option></select></label>
-          <details class="appearance-options" open><summary>Appearance and customization</summary>
-            <label class="field">Color preset<select id="theme"><option value="classic">Classic HummingProxy</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
-            <div class="color-options"><label>Background A<input id="colorA" type="color"></label><label>Background B<input id="colorB" type="color"></label><label>Accent<input id="accent" type="color"></label></div>
+          <section class="browser-display-settings" aria-label="Browser display">
+            <h3>Browser display</h3>
+            <label class="toggle"><span>Animate tabs and transitions<small>Turn off motion for a simpler, lighter interface.</small></span><input id="motion" type="checkbox" checked></label>
             <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
-            <label class="field">Home background image URL<input id="pageBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
-            <label class="field">Background dimming <input id="wallpaperDim" type="range" min="0" max="90" step="5"></label>
-            <label class="field">Corner roundness<input id="rounding" type="range" min="0" max="30" step="1"></label>
-            <label class="field">Font<select id="font"><option value="Segoe UI">Segoe UI</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Georgia">Georgia</option><option value="Monospace">Monospace</option></select></label>
-            <label class="toggle"><span>Enable animations</span><input id="motion" type="checkbox" checked></label>
-            <div class="button-customizations">
-              <h3>Button customization</h3>
-              <div class="color-options"><label>Button color<input id="buttonColor" type="color"></label><label>Button text<input id="buttonTextColor" type="color"></label></div>
-              <label class="field">Button size<select id="buttonSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
-              <label class="field">Button style<select id="buttonStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select></label>
-              <label class="toggle"><span>Button hover effects</span><input id="buttonHover" type="checkbox" checked></label>
-            </div>
-            <button id="resetAppearance" type="button" class="reset-appearance">Reset appearance</button>
-          </details>
+            <p class="settings-note">The main website controls the shared background, accent color, font, button styling, and corner shape. HummingWeb follows those settings automatically.</p>
+          </section>
           <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Last resort only. Removes local tabs, bookmarks, customizations, cache, IndexedDB (including saved Google sign-in cookies), and proxy service workers. You will need to sign in to sites in HummingProxy again.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
           <p class="settings-note">Scramjet 2 saves proxied-site sign-in cookies, including Google sign-in, in this site's IndexedDB. Hard refreshes and normal deployments keep them. Clearing this site's data removes them and resets local proxy tabs, bookmarks, settings, and customizations. Because the proxy and site share this hostname, it may also reset the main site's stored preferences. Tor requires the Docker backend and may start slowly.</p>
         </aside>
@@ -1246,6 +1311,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261213-hurl-v1"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-anura-tabs-site-accent-v2"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v3"></script>
 </body>
 </html>
