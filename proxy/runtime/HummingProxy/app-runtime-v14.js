@@ -6,11 +6,11 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',motion:true,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
-for(const key of ['chromeMode','theme','colorA','colorB','accent','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover','customTabTitle','customFavicon'])delete settings[key];
+for(const key of ['chromeMode','theme','colorA','colorB','accent','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover','customTabTitle','customFavicon','motion'])delete settings[key];
 if(!['top','left','right','bottom'].includes(settings.tabLayout))settings.tabLayout='top';
 if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
@@ -165,11 +165,11 @@ function applyAppearance(){
     favicon.href=searchPresentation?'https://www.google.com/favicon.ico':appPath('/favicon.ico');
   }
   root.style.setProperty('--tab-image',safeImage(settings.newTabBackground)?`url("${safeImage(settings.newTabBackground).replaceAll('"','%22')}")`:'none');
-  root.classList.toggle('no-motion',settings.motion===false);
+  root.classList.toggle('no-motion',document.body?.classList.contains('reduced-motion')===true);
   applyTabLayout();
   syncDirectSiteAppearance();
 }
-function syncAppearanceControls(){for(const id of ['newTabBackground','tabLayout'])if($(id))$(id).value=settings[id];if($('motion'))$('motion').checked=settings.motion!==false;}
+function syncAppearanceControls(){for(const id of ['newTabBackground','tabLayout'])if($(id))$(id).value=settings[id];}
 
 function installChromeLiteBrowserSkin(){
   if(document.getElementById('hummingproxyChromeLiteSkin'))return;
@@ -1557,7 +1557,6 @@ if($('adblock'))$('adblock').onchange=e=>{settings.adblock=e.target.checked;pers
 if($('showBookmarks'))$('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
 if($('tabLayout'))$('tabLayout').onchange=e=>{settings.tabLayout=['top','left','right','bottom'].includes(e.target.value)?e.target.value:'top';persist();applyTabLayout();};
 if($('newTabBackground'))$('newTabBackground').onchange=e=>{settings.newTabBackground=safeImage(e.target.value);e.target.value=settings.newTabBackground;persist();applyAppearance();};
-if($('motion'))$('motion').onchange=e=>{settings.motion=e.target.checked;persist();applyAppearance();};
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{
