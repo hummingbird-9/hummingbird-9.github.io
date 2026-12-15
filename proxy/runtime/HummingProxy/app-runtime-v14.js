@@ -108,8 +108,7 @@ function readDirectSiteAppearance(){
     const bodyStyle=getComputedStyle(body);
     const rootStyle=getComputedStyle(document.documentElement);
     const image=bodyStyle.backgroundImage;
-    const pageBackground=image&&image!=='none'?image:bodyStyle.backgroundColor;
-    if(!pageBackground||pageBackground==='rgba(0, 0, 0, 0)')return null;
+    const pageBackground=image&&image!=='none'?image:(bodyStyle.backgroundColor||'transparent');
     const declaredBackground=bodyStyle.getPropertyValue('--page-bg').trim();
     const baseMatch=declaredBackground.match(/#[0-9a-f]{3,8}/i);
     const baseColor=bodyStyle.getPropertyValue('--liquid-base').trim()||baseMatch?.[0]||'#30363b';
@@ -117,7 +116,7 @@ function readDirectSiteAppearance(){
     const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>body.classList.contains('background-'+name))||'charcoal';
     return {
       baseColor,
-      accent:rootStyle.getPropertyValue('--accent').trim()||'#A1FCA7',
+      accent:rootStyle.getPropertyValue('--accent').trim()||bodyStyle.getPropertyValue('--accent').trim()||'#A1FCA7',
       background,
       backgroundStyle,
       pageBackground,
@@ -172,7 +171,424 @@ function applyAppearance(){
 }
 const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
 function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
+
+function installChromeLiteBrowserSkin(){
+  if(document.getElementById('hummingproxyChromeLiteSkin'))return;
+  const style=document.createElement('style');
+  style.id='hummingproxyChromeLiteSkin';
+  style.textContent=`
+    #hummingProxyApp .search-bar:focus,
+    #hummingProxyApp .browser-form input:focus,
+    #hummingProxyApp .empty-tab-form input:focus,
+    #hummingProxyApp .settings-panel input:focus,
+    #hummingProxyApp .settings-panel select:focus {
+      outline:none!important;
+      border-color:var(--accent)!important;
+      box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)!important;
+    }
+    #hummingProxyApp .search-bar:focus,
+    #hummingProxyApp .browser-form input:focus,
+    #hummingProxyApp .empty-tab-form input:focus {
+      background:rgba(255,255,255,.12)!important;
+    }
+    #hummingProxyApp .browser {
+      background:rgba(20,23,30,.97)!important;
+      border:1px solid rgba(255,255,255,.13)!important;
+      border-radius:12px!important;
+      box-shadow:0 12px 32px rgba(0,0,0,.24)!important;
+    }
+    #hummingProxyApp .tabs-header {
+      display:flex;
+      align-items:flex-end;
+      gap:7px;
+      min-height:43px;
+      padding:6px 8px 0;
+      background:rgba(18,21,28,.98)!important;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    #hummingProxyApp .tab-strip {
+      display:flex;
+      align-items:flex-end;
+      gap:4px;
+      min-width:0;
+      overflow-x:auto;
+      overflow-y:hidden;
+      scrollbar-width:thin;
+      flex:1 1 auto;
+    }
+    #hummingProxyApp .tab {
+      position:relative;
+      flex:0 1 205px;
+      min-width:112px;
+      max-width:230px;
+      height:36px;
+      overflow:hidden;
+      background:rgba(255,255,255,.045)!important;
+      border:1px solid rgba(255,255,255,.09)!important;
+      border-bottom:0!important;
+      border-radius:8px 8px 0 0!important;
+      transition:background-color .14s ease,border-color .14s ease,transform .14s ease;
+    }
+    #hummingProxyApp .tab:hover {
+      background:rgba(255,255,255,.085)!important;
+      transform:translateY(-1px);
+    }
+    #hummingProxyApp .tab.active {
+      background:rgba(255,255,255,.13)!important;
+      border-color:color-mix(in srgb,var(--accent) 48%,rgba(255,255,255,.12))!important;
+      border-bottom-color:transparent!important;
+    }
+    #hummingProxyApp .tab.active::after {
+      content:'';
+      position:absolute;
+      left:10px;
+      right:10px;
+      bottom:0;
+      height:2px;
+      border-radius:2px 2px 0 0;
+      background:var(--accent);
+      pointer-events:none;
+    }
+    #hummingProxyApp .tab .tab-pick {
+      display:flex;
+      align-items:center;
+      gap:7px;
+      width:100%;
+      min-width:0;
+      height:35px;
+      padding:0 7px;
+      color:#eef0f5!important;
+      font-size:12px;
+      text-align:left;
+      text-shadow:none!important;
+      background:transparent!important;
+      border:0!important;
+      box-shadow:none!important;
+      transform:none!important;
+    }
+    #hummingProxyApp .tab .tab-close {
+      display:grid;
+      place-items:center;
+      flex:0 0 24px;
+      width:24px;
+      height:24px;
+      min-width:24px;
+      margin:4px 5px 4px 0;
+      padding:0;
+      color:rgba(245,247,252,.76)!important;
+      background:transparent!important;
+      border:0!important;
+      border-radius:6px!important;
+      box-shadow:none!important;
+      transform:none!important;
+      transition:background-color .12s ease,color .12s ease;
+    }
+    #hummingProxyApp .tab .tab-close:hover {
+      color:#fff!important;
+      background:rgba(255,255,255,.15)!important;
+    }
+    #hummingProxyApp .tab-site-icon {color:var(--accent)!important}
+    #hummingProxyApp .tabs-header #newTab {
+      display:grid;
+      place-items:center;
+      flex:0 0 32px;
+      width:32px;
+      height:30px;
+      min-width:32px;
+      margin:0 0 4px;
+      padding:0;
+      color:#eef0f5!important;
+      background:rgba(255,255,255,.07)!important;
+      border:1px solid rgba(255,255,255,.1)!important;
+      border-radius:7px!important;
+      box-shadow:none!important;
+      transform:none!important;
+      transition:background-color .12s ease,border-color .12s ease;
+    }
+    #hummingProxyApp .tabs-header #newTab:hover {
+      background:color-mix(in srgb,var(--accent) 17%,rgba(255,255,255,.06))!important;
+      border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important;
+    }
+    #hummingProxyApp .viewport-navbar {
+      display:flex;
+      align-items:center;
+      gap:7px;
+      padding:8px 10px;
+      background:rgba(27,30,38,.98)!important;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    #hummingProxyApp .viewport-controls {display:flex;align-items:center;gap:3px}
+    #hummingProxyApp .viewport-controls button,
+    #hummingProxyApp .viewport-navbar>button,
+    #hummingProxyApp .browser-form button {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:34px;
+      height:34px;
+      min-height:34px;
+      margin:0;
+      padding:0 10px;
+      color:#e9ecf2!important;
+      font-size:13px;
+      background:transparent!important;
+      border:1px solid transparent!important;
+      border-radius:8px!important;
+      box-shadow:none!important;
+      text-shadow:none!important;
+      transform:none!important;
+      transition:background-color .12s ease,border-color .12s ease,color .12s ease;
+    }
+    #hummingProxyApp .viewport-controls button:hover,
+    #hummingProxyApp .viewport-navbar>button:hover,
+    #hummingProxyApp .browser-form button:hover {
+      background:rgba(255,255,255,.09)!important;
+      border-color:rgba(255,255,255,.11)!important;
+    }
+    #hummingProxyApp .viewport-controls button:disabled {opacity:.35}
+    #hummingProxyApp .browser-form {
+      display:flex;
+      align-items:center;
+      flex:1 1 auto;
+      gap:6px;
+      min-width:80px;
+    }
+    #hummingProxyApp .browser-form input {
+      width:100%;
+      height:36px;
+      min-height:36px;
+      padding:0 15px;
+      color:#f4f5f8!important;
+      background:rgba(255,255,255,.075)!important;
+      border:1px solid rgba(255,255,255,.13)!important;
+      border-radius:18px!important;
+      font-size:13px;
+      transition:border-color .12s ease,box-shadow .12s ease,background-color .12s ease;
+    }
+    #hummingProxyApp .bookmark-bar {
+      min-height:35px;
+      padding:4px 12px;
+      color:#cbd0da;
+      background:rgba(23,27,35,.98)!important;
+      border-bottom:1px solid rgba(255,255,255,.08)!important;
+    }
+    #hummingProxyApp .bookmark-heading {color:rgba(235,239,247,.62)!important}
+    #hummingProxyApp .bookmark-items .bookmark-link {
+      padding:5px 9px;
+      color:#e4e7ee!important;
+      background:rgba(255,255,255,.055)!important;
+      border:1px solid rgba(255,255,255,.07)!important;
+      border-radius:6px!important;
+      box-shadow:none!important;
+      transition:background-color .12s ease,border-color .12s ease;
+    }
+    #hummingProxyApp .bookmark-items .bookmark-link:hover {
+      background:rgba(255,255,255,.11)!important;
+      border-color:color-mix(in srgb,var(--accent) 32%,transparent)!important;
+    }
+    #hummingProxyApp .empty-tab {
+      background-image:
+        linear-gradient(rgba(9,12,18,.52),rgba(9,12,18,.66)),
+        var(--tab-image),
+        linear-gradient(135deg,var(--color-a),var(--color-b))!important;
+    }
+    #hummingProxyApp .empty-tab-form input {
+      min-height:42px;
+      color:#fff!important;
+      background:rgba(255,255,255,.09)!important;
+      border:1px solid color-mix(in srgb,var(--accent) 55%,rgba(255,255,255,.18))!important;
+      border-radius:9px!important;
+    }
+    #hummingProxyApp .empty-tab-form button {
+      min-width:92px;
+      min-height:42px;
+      margin:0;
+      padding:0 16px;
+      color:#fff!important;
+      background:color-mix(in srgb,var(--accent) 24%,rgba(255,255,255,.08))!important;
+      border:1px solid color-mix(in srgb,var(--accent) 44%,transparent)!important;
+      border-radius:8px!important;
+      box-shadow:none!important;
+      transform:none!important;
+    }
+    #hummingProxyApp .iframe-sandbox-container iframe:not(.hidden) {
+      animation:hp-tab-view-in .13s ease-out both;
+    }
+    #hummingProxyApp .load-progress {
+      width:min(420px,82%);
+      height:4px;
+      border:0;
+      border-radius:99px;
+      overflow:hidden;
+      background:rgba(255,255,255,.16);
+      color:var(--accent);
+    }
+    #hummingProxyApp .load-progress::-webkit-progress-bar {background:rgba(255,255,255,.16)}
+    #hummingProxyApp .load-progress::-webkit-progress-value {background:var(--accent);transition:width .18s ease}
+    #hummingProxyApp .load-progress::-moz-progress-bar {background:var(--accent)}
+    #hummingProxyApp .settings-panel:not(.hidden) {
+      position:fixed!important;
+      inset:50% auto auto 50%!important;
+      z-index:10002!important;
+      width:min(640px,calc(100vw - 28px))!important;
+      max-height:min(82dvh,calc(100dvh - 28px))!important;
+      overflow:auto!important;
+      padding:20px!important;
+      color:#f1f3f8!important;
+      text-align:left!important;
+      background:rgba(25,29,38,.975)!important;
+      border:1px solid color-mix(in srgb,var(--accent) 42%,rgba(255,255,255,.16))!important;
+      border-radius:14px!important;
+      box-shadow:0 24px 72px rgba(0,0,0,.48)!important;
+      backdrop-filter:blur(13px) saturate(125%);
+      -webkit-backdrop-filter:blur(13px) saturate(125%);
+      transform:translate(-50%,-50%)!important;
+      animation:hp-settings-in .15s ease-out both;
+      overscroll-behavior:contain;
+    }
+    #hummingProxyApp .settings-head {
+      position:sticky;
+      top:-20px;
+      z-index:2;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin:-20px -20px 12px!important;
+      padding:15px 20px 13px!important;
+      background:rgba(25,29,38,.985);
+      border-bottom:1px solid rgba(255,255,255,.09);
+    }
+    #hummingProxyApp .settings-head h2 {font-size:19px;font-weight:650;color:#f7f8fb}
+    #hummingProxyApp .settings-head button {
+      min-width:32px;
+      width:32px;
+      height:32px;
+      padding:0;
+      color:#edf0f5!important;
+      background:rgba(255,255,255,.07)!important;
+      border:1px solid rgba(255,255,255,.1)!important;
+      border-radius:8px!important;
+      box-shadow:none!important;
+    }
+    #hummingProxyApp .settings-panel .field {
+      gap:7px;
+      margin:13px 0;
+      color:#e7eaf1;
+      font-size:13px;
+    }
+    #hummingProxyApp .settings-panel .field input,
+    #hummingProxyApp .settings-panel .field select {
+      width:100%;
+      min-width:0;
+      min-height:38px;
+      padding:8px 10px;
+      color:#f2f4f8!important;
+      background:rgba(255,255,255,.065)!important;
+      border:1px solid rgba(255,255,255,.14)!important;
+      border-radius:8px!important;
+      font:inherit;
+    }
+    #hummingProxyApp .settings-panel .field select option {
+      color:#171a20;
+      background:#f5f6f8;
+    }
+    #hummingProxyApp .settings-panel .toggle {
+      gap:14px;
+      padding:12px 0;
+      color:#edf0f5;
+      border-top:1px solid rgba(255,255,255,.09);
+    }
+    #hummingProxyApp .settings-panel .toggle small,
+    #hummingProxyApp .settings-panel .settings-note {
+      color:rgba(225,230,240,.62)!important;
+      font-size:11px;
+      line-height:1.45;
+    }
+    #hummingProxyApp .settings-panel input[type="checkbox"],
+    #hummingProxyApp .settings-panel input[type="range"] {
+      accent-color:var(--accent)!important;
+    }
+    #hummingProxyApp .settings-panel button {
+      min-height:34px;
+      margin:4px 4px 4px 0;
+      padding:7px 11px;
+      color:#eef1f6;
+      background:rgba(255,255,255,.075);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:8px;
+      box-shadow:none;
+      font-size:12px;
+      transform:none;
+      transition:background-color .12s ease,border-color .12s ease;
+    }
+    #hummingProxyApp .settings-panel button:hover {
+      background:color-mix(in srgb,var(--accent) 16%,rgba(255,255,255,.08));
+      border-color:color-mix(in srgb,var(--accent) 38%,transparent);
+    }
+    #hummingProxyApp:has(#settings:not(.hidden))::after {
+      content:'';
+      position:fixed;
+      inset:0;
+      z-index:10001;
+      background:rgba(5,7,12,.48);
+      backdrop-filter:blur(2px);
+      -webkit-backdrop-filter:blur(2px);
+      pointer-events:auto;
+    }
+    #hummingProxyApp.no-motion .tab,
+    #hummingProxyApp.no-motion .tab .tab-close,
+    #hummingProxyApp.no-motion .settings-panel,
+    #hummingProxyApp.no-motion .iframe-sandbox-container iframe,
+    #hummingProxyApp.no-motion .load-progress::-webkit-progress-value,
+    #hummingProxyApp.no-motion .load-progress::-moz-progress-bar {
+      animation:none!important;
+      transition:none!important;
+    }
+    #hummingProxyApp.hb-low-power-ui .settings-panel,
+    #hummingProxyApp.hb-low-power-ui .browser {
+      backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;
+      box-shadow:none!important;
+    }
+    #hummingProxyApp.hb-low-power-ui:has(#settings:not(.hidden))::after {
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
+    }
+    @keyframes hp-settings-in {
+      from {opacity:0;transform:translate(-50%,-48%) scale(.985)}
+      to {opacity:1;transform:translate(-50%,-50%) scale(1)}
+    }
+    @keyframes hp-tab-view-in {
+      from {opacity:.92;transform:translateY(3px)}
+      to {opacity:1;transform:translateY(0)}
+    }
+    @media(max-width:690px) {
+      #hummingProxyApp .settings-panel:not(.hidden) {
+        width:calc(100vw - 18px)!important;
+        max-height:calc(100dvh - 18px)!important;
+        padding:14px!important;
+      }
+      #hummingProxyApp .settings-head {top:-14px;margin:-14px -14px 10px!important;padding:12px 14px!important}
+      #hummingProxyApp .viewport-navbar {flex-wrap:wrap}
+      #hummingProxyApp .browser-form {order:2;flex-basis:100%}
+      #hummingProxyApp .tab {flex-basis:140px;min-width:92px}
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #hummingProxyApp .tab,
+      #hummingProxyApp .settings-panel,
+      #hummingProxyApp .iframe-sandbox-container iframe,
+      #hummingProxyApp .load-progress::-webkit-progress-value {
+        animation:none!important;
+        transition:none!important;
+      }
+    }
+  `;
+  document.head.append(style);
+}
+
 applyAppearance();
+installChromeLiteBrowserSkin();
 if(directIntegrated){
   window.addEventListener('hummingbird-settings-updated',syncDirectSiteAppearance);
 }
@@ -1036,11 +1452,48 @@ for (const inputId of ['address','browserAddress','emptyTabAddress']) {
     input.form?.requestSubmit();
   });
 }
-if($('settingsBtn'))$('settingsBtn').onclick=()=>{$('settings').classList.toggle('hidden');updateCustomSearchUrl();refreshTor();};
+let settingsFocusReturn=null;
+function setSettingsVisible(visible){
+  const panel=$('settings');
+  if(!panel)return;
+  const open=visible===true;
+  const wasOpen=!panel.classList.contains('hidden');
+  if(open&&!wasOpen)settingsFocusReturn=document.activeElement;
+  panel.classList.toggle('hidden',!open);
+  panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-modal','true');
+  panel.setAttribute('aria-label','HummingProxy settings');
+  for(const id of ['settingsBtn','browserSettings']){
+    const button=$(id);
+    if(button)button.setAttribute('aria-expanded',String(open));
+  }
+  if(open){
+    updateCustomSearchUrl();
+    void refreshTor();
+    $('closeSettings')?.focus({preventScroll:true});
+  }else if(wasOpen){
+    const target=settingsFocusReturn;
+    settingsFocusReturn=null;
+    if(target instanceof HTMLElement&&target.isConnected)target.focus({preventScroll:true});
+  }
+}
+function toggleSettings(){setSettingsVisible($('settings')?.classList.contains('hidden'));}
+if($('settingsBtn'))$('settingsBtn').onclick=toggleSettings;
 if($('copySearchUrl'))$('copySearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('customSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Custom search URL copied');}catch{const field=$('customSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Custom search URL copied');}catch{status('Select and copy the search URL manually');}}};
 if($('copyIframeSearchUrl'))$('copyIframeSearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('iframeSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Iframe search URL copied');}catch{const field=$('iframeSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Iframe search URL copied');}catch{status('Select and copy the iframe search URL manually');}}};
-if($('browserSettings'))$('browserSettings').onclick=()=>{$('settings').classList.toggle('hidden');updateCustomSearchUrl();refreshTor();};
-if($('closeSettings'))$('closeSettings').onclick=()=>$('settings').classList.add('hidden');
+if($('browserSettings'))$('browserSettings').onclick=toggleSettings;
+if($('closeSettings'))$('closeSettings').onclick=()=>setSettingsVisible(false);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('settings')?.classList.contains('hidden')){
+    event.preventDefault();
+    setSettingsVisible(false);
+  }
+});
+document.addEventListener('pointerdown',event=>{
+  const panel=$('settings');
+  if(!panel||panel.classList.contains('hidden'))return;
+  if(event.target===appRoot)setSettingsVisible(false);
+});
 
 if($('clearSiteData'))$('clearSiteData').onclick=async()=>{
   if(!confirm('Clear ALL HummingProxy data for '+location.origin+'? This removes saved tabs, bookmarks, settings, customizations, cached files, and Scramjet cookies for sites opened in the proxy. You will be signed out of Google and other sites inside HummingProxy. This cannot be undone.'))return;
