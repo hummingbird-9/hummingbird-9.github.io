@@ -1,2 +1,2 @@
-WISP server URL. Prefer Anura; HummingWeb measures both public relays and selects the faster one.
+WISP server URL. HummingProxy uses the configured relay directly to avoid startup WebSocket probes.
 WISP URL: wss://anura.pro/
