@@ -18,6 +18,7 @@
     background: 'charcoal',
     backgroundStyle: 'moving',
     movingBackground: 'flurry',
+    homeFlurryEnabled: false,
     spaceBackground: 'andromeda',
     landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
@@ -218,6 +219,7 @@
       background,
       backgroundStyle,
       movingBackground,
+      homeFlurryEnabled: source.homeFlurryEnabled === true,
       spaceBackground,
       landscapeBackground,
       autoAccent,
@@ -470,8 +472,16 @@
   let backgroundRuntimeLoadingKey = '';
   let backgroundRuntimeStyleLink = null;
 
+  function effectiveBackgroundStyle() {
+    const onHomePage = document.body?.classList.contains('home-page') === true;
+    const flurrySelected = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+    return onHomePage && flurrySelected && settings.homeFlurryEnabled !== true
+      ? 'gradient'
+      : settings.backgroundStyle;
+  }
+
   function ensureMovingBackgroundRuntime() {
-    const mode = settings.backgroundStyle;
+    const mode = effectiveBackgroundStyle();
     let spec = null;
     if (mode === 'moving') {
       const effect = settings.movingBackground === 'snowing-lake' ? 'snowing-lake' : 'flurry';
@@ -666,14 +676,15 @@
       const pageBackground = computedImage && computedImage !== 'none'
         ? computedImage
         : (bodyStyle.backgroundColor || baseColor || backgroundSampleColor());
-      const backgroundMotion = settings.backgroundStyle === 'gradient'
+      const activeBackgroundStyle = effectiveBackgroundStyle();
+      const backgroundMotion = activeBackgroundStyle === 'gradient'
         && !settings.lightweight
         && !settings.reducedMotion;
       const appearance = {
         baseColor: bodyStyle.getPropertyValue('--liquid-base').trim() || baseColor || backgroundSampleColor(),
         accent: rootStyle.getPropertyValue('--accent').trim() || bodyStyle.getPropertyValue('--accent').trim() || '#A1FCA7',
         background: settings.background,
-        backgroundStyle: settings.backgroundStyle,
+        backgroundStyle: activeBackgroundStyle,
         movingBackground: settings.movingBackground,
         spaceBackground: settings.spaceBackground,
         pageBackground,
@@ -716,12 +727,13 @@
       'liquid-glass-controls', 'no-glass', 'surface-glass', 'surface-solid', 'surface-minimal', 'surface-flat',
       'reduced-motion', 'compact-cards', 'hide-game-thumbnails'
     );
-    const backgroundStyle = settings.backgroundStyle === 'landscapes'
+    const selectedBackgroundStyle = settings.backgroundStyle === 'landscapes'
       ? 'space'
       : (['gradient', 'flat', 'liquid', 'image', 'moving', 'space'].includes(settings.backgroundStyle)
         ? settings.backgroundStyle : DEFAULTS.backgroundStyle);
-    settings.backgroundStyle = backgroundStyle;
-    if (normalizeBackgroundForStyle(backgroundStyle)) saveSettings();
+    settings.backgroundStyle = selectedBackgroundStyle;
+    if (normalizeBackgroundForStyle(selectedBackgroundStyle)) saveSettings();
+    const backgroundStyle = effectiveBackgroundStyle();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
     // The saved brightness preference is left untouched and resumes on other backgrounds.
@@ -930,7 +942,7 @@
   }
 
   function backgroundSampleColor() {
-    if (['moving', 'space'].includes(settings.backgroundStyle)) return '#142336';
+    if (['moving', 'space'].includes(effectiveBackgroundStyle())) return '#142336';
     const samples = {
       classic: '#1a5d1a', forest: '#164b2a', midnight: '#243954', slate: '#354655',
       sunrise: '#9b5941', ocean: '#164b58', charcoal: '#30363b', lavender: '#6b5f80',
@@ -1048,12 +1060,13 @@
   function applyBackgroundReadability(body) {
     // The image presets need their own contrast hint: their color sample is not
     // representative of the photo's overall brightness.
+    const activeBackgroundStyle = effectiveBackgroundStyle();
     const brightPhoto =
-      (settings.backgroundStyle === 'space'
+      (activeBackgroundStyle === 'space'
         && ['bliss', 'blue-aurora', 'pink-aurora', 'macos-half-dome', 'yosemite-lake'].includes(settings.spaceBackground)) ||
-      (settings.backgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake');
-    const brightUploadedImage = settings.backgroundStyle === 'image' && customBackgroundImageIsLight;
-    const flurryBackground = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+      (activeBackgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake');
+    const brightUploadedImage = activeBackgroundStyle === 'image' && customBackgroundImageIsLight;
+    const flurryBackground = activeBackgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     const isLight = !flurryBackground && (
       settings.brightness === 'light'
       || brightPhoto
@@ -1188,6 +1201,10 @@
               <option value="snowing-lake">Snowing Lake</option>
             </select>
           </label>
+          <div id="homeFlurryOption" class="settings-subsection" hidden>
+            <label class="settings-check"><input id="settingHomeFlurryEnabled" type="checkbox"><span>Run Flurry on the Home page</span></label>
+            <p class="settings-description">Off by default on Home. Other pages keep the selected moving background.</p>
+          </div>
           <div class="settings-field settings-background-field"><span>Background</span>
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
@@ -1335,7 +1352,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingSpaceBackground: 'spaceBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
+      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingHomeFlurryEnabled: 'homeFlurryEnabled', settingSpaceBackground: 'spaceBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -1440,6 +1457,8 @@
     picker.hidden = isSpecialBackground;
     const movingField = document.getElementById('movingBackgroundField');
     if (movingField) movingField.hidden = mode !== 'moving';
+    const homeFlurryOption = document.getElementById('homeFlurryOption');
+    if (homeFlurryOption) homeFlurryOption.hidden = mode !== 'moving' || settings.movingBackground !== 'flurry';
     const spaceField = document.getElementById('spaceBackgroundField');
     if (spaceField) spaceField.hidden = mode !== 'space';
     const liquidGlassField = document.getElementById('liquidGlassBackgroundField');
@@ -2082,7 +2101,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingHomeFlurryEnabled: settings.homeFlurryEnabled, settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur,
