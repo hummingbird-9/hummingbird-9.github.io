@@ -1162,6 +1162,84 @@
   }
 </style>
 
+
+<style id="hummingWebFinalControlFinish">
+  /* Match the main site's standard button surface instead of the old translucent mint preset. */
+  #hummingProxyApp.hummingproxy-embedded :is(
+    button:not(.tab-pick):not(.tab-close),
+    .utility-btn,
+    .open-page-btn
+  ) {
+    color:var(--page-text) !important;
+    border:1px solid var(--panel-border) !important;
+    border-radius:999px !important;
+    background:var(--panel) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.08) !important;
+    backdrop-filter:saturate(145%) blur(var(--glass-blur)) !important;
+    -webkit-backdrop-filter:saturate(145%) blur(var(--glass-blur)) !important;
+    text-shadow:none !important;
+    filter:none !important;
+    transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded :is(
+    button:not(.tab-pick):not(.tab-close),
+    .utility-btn,
+    .open-page-btn
+  ):hover {
+    border-color:var(--accent) !important;
+    background:var(--panel) !important;
+    color:var(--page-text) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 18px rgba(0,0,0,.08) !important;
+    transform:translateY(-1px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded :is(
+    #go,#openTabs,#settingsBtn,#diagnosticsBtn,
+    .empty-tab-form button,.browser-form button,
+    .viewport-controls button,.viewport-navbar > button,
+    #newTab,#closeBrowserWindow,.settings-head button
+  ) {
+    border-radius:999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded :is(
+    .search-bar,.browser-form input,.empty-tab-form input,
+    .settings-panel input:not([type="checkbox"]):not([type="range"]),
+    .settings-panel select,.custom-search-setting input,
+    .browser-display-settings select
+  ) {
+    border-radius:999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab {
+    border-radius:999px 999px 0 0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab .tab-pick,
+  #hummingProxyApp.hummingproxy-embedded .tab .tab-close {
+    border-radius:999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser {
+    border-radius:28px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .settings-panel:not(.hidden),
+  #hummingProxyApp.hummingproxy-embedded .diagnostics-panel:not(.hidden),
+  #hummingProxyApp.hummingproxy-embedded .recovery-help:not(.hidden) {
+    border-radius:28px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .settings-head {
+    border-radius:28px 28px 0 0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded :is(.custom-search-setting,.browser-display-settings) {
+    border-radius:24px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded input[type="checkbox"],
+  #hummingProxyApp.hummingproxy-embedded input[type="range"] {
+    accent-color:var(--accent) !important;
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #hummingProxyApp.hummingproxy-embedded :is(button,.tab,.bookmark-link) {
+      transition:none !important;
+    }
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -1228,7 +1306,7 @@
                 <input id="browserAddress" type="text" autocomplete="off" spellcheck="false" aria-label="Browser address">
                 <button type="submit">Go</button>
               </form>
-              <button id="browserSettings" type="button" title="Settings">⚙</button>
+              <button id="browserSettings" type="button" title="Settings" aria-label="Settings">Settings</button>
               <button id="bookmarkToggle" type="button" title="Bookmark this page">☆</button>
             </nav>
             <div id="bookmarkBar" class="bookmark-bar hidden"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
@@ -1311,6 +1389,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261213-hurl-v1"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v4"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v5"></script>
 </body>
 </html>
