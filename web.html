@@ -1275,9 +1275,8 @@
           <section class="browser-display-settings" aria-label="Browser display">
             <h3>Browser display</h3>
             <label class="field">Tab layout<select id="tabLayout"><option value="top">Tabs across the top</option><option value="left">Vertical tabs on the left</option><option value="right">Vertical tabs on the right</option><option value="bottom">Tabs across the bottom</option></select></label>
-            <label class="toggle"><span>Animate tabs and transitions<small>Turn off motion for a simpler, lighter interface.</small></span><input id="motion" type="checkbox" checked></label>
             <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
-            <p class="settings-note">The main website controls the shared background, accent color, font, button styling, and corner shape. HummingWeb follows those settings automatically.</p>
+            <p class="settings-note">HummingWeb follows the main website's theme, accent color, page background, typography, and motion preferences. Only the blank new-tab image is customized here.</p>
           </section>
           <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Last resort only. Removes local tabs, bookmarks, customizations, cache, IndexedDB (including saved Google sign-in cookies), and proxy service workers. You will need to sign in to sites in HummingProxy again.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
           <p class="settings-note">Scramjet 2 saves proxied-site sign-in cookies, including Google sign-in, in this site's IndexedDB. Hard refreshes and normal deployments keep them. Clearing this site's data removes them and resets local proxy tabs, bookmarks, settings, and customizations. Because the proxy and site share this hostname, it may also reset the main site's stored preferences. Tor requires the Docker backend and may start slowly.</p>
