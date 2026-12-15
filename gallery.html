@@ -87,12 +87,33 @@
       border-radius: 4px 4px 0 0;
     }
     .applications-grid {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 18px;
       width: min(1100px, 100%);
       margin: 18px auto 0;
       padding: 0 10px;
+    }
+    .applications-grid .game-card {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      border-radius: 4px;
+    }
+    .applications-grid .game-thumbnail-wrap {
+      border-radius: 4px;
+    }
+    .applications-grid .game-thumbnail-placeholder {
+      font-size: 2.2rem;
+      letter-spacing: .08em;
+    }
+    @media (max-width: 760px) {
+      .applications-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 500px) {
+      .applications-grid { grid-template-columns: minmax(0, 1fr); }
     }
     .applications-total {
       width: min(1100px, calc(100% - 24px));
@@ -177,16 +198,8 @@
       </form>
     </div>
 
-    <p id="applicationsTotal" class="applications-total" aria-live="polite">1 matching application</p>
-    <section class="applications-grid" aria-label="Applications and projects">
-      <article id="moonlightWebCard" class="game-card" tabindex="0" role="button" aria-label="Open Moonlight Web application">
-        <div class="game-thumbnail-wrap">
-          <img class="game-thumbnail" src="img/moonlight-web-cover.webp" alt="Moonlight Web cover" loading="eager" decoding="async" fetchpriority="high">
-        </div>
-        <h3>Moonlight Web</h3>
-        <p>Universal browser-based Moonlight streaming client and host connector.</p>
-        <a class="game-folder-name application-repo-link" id="applicationRepoLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="View the project source on GitHub">Loading repository…</a>
-      </article>
+    <p id="applicationsTotal" class="applications-total" aria-live="polite">Loading projects…</p>
+    <section id="applicationsGrid" class="applications-grid" aria-label="Applications and projects">
       <p id="applicationsEmpty" class="applications-empty" hidden>No applications match that search.</p>
     </section>
 
@@ -203,15 +216,14 @@
     <p id="applicationStatus" class="applications-total" role="status" aria-live="polite" hidden></p>
   </main>
 
-  <script src="global-utils.js?v=20261213-hurl-footer-v3"></script>
+  <script src="global-utils.js?v=20261215-project-gallery-nav-v1"></script>
   <script>
   (() => {
     'use strict';
 
     const PROJECTS_ORIGIN = 'https://ghp.hummingbird.rf.gd/';
     const REPOSITORIES_CONFIG_URL = new URL('html/applications-projects/repos.json', window.location.href).href;
-    const card = document.getElementById('moonlightWebCard');
-    const sourceLink = document.getElementById('applicationRepoLink');
+    const grid = document.getElementById('applicationsGrid');
     const searchInput = document.getElementById('applicationsSearch');
     const searchForm = document.getElementById('applicationsSearchForm');
     const total = document.getElementById('applicationsTotal');
@@ -224,6 +236,8 @@
     const openTabButton = document.getElementById('openApplicationTab');
     let searchTimer = null;
     let activeApplicationUrl = '';
+    let activeProject = null;
+    let projects = [];
 
     function parseGitHubRepository(value) {
       try {
@@ -238,34 +252,104 @@
 
         const sourceUrl = 'https://github.com/' +
           encodeURIComponent(owner) + '/' + encodeURIComponent(name);
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const applicationUrl = new URL(encodeURIComponent(name) + '/', PROJECTS_ORIGIN).href;
-        return { owner, name, fullName: owner + '/' + name, sourceUrl, applicationUrl };
+        return { owner, name, slug, fullName: owner + '/' + name, sourceUrl, applicationUrl };
       } catch (_) {
         return null;
       }
     }
 
-    async function loadProjectRepository() {
-      const response = await fetch(REPOSITORIES_CONFIG_URL, { cache: 'no-store' });
-      if (!response.ok) throw new Error('Repository list returned HTTP ' + response.status + '.');
-      const config = await response.json();
-      const links = Array.isArray(config.repo_links) ? config.repo_links : [];
-      const repository = links.map(parseGitHubRepository).find(Boolean);
-      if (!repository) throw new Error('No valid GitHub repository URL was found in repos.json.');
-      sourceLink.href = repository.sourceUrl;
-      sourceLink.textContent = repository.fullName;
-      sourceLink.setAttribute('aria-label', 'View ' + repository.fullName + ' on GitHub');
-      card.setAttribute('aria-label', 'Open Moonlight Web from ' + repository.name);
-      applySearch();
-      return repository;
+    function formatProjectTitle(name) {
+      const compact = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (compact === 'anuraos') return 'AnuraOS';
+      if (compact === 'moonlightwebapp' || compact === 'moonlightuniversal') return 'Moonlight Web';
+      return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
     }
 
-    const repositoryPromise = loadProjectRepository().catch(error => {
-      console.error('Could not load the Moonlight Web repository setting:', error);
-      sourceLink.textContent = 'Repository unavailable';
-      showStatus('Could not read the project repository list: ' + error.message);
-      return null;
-    });
+    function projectInitials(title) {
+      const words = title.split(/\s+/).filter(Boolean);
+      if (words.length > 1) return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
+      return (words[0] || '?').slice(0, 2).toUpperCase();
+    }
+
+    async function addRepositoryDetails(repository) {
+      const project = {
+        ...repository,
+        title: formatProjectTitle(repository.name),
+        description: 'Open this project to view it, or visit its GitHub repository.',
+        card: null
+      };
+
+      try {
+        const response = await fetch(
+          'https://api.github.com/repos/' + encodeURIComponent(repository.owner) + '/' + encodeURIComponent(repository.name),
+          { headers: { Accept: 'application/vnd.github+json' } }
+        );
+        if (response.ok) {
+          const metadata = await response.json();
+          if (metadata.description) project.description = metadata.description;
+        }
+      } catch (error) {
+        console.warn('Could not load GitHub description for ' + repository.fullName, error);
+      }
+      return project;
+    }
+
+    function createProjectCard(project) {
+      const card = document.createElement('article');
+      card.className = 'game-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', 'Open ' + project.title);
+      card.dataset.project = project.slug;
+
+      const thumbnailWrap = document.createElement('div');
+      thumbnailWrap.className = 'game-thumbnail-wrap';
+      if (project.name.toLowerCase().includes('moonlight')) {
+        const image = document.createElement('img');
+        image.className = 'game-thumbnail';
+        image.src = 'img/moonlight-web-cover.webp';
+        image.alt = project.title + ' cover';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        thumbnailWrap.appendChild(image);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'game-thumbnail-placeholder';
+        placeholder.textContent = projectInitials(project.title);
+        placeholder.setAttribute('aria-hidden', 'true');
+        thumbnailWrap.appendChild(placeholder);
+      }
+
+      const title = document.createElement('h3');
+      title.textContent = project.title;
+      const description = document.createElement('p');
+      description.textContent = project.description;
+      const sourceLink = document.createElement('a');
+      sourceLink.className = 'game-folder-name application-repo-link';
+      sourceLink.href = project.sourceUrl;
+      sourceLink.target = '_blank';
+      sourceLink.rel = 'noopener noreferrer';
+      sourceLink.textContent = project.fullName;
+      sourceLink.setAttribute('aria-label', 'View ' + project.fullName + ' on GitHub');
+
+      card.append(thumbnailWrap, title, description, sourceLink);
+      card.addEventListener('click', event => {
+        if (event.target instanceof Element && event.target.closest('.application-repo-link')) return;
+        openApplication(project);
+      });
+      card.addEventListener('keydown', event => {
+        if (event.target !== card) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openApplication(project);
+        }
+      });
+      sourceLink.addEventListener('click', event => event.stopPropagation());
+      project.card = card;
+      grid.insertBefore(card, empty);
+    }
 
     function showStatus(message) {
       status.textContent = message;
@@ -274,15 +358,21 @@
 
     function applySearch() {
       const query = searchInput.value.trim().toLowerCase();
-      const repositoryText = sourceLink.textContent || '';
-      const searchable = (
-        'moonlight web universal browser-based moonlight streaming client host connector ' +
-        repositoryText.toLowerCase()
-      );
-      const matches = !query || searchable.includes(query);
-      card.hidden = !matches;
-      empty.hidden = matches;
-      total.textContent = matches ? '1 matching application' : '0 matching applications';
+      let matches = 0;
+      for (const project of projects) {
+        const searchable = [
+          project.title,
+          project.description,
+          project.fullName,
+          project.name,
+          project.owner
+        ].join(' ').toLowerCase();
+        const visible = !query || searchable.includes(query);
+        project.card.hidden = !visible;
+        if (visible) matches++;
+      }
+      empty.hidden = matches !== 0;
+      total.textContent = matches + ' matching project' + (matches === 1 ? '' : 's');
     }
 
     function runSearchNow() {
@@ -293,53 +383,48 @@
       applySearch();
     }
 
-    function updateApplicationAddress(open) {
+    function updateApplicationAddress(open, project) {
       const url = new URL(window.location.href);
-      if (open) url.searchParams.set('application', 'moonlight-web');
+      if (open && project) url.searchParams.set('application', project.slug);
       else url.searchParams.delete('application');
       window.history.replaceState(
-        { ...(window.history.state || {}), activeApplication: open ? 'moonlight-web' : null },
+        { ...(window.history.state || {}), activeApplication: open && project ? project.slug : null },
         '',
         url.pathname + url.search + url.hash
       );
     }
 
-    function createApplicationFrame(repository) {
+    function createApplicationFrame(project) {
       frameWrap.replaceChildren();
       const frame = document.createElement('iframe');
       frame.id = 'gameFrame';
-      frame.title = 'Moonlight Web — ' + repository.name;
+      frame.title = project.title;
       frame.allow = 'autoplay; fullscreen; gamepad; clipboard-read; clipboard-write';
       frame.setAttribute('allowfullscreen', '');
-      frame.src = repository.applicationUrl;
+      frame.src = project.applicationUrl;
       frameWrap.appendChild(frame);
       return frame;
     }
 
-    async function openApplication() {
-      if (viewer.classList.contains('is-open')) return;
+    function openApplication(project) {
+      if (viewer.classList.contains('is-open') || !project) return;
       showStatus('');
-      const repository = await repositoryPromise;
-      if (!repository) {
-        showStatus('Moonlight Web could not open because its repository URL was not available.');
-        return;
-      }
-
-      activeApplicationUrl = repository.applicationUrl;
-      updateApplicationAddress(true);
-      viewerTitle.textContent = 'Moonlight Web — ' + repository.name;
+      activeProject = project;
+      activeApplicationUrl = project.applicationUrl;
+      updateApplicationAddress(true, project);
+      viewerTitle.textContent = project.title;
       document.body.classList.add('game-viewer-open');
       document.body.style.overflow = 'hidden';
       window.HBMovingBackgrounds?.pause?.();
       viewer.classList.add('is-open');
       viewer.setAttribute('aria-hidden', 'false');
-      createApplicationFrame(repository);
+      createApplicationFrame(project);
       closeButton.focus();
     }
 
     function closeApplication() {
       if (!viewer.classList.contains('is-open')) return;
-      updateApplicationAddress(false);
+      updateApplicationAddress(false, null);
       viewer.classList.remove('is-open');
       viewer.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('game-viewer-open');
@@ -351,9 +436,42 @@
       }
       activeApplicationUrl = '';
       window.HBMovingBackgrounds?.resume?.();
-      card.focus();
+      const returnCard = activeProject?.card;
+      activeProject = null;
+      returnCard?.focus();
     }
 
+    async function loadProjects() {
+      const response = await fetch(REPOSITORIES_CONFIG_URL, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Repository list returned HTTP ' + response.status + '.');
+      const config = await response.json();
+      const links = Array.isArray(config.repo_links) ? config.repo_links : [];
+      const repositories = links.map(parseGitHubRepository).filter(Boolean);
+      const seen = new Set();
+      const uniqueRepositories = repositories.filter(repository => {
+        const key = repository.fullName.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (!uniqueRepositories.length) throw new Error('No valid GitHub repository URLs were found in repos.json.');
+
+      projects = await Promise.all(uniqueRepositories.map(addRepositoryDetails));
+      for (const project of projects) createProjectCard(project);
+      applySearch();
+
+      const requested = new URLSearchParams(window.location.search).get('application');
+      if (requested) {
+        const target = projects.find(project =>
+          project.slug === requested ||
+          (requested === 'moonlight-web' && project.name.toLowerCase().includes('moonlight'))
+        );
+        if (target) openApplication(target);
+      }
+      return projects;
+    }
+
+    searchInput.value = new URLSearchParams(window.location.search).get('q') || '';
     searchInput.addEventListener('input', () => {
       if (searchTimer !== null) clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
@@ -371,19 +489,6 @@
         runSearchNow();
       }
     });
-
-    card.addEventListener('click', event => {
-      if (event.target.closest('.application-repo-link')) return;
-      openApplication();
-    });
-    card.addEventListener('keydown', event => {
-      if (event.target !== card) return;
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openApplication();
-      }
-    });
-    sourceLink.addEventListener('click', event => event.stopPropagation());
     closeButton.addEventListener('click', closeApplication);
     openTabButton.addEventListener('click', () => {
       if (activeApplicationUrl) window.open(activeApplicationUrl, '_blank', 'noopener,noreferrer');
@@ -402,11 +507,12 @@
       }
     });
 
-    searchInput.value = new URLSearchParams(window.location.search).get('q') || '';
-    applySearch();
-    if (new URLSearchParams(window.location.search).get('application') === 'moonlight-web') {
-      openApplication();
-    }
+    loadProjects().catch(error => {
+      console.error('Could not load Applications and Projects:', error);
+      total.textContent = '0 matching projects';
+      empty.hidden = false;
+      showStatus('Could not load the project repository list: ' + error.message);
+    });
   })();
   </script>
 </body>
