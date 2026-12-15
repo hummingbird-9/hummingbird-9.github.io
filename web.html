@@ -1240,6 +1240,32 @@
   }
 </style>
 
+
+<style id="hummingWebTabPillSpecificityFix">
+  /* The legacy tab selectors were more specific than the original pill rules. */
+  #hummingProxyApp.hummingproxy-embedded .browser .tab .tab-pick,
+  #hummingProxyApp.hummingproxy-embedded .browser .tab .tab-close {
+    border-radius:999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser .tab {
+    border-radius:999px 999px 0 0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tabs-header #newTab,
+  #hummingProxyApp.hummingproxy-embedded .tabs-header #closeBrowserWindow,
+  #hummingProxyApp.hummingproxy-embedded .viewport-navbar .viewport-controls button,
+  #hummingProxyApp.hummingproxy-embedded .viewport-navbar > button,
+  #hummingProxyApp.hummingproxy-embedded .viewport-navbar .browser-form button,
+  #hummingProxyApp.hummingproxy-embedded .settings-head button {
+    border-radius:999px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .settings-panel .field input,
+  #hummingProxyApp.hummingproxy-embedded .settings-panel .field select,
+  #hummingProxyApp.hummingproxy-embedded .settings-panel .custom-search-setting input,
+  #hummingProxyApp.hummingproxy-embedded .browser-display-settings select {
+    border-radius:999px !important;
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -1389,6 +1415,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261213-hurl-v1"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v5"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v6"></script>
 </body>
 </html>
