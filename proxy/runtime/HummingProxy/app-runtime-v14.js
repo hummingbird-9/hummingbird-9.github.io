@@ -1944,6 +1944,180 @@ if($('refreshDiagnostics'))$('refreshDiagnostics').onclick=()=>void refreshDiagn
 if($('copyDiagnostics'))$('copyDiagnostics').onclick=async()=>{const content=await diagnosticsText();try{await navigator.clipboard.writeText(content);status('Diagnostics copied');}catch{const area=document.createElement('textarea');area.value=content;document.body.append(area);area.select();document.execCommand('copy');area.remove();status('Diagnostics copy attempted');}};
 if($('recoveryDismiss'))$('recoveryDismiss').onclick=hideRecovery;
 if($('recoveryRetry'))$('recoveryRetry').onclick=()=>location.reload();
+
+let hummingSuggestionSequence=0;
+function installGoogleSearchSuggestions(){
+  if(window.__hummingSearchSuggestionsInstalled)return;
+  window.__hummingSearchSuggestionsInstalled=true;
+  const style=document.createElement('style');
+  style.id='hummingGoogleSearchSuggestions';
+  style.textContent=[
+    "#hummingProxyApp .hp-autocomplete-wrap{position:relative;z-index:80;flex:1 1 auto;min-width:0;width:100%}",
+    "#hummingProxyApp #searchForm>.hp-autocomplete-wrap{flex:0 0 auto;width:100%}",
+    "#hummingProxyApp #browserForm .hp-autocomplete-wrap{flex:1 1 auto;width:auto}",
+    "#hummingProxyApp .empty-tab-form>.hp-autocomplete-wrap{flex:1 1 auto;width:auto}",
+    "#hummingProxyApp .hp-autocomplete-wrap>.hp-suggestions{display:none;position:absolute;z-index:15000;left:0;right:0;top:calc(100% + 6px);max-height:min(340px,52vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;color:#e8eaed;background:rgba(31,33,39,.985);border:1px solid rgba(255,255,255,.13);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.42);text-align:left;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}",
+    "#hummingProxyApp .hp-autocomplete-wrap[data-suggestions-open=true]>.hp-suggestions{display:block}",
+    "#hummingProxyApp .hp-suggestion{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;min-height:38px!important;height:auto!important;margin:0!important;padding:8px 11px!important;text-align:left!important;color:#e8eaed!important;background:transparent!important;border:0!important;border-radius:7px!important;box-shadow:none!important;font:400 14px/1.35 Arial,sans-serif!important;text-shadow:none!important;transform:none!important;cursor:pointer!important}",
+    "#hummingProxyApp .hp-suggestion:hover,#hummingProxyApp .hp-suggestion[aria-selected=true]{background:rgba(255,255,255,.105)!important}",
+    "#hummingProxyApp .hp-suggestion-icon{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;color:rgba(232,234,237,.62);font:400 18px/18px Arial,sans-serif}",
+    "#hummingProxyApp .hp-suggestion-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    "#hummingProxyApp .hp-suggestions::-webkit-scrollbar{width:6px}",
+    "#hummingProxyApp .hp-suggestions::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:8px}",
+    "@media(prefers-reduced-motion:reduce){#hummingProxyApp .hp-suggestion{transition:none!important}}"
+  ].join("");
+  document.head.append(style);
+
+  const inputs=['address','browserAddress','emptyTabAddress'].map(id=>$(id)).filter(Boolean);
+  const hideAll=()=>inputs.forEach(input=>input._hpAutocomplete?.hide());
+  inputs.forEach(input=>{
+    if(input.dataset.hpAutocomplete==='true')return;
+    input.dataset.hpAutocomplete='true';
+    const wrapper=document.createElement('div');
+    wrapper.className='hp-autocomplete-wrap';
+    input.parentNode.insertBefore(wrapper,input);
+    wrapper.append(input);
+    const panel=document.createElement('div');
+    panel.className='hp-suggestions';
+    panel.id='hpSuggestions-'+input.id;
+    panel.setAttribute('role','listbox');
+    panel.setAttribute('aria-label','Google search suggestions');
+    wrapper.append(panel);
+    input.setAttribute('aria-autocomplete','list');
+    input.setAttribute('aria-controls',panel.id);
+    input.setAttribute('aria-expanded','false');
+
+    let suggestions=[],activeIndex=-1,debounceTimer=0,activeRequest=null,latestQuery='';
+    const paintActive=()=>{
+      const rows=panel.querySelectorAll('.hp-suggestion');
+      rows.forEach((row,index)=>{
+        const selected=index===activeIndex;
+        row.setAttribute('aria-selected',String(selected));
+        if(selected)input.setAttribute('aria-activedescendant',row.id);
+      });
+      if(activeIndex<0)input.removeAttribute('aria-activedescendant');
+    };
+    const close=()=>{
+      wrapper.dataset.suggestionsOpen='false';
+      input.setAttribute('aria-expanded','false');
+      input.removeAttribute('aria-activedescendant');
+      activeIndex=-1;
+      paintActive();
+    };
+    const cancelRequest=()=>{
+      if(!activeRequest)return;
+      const request=activeRequest;
+      activeRequest=null;
+      clearTimeout(request.timeout);
+      request.script.remove();
+      window[request.callback]=()=>{};
+      setTimeout(()=>{try{delete window[request.callback];}catch{}},30000);
+    };
+    const finishRequest=(request,items)=>{
+      if(activeRequest!==request)return;
+      activeRequest=null;
+      clearTimeout(request.timeout);
+      request.script.remove();
+      try{delete window[request.callback];}catch{}
+      if(input.value.trim()!==request.query||document.activeElement!==input)return;
+      suggestions=Array.isArray(items)?items.filter(value=>typeof value==='string'&&value.trim()).slice(0,8):[];
+      activeIndex=-1;
+      render();
+    };
+    const render=()=>{
+      panel.replaceChildren();
+      suggestions.forEach((value,index)=>{
+        const row=document.createElement('button');
+        row.type='button';
+        row.className='hp-suggestion';
+        row.id=panel.id+'-'+index;
+        row.setAttribute('role','option');
+        row.setAttribute('aria-selected','false');
+        const icon=document.createElement('span');
+        icon.className='hp-suggestion-icon';
+        icon.textContent='⌕';
+        const label=document.createElement('span');
+        label.className='hp-suggestion-label';
+        label.textContent=value;
+        row.append(icon,label);
+        row.addEventListener('pointerdown',event=>event.preventDefault());
+        row.addEventListener('click',()=>choose(value));
+        panel.append(row);
+      });
+      wrapper.dataset.suggestionsOpen=String(suggestions.length>0);
+      input.setAttribute('aria-expanded',String(suggestions.length>0));
+      paintActive();
+    };
+    const choose=value=>{
+      input.value=value;
+      close();
+      suggestions=[];
+      if(input.form?.requestSubmit)input.form.requestSubmit();
+      else if(input.id==='address')submitHomeSearch();
+      else void navigate(value);
+    };
+    const fetchSuggestions=query=>{
+      cancelRequest();
+      const callback='__hummingGoogleSuggest'+(++hummingSuggestionSequence);
+      const script=document.createElement('script');
+      script.async=true;
+      const endpoint=new URL('https://suggestqueries.google.com/complete/search');
+      endpoint.searchParams.set('client','chrome');
+      endpoint.searchParams.set('hl','en');
+      endpoint.searchParams.set('oe','UTF-8');
+      endpoint.searchParams.set('callback',callback);
+      endpoint.searchParams.set('q',query);
+      const request={query,callback,script,timeout:0};
+      activeRequest=request;
+      window[callback]=payload=>{
+        const items=Array.isArray(payload)&&Array.isArray(payload[1])?payload[1]:[];
+        finishRequest(request,items);
+      };
+      script.onerror=()=>finishRequest(request,[]);
+      request.timeout=setTimeout(()=>finishRequest(request,[]),2400);
+      script.src=endpoint.href;
+      document.head.append(script);
+    };
+    const looksLikeAddress=value=>/^(?:https?:\/\/|ftp:\/\/|www\.)/i.test(value)||/^[^\s/]+\.[a-z]{2,}(?::\d+)?(?:\/|$)/i.test(value);
+    const requestFor=value=>{
+      clearTimeout(debounceTimer);
+      latestQuery=value;
+      cancelRequest();
+      if(!['google','firefox'].includes(settings.engine)||value.length<2||looksLikeAddress(value)){
+        suggestions=[];close();panel.replaceChildren();return;
+      }
+      debounceTimer=setTimeout(()=>fetchSuggestions(value),220);
+    };
+    input.addEventListener('input',()=>requestFor(input.value.trim()));
+    input.addEventListener('focus',()=>{
+      if(suggestions.length&&input.value.trim()===latestQuery)render();
+    });
+    input.addEventListener('keydown',event=>{
+      if(wrapper.dataset.suggestionsOpen!=='true')return;
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+        event.preventDefault();
+        const count=suggestions.length;
+        if(!count)return;
+        activeIndex=event.key==='ArrowDown'?(activeIndex+1)%count:(activeIndex<=0?count-1:activeIndex-1);
+        paintActive();
+      }else if(event.key==='Enter'&&activeIndex>=0){
+        event.preventDefault();
+        event.stopPropagation();
+        choose(suggestions[activeIndex]);
+      }else if(event.key==='Escape'){
+        event.preventDefault();
+        close();
+      }
+    });
+    input.form?.addEventListener('submit',close);
+    input._hpAutocomplete={hide:close};
+    document.addEventListener('pointerdown',event=>{
+      if(!wrapper.contains(event.target))close();
+    });
+  });
+  if($('engine'))$('engine').addEventListener('change',hideAll);
+}
+
 function submitHomeSearch(){
   const input=$('address');
   const query=String(input?.value||'').trim();
@@ -1957,6 +2131,7 @@ function submitHomeSearch(){
 if($('browserForm'))$('browserForm').onsubmit=e=>{e.preventDefault();void navigate($('browserAddress').value);};
 
 if($('emptyTabForm'))$('emptyTabForm').onsubmit=e=>{e.preventDefault();void navigate($('emptyTabAddress').value);};
+installGoogleSearchSuggestions();
 // Native form submission is handled once by the submit listeners above. Avoid
 // synthesizing another request from keydown when Enter also submits the form.
 let settingsFocusReturn=null;
