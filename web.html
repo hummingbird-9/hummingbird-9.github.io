@@ -21,12 +21,11 @@
       justify-content:flex-start;
       width:100%;
       min-width:0;
-      height:auto;
-      min-height:100vh;
-      min-height:100dvh;
-      padding:92px 8px 14px;
-      overflow-x:hidden;
-      overflow-y:auto;
+      height:100vh;
+      height:100dvh;
+      min-height:0;
+      padding:8px 8px 10px;
+      overflow:hidden;
       text-align:left;
     }
     .web-controls {
@@ -47,14 +46,18 @@
     body.web-page:has(#hummingProxyApp #browser:not(.hidden)) .web-controls { display:none !important; }
     .web-controls button { min-height:30px; padding:5px 11px; }
     #hummingProxyApp {
-      flex:0 0 auto;
+      flex:1 1 auto;
       width:100%;
       min-width:0;
       max-width:none;
-      min-height:calc(100dvh - 150px);
+      min-height:0;
       height:auto;
       margin:0;
-      overflow:visible;
+      padding:0;
+      overflow:hidden;
+      display:flex;
+      align-items:stretch;
+      justify-content:stretch;
       background:transparent;
       background-image:none;
       animation:none;
@@ -78,15 +81,10 @@
     #hummingProxyApp:fullscreen .shell {
       min-height:calc(100dvh - 24px) !important;
     }
-    /* Reserve only the actual height of the fixed HummingWeb header. */
-    body.web-page:has(#hummingProxyApp #browser:not(.hidden)) {
-      padding-top:var(--hummingproxy-header-clearance,132px) !important;
-    }
+    /* The shared navigation is in normal flow, so its height must not be added
+       a second time as body padding. The proxy takes the remaining viewport. */
     @media(max-width:760px) {
-      body.web-page { padding:82px 6px 6px; }
-      body.web-page:has(#hummingProxyApp #browser:not(.hidden)) {
-        padding-top:var(--hummingproxy-header-clearance,190px) !important;
-      }
+      body.web-page { padding:6px 6px 8px; }
     }
   </style>
 
@@ -1863,8 +1861,13 @@
 
 
 <style id="hummingProxyWindowPolish">
-  #hummingProxyApp { margin-top:14px!important; }
-  #hummingProxyApp .browser { display:flex!important; flex-direction:column!important; min-width:0!important; min-height:0!important; }
+  body.web-page { height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important; }
+  #siteHeader.site-header { flex:0 0 auto!important;height:124px!important;min-height:124px!important;margin:0 0 6px!important;padding:0!important; }
+  #hummingProxyApp { flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;align-items:stretch!important;justify-content:stretch!important; }
+  #hummingProxyApp .shell { display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;align-items:stretch!important;justify-content:stretch!important; }
+  #hummingProxyApp main { display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;align-items:stretch!important;justify-content:stretch!important; }
+  #hummingProxyApp .home { flex:1 1 auto!important;min-height:0!important; }
+  #hummingProxyApp .browser { display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important; }
   #hummingProxyApp .tabs-header { display:flex!important;align-items:stretch!important;gap:7px!important;flex:0 0 42px!important;min-height:42px!important;padding:4px 7px 0!important;overflow:hidden!important;background:rgba(20,25,32,.88)!important;border-bottom:1px solid rgba(255,255,255,.11)!important; }
   #hummingProxyApp .tab-strip { display:flex!important;align-items:stretch!important;flex:1 1 auto!important;min-width:0!important;min-height:37px!important;gap:2px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important; }
   #hummingProxyApp .tab-strip::-webkit-scrollbar { display:none!important; }
@@ -1891,7 +1894,7 @@
   #hummingProxyApp .customize-hummingproxy-trigger { border-radius:6px!important; }
   @keyframes hp-customize-open { from { opacity:.75; } to { opacity:1; } }
   @media(max-width:760px) {
-    #hummingProxyApp { margin-top:10px!important; }
+    #siteHeader.site-header { height:auto!important;min-height:0!important;margin:6px 0 4px!important;padding:0 0 4px!important;flex-wrap:wrap!important; }
     #hummingProxyApp #settings.settings-panel.customize-panel { flex-basis:42%!important;width:42%!important;min-width:220px!important;max-width:46%!important; }
     #hummingProxyApp .tabs-window-controls { gap:1px!important;padding-left:2px!important; }
     #hummingProxyApp .tabs-window-controls button { flex-basis:28px!important;width:28px!important;min-width:28px!important; }
@@ -2132,31 +2135,6 @@
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
   <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-snapshot-v13"></script>
-
-<script id="hummingProxyHeaderClearance">
-  (() => {
-    const root=document.documentElement;
-    const attach=header=>{
-      const update=()=>{
-        const top=parseFloat(getComputedStyle(header).top)||0;
-        // offsetHeight is layout size; unlike getBoundingClientRect(), it ignores hover transforms.
-        root.style.setProperty('--hummingproxy-header-clearance',Math.ceil(top+header.offsetHeight+10)+'px');
-      };
-      update();
-      if('ResizeObserver'in window)new ResizeObserver(update).observe(header);
-      window.addEventListener('resize',update,{passive:true});
-    };
-    const existing=document.getElementById('siteHeader');
-    if(existing){attach(existing);return;}
-    const observer=new MutationObserver(()=>{
-      const header=document.getElementById('siteHeader');
-      if(!header)return;
-      observer.disconnect();
-      attach(header);
-    });
-    observer.observe(document.body,{childList:true,subtree:true});
-  })();
-</script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
