@@ -7,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:62,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:62,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -18,6 +18,7 @@ if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 if (typeof settings.newTabUseSiteColors !== 'boolean') settings.newTabUseSiteColors=true;
 if (!['gradient','solid','image'].includes(settings.newTabStyle)) settings.newTabStyle='gradient';
+if (!['midnight','ocean','forest','sunset','slate','violet'].includes(settings.newTabPreset)) settings.newTabPreset='';
 const validHex = value => typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
 if (!validHex(settings.newTabColorA)) settings.newTabColorA='#26384d';
 if (!validHex(settings.newTabColorB)) settings.newTabColorB='#0b121d';
@@ -1631,7 +1632,9 @@ Object.entries(newTabAppearanceBindings).forEach(([id,key])=>{
     if(key==='newTabBackground')value=safeImage(value);
     if(key==='newTabDim')value=Math.max(0,Math.min(90,Number(value)||0));
     if(['newTabColorA','newTabColorB','newTabAccent'].includes(key)&&!validHex(value))return;
-    settings[key]=value;persist();applyAppearance();
+    settings[key]=value;
+    if(key!=='newTabUseSiteColors')settings.newTabPreset='';
+    persist();syncAppearanceControls();applyAppearance();
     if(key==='newTabDim'&&$('newTabDimValue'))$('newTabDimValue').textContent=`${value}%`;
     document.querySelectorAll('[data-newtab-preset]').forEach(button=>button.setAttribute('aria-pressed','false'));
   };
@@ -1650,6 +1653,7 @@ document.querySelectorAll('[data-newtab-preset]').forEach(button=>{
     const preset=NEW_TAB_PRESETS[button.dataset.newtabPreset];if(!preset)return;
     settings.newTabUseSiteColors=false;settings.newTabStyle='gradient';
     settings.newTabColorA=preset.a;settings.newTabColorB=preset.b;settings.newTabAccent=preset.accent;
+    settings.newTabPreset=button.dataset.newtabPreset;
     persist();syncAppearanceControls();applyAppearance();
   };
 });
