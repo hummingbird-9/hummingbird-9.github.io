@@ -1609,26 +1609,48 @@ async function initializeV2(variant='2'){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
 }
 
-async function loadStaticWisp(){
-  if(staticWispLoadPromise)return staticWispLoadPromise;
-  staticWispLoadPromise=(async()=>{
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),900);
+function probeWispRelay(url,timeout=3500){
+  return new Promise(resolve=>{
+    let settled=false,socket;
+    const started=performance.now();
+    const finish=result=>{
+      if(settled)return;
+      settled=true;
+      clearTimeout(timer);
+      try{socket?.close();}catch{}
+      resolve(result);
+    };
+    const timer=setTimeout(()=>finish(null),timeout);
     try{
-      const response=await fetch(appPath('/static/wisp.txt'),{cache:'force-cache',signal:controller.signal});
-      if(response.ok){
-        const match=(await response.text()).match(/WISP URL:\s*(\S+)/i);
-        if(match&&/^wss:\/\//i.test(match[1]))staticWisp=match[1];
-      }
-    }catch(error){
-      logDiagnostic('Wisp config fallback',error?.name==='AbortError'?'Config lookup timed out; using the built-in relay':error?.message||error);
-    }finally{clearTimeout(timeout);}
-    // Do not open trial WebSockets during startup; the first real transport
-    // connection is the meaningful availability check.
+      socket=new WebSocket(url);
+      socket.addEventListener('open',()=>finish({url,latencyMs:Math.round((performance.now()-started)*10)/10}),{once:true});
+      socket.addEventListener('error',()=>finish(null),{once:true});
+      socket.addEventListener('close',()=>finish(null),{once:true});
+    }catch{finish(null);}
+  });
+}
+async function loadStaticWisp(){
+  let configured='';
+  try{
+    const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
+    if(response.ok){
+      const match=(await response.text()).match(/WISP URL:\s*(\S+)/i);
+      if(match&&/^wss:\/\//i.test(match[1]))configured=match[1];
+    }
+  }catch{}
+  // Probe both relays concurrently from the visitor's browser. Prefer Anura on a tie.
+  const candidates=[...new Set(['wss://anura.pro/','wss://wisp.mercurywork.shop/',configured].filter(Boolean))];
+  status('Checking proxy relay speeds…');
+  const measurements=await Promise.all(candidates.map(probeWispRelay));
+  const available=measurements.filter(Boolean).sort((a,b)=>a.latencyMs-b.latencyMs);
+  if(available.length){
+    staticWisp=available[0].url;
+    logDiagnostic('Wisp relay latency',measurements.map(x=>x?x.url+': '+x.latencyMs+' ms':'relay unavailable').join('; '));
     logDiagnostic('Wisp relay selected',staticWisp);
-    return staticWisp;
-  })();
-  return staticWispLoadPromise;
+    return;
+  }
+  staticWisp='wss://anura.pro/';
+  logDiagnostic('Wisp relay check inconclusive','Neither handshake completed; trying Anura as the preferred default');
 }
 async function initializeStatic(){
   status('Loading Static Scramjet…');
