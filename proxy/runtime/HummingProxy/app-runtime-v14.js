@@ -1093,7 +1093,6 @@ function drawTabs(){
   if(!host)return;
   host.dataset.tabCount=String(tabs.length);
   const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]')].map(node=>[Number(node.dataset.tabId),node]));
-  const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
   tabs.forEach((tab,index)=>{
     let item=existing.get(tab.id);
     if(!item){
@@ -1122,7 +1121,7 @@ function drawTabs(){
     let iconUrl='https://upload.wikimedia.org/wikipedia/commons/7/74/Globe_icon_2014-06-26_22-09.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original';
     const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
     // Prefer a page's own favicon; use the supplied grey globe when none is usable.
-    if(!lowPowerIcons&&tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
+    if(tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
     const currentImage=item._icon.querySelector('img');
     if(iconUrl){
       if(currentImage){
@@ -1193,6 +1192,7 @@ function activate(id){
 }
 function createTab(url=''){
   releaseHeldTabWidths();
+  $('tabStrip')?.removeAttribute('data-expanded-after-close');
   const tab=makeTab();activate(tab.id);if(url)navigate(url);else $('emptyTabAddress').focus();
   return tab;
 }
@@ -1240,9 +1240,9 @@ function refreshTabMetadata(tab){
     const rawIcon=link?.getAttribute('href');
     if(rawIcon){
       const resolved=new URL(rawIcon,doc.baseURI).href;
-      // External favicons are not routed through a second Scramjet navigation:
-      // tabs use the lightweight built-in site icon fallback instead.
-      const next=resolved.startsWith(location.origin+'/')?resolved:'';
+      // Keep the page's actual favicon, including external CDN-hosted icons.
+      // The grey globe is only used when the page has no usable icon.
+      const next=resolved;
       if(next!==tab.icon){tab.icon=next;changed=true;}
     }
   }catch(e){logDiagnostic('metadata error',e.message||e);}
