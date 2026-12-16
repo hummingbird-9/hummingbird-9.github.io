@@ -1647,6 +1647,41 @@
   }
 </style>
 
+
+<style id="hummingWebNoTabScrollbar">
+  /* Tabs shrink to share the strip; don't draw a horizontal scrollbar below them. */
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip {
+    display:flex !important;
+    flex:1 1 0 !important;
+    min-width:0 !important;
+    width:0 !important;
+    overflow-x:hidden !important;
+    overflow-y:hidden !important;
+    scrollbar-width:none !important;
+    -ms-overflow-style:none !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip::-webkit-scrollbar,
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip::-webkit-scrollbar-track,
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip::-webkit-scrollbar-thumb {
+    display:none !important;
+    width:0 !important;
+    height:0 !important;
+    background:transparent !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab {
+    flex:1 1 150px !important;
+    min-width:64px !important;
+    max-width:190px !important;
+    overflow:hidden !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > #newTab {
+    position:static !important;
+    flex:0 0 34px !important;
+    width:34px !important;
+    min-width:34px !important;
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span><button id="webFlurryToggle" class="site-control-btn" type="button" aria-pressed="false">Enable Flurry background</button></div>
