@@ -880,7 +880,7 @@ function shortTitle(url){try{return new URL(url).hostname.replace(/^www\./,'');}
 let tabHoverPreview=null;
 let tabHoverHideTimer=0;
 function ensureTabHoverPreview(){
-  if(tabHoverPreview?.isConnected)return tabHoverPreview;
+  if(tabHoverPreview?.panel?.isConnected)return tabHoverPreview;
   const panel=document.createElement('aside');
   panel.className='tab-hover-preview';
   panel.setAttribute('role','tooltip');
