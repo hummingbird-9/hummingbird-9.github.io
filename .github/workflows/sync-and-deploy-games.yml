@@ -6,20 +6,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Only game-catalog changes should run the game-mirror sync.
+    # Static pages and shared styles are deployed by GitHub Pages directly;
+    # they must not clone/rebuild the separate Games repository.
     paths:
       - "games.html"
-      - "web.html"
-      - "404.html"
-      - "style.css"
-      - "navigation.css"
-      - "global-utils.js"
-      - "submit.html"
-      - "index.html"
-      - "gallery.html"
-      - "chat.html"
-      - "settings.html"
-      - "about.html"
-      - ".github/workflows/sync-and-deploy-games.yml"
 
 permissions:
   contents: write
