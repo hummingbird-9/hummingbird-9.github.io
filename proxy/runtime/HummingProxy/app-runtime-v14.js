@@ -1956,6 +1956,21 @@ function home(){
   $('address').disabled=false;
   $('go').disabled=false;
 }
+function isolateProxyTabControlClicks(event){
+  const target=event.target instanceof Element?event.target.closest('#newTab,.tab-pick,.tab-close'):null;
+  if(!target||!appRoot?.contains(target))return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(target.id==='newTab'){createTab();return;}
+  const item=target.closest('.tab[data-tab-id]');
+  const id=Number(item?.dataset.tabId);
+  if(!Number.isInteger(id))return;
+  if(target.classList.contains('tab-pick'))activate(id);
+  else if(target.classList.contains('tab-close'))closeTab(id);
+}
+// Run before document-level navigation handlers; these controls belong to the proxy.
+window.addEventListener('click',isolateProxyTabControlClicks,true);
+
 if($('homeBtnTop'))if($('homeBtnTop'))$('homeBtnTop').onclick=home;
 if($('homeBtn'))if($('homeBtn'))$('homeBtn').onclick=home;
 if($('newTab'))$('newTab').onclick=event=>{event.preventDefault();event.stopPropagation();createTab();};
