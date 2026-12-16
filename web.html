@@ -78,8 +78,15 @@
     #hummingProxyApp:fullscreen .shell {
       min-height:calc(100dvh - 24px) !important;
     }
+    /* Keep the browser window below the shared fixed navigation header. */
+    body.web-page:has(#hummingProxyApp #browser:not(.hidden)) {
+      padding-top:max(92px,var(--hummingproxy-header-clearance,138px)) !important;
+    }
     @media(max-width:760px) {
       body.web-page { padding:82px 6px 6px; }
+      body.web-page:has(#hummingProxyApp #browser:not(.hidden)) {
+        padding-top:max(82px,var(--hummingproxy-header-clearance,190px)) !important;
+      }
     }
   </style>
 
@@ -2124,7 +2131,32 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-click-isolation-v11"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-overlay-guard-v12"></script>
+
+<script id="hummingProxyHeaderClearance">
+  (() => {
+    const root=document.documentElement;
+    let headerResizeObserver=null;
+    const sync=()=>{
+      const header=document.getElementById('siteHeader');
+      if(!header)return false;
+      const update=()=>{
+        const bottom=header.getBoundingClientRect().bottom;
+        root.style.setProperty('--hummingproxy-header-clearance',Math.ceil(bottom+14)+'px');
+      };
+      update();
+      if(!headerResizeObserver&&'ResizeObserver'in window){
+        headerResizeObserver=new ResizeObserver(update);
+        headerResizeObserver.observe(header);
+      }
+      return true;
+    };
+    const observer=new MutationObserver(()=>sync());
+    observer.observe(document.body,{childList:true,subtree:true});
+    window.addEventListener('resize',sync,{passive:true});
+    sync();
+  })();
+</script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
