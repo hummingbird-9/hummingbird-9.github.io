@@ -1951,7 +1951,7 @@
               <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
             </div>
             <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
-            <form id="searchForm" class="search-container">
+            <form id="searchForm" class="search-container" onsubmit="return false">
               <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Google or enter a URL" aria-label="Search or URL">
               <button id="go" class="site-control-btn" type="submit">Search</button>
             </form>
@@ -1990,7 +1990,7 @@
                 <button id="forward" type="button" title="Forward">→</button>
                 <button id="reload" type="button" title="Reload">↻</button>
               </div>
-              <form id="browserForm" class="browser-form">
+              <form id="browserForm" class="browser-form" onsubmit="return false">
                 <div class="browser-address-field">
                   <input id="browserAddress" type="text" autocomplete="off" spellcheck="false" aria-label="Browser address">
                   <button id="bookmarkToggle" type="button" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false">
@@ -2006,7 +2006,7 @@
             <div id="emptyTab" class="empty-tab hidden">
               <div class="empty-tab-content">
                 <h2>New tab</h2>
-                <form id="emptyTabForm" class="empty-tab-form">
+                <form id="emptyTabForm" class="empty-tab-form" onsubmit="return false">
                   <input id="emptyTabAddress" type="text" autocomplete="off" spellcheck="false" placeholder="Search Google or enter a URL" aria-label="Search in new tab">
                   <button type="submit">Search</button>
                 </form>
@@ -2134,7 +2134,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-google-default-v6"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-preview-navfix-v7"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
