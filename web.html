@@ -1862,7 +1862,7 @@
 
 <style id="hummingProxyWindowPolish">
   body.web-page { height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important; }
-  #siteHeader.site-header { flex:0 0 auto!important;height:124px!important;min-height:124px!important;margin:0 0 6px!important;padding:0!important; }
+  #siteHeader.site-header { flex:0 0 auto!important;width:min(1320px,calc(100% - 32px))!important;max-width:1320px!important;height:124px!important;min-height:124px!important;margin:0 auto 6px!important;padding:0!important; }
   #hummingProxyApp { flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;align-items:stretch!important;justify-content:stretch!important; }
   #hummingProxyApp .shell { display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;align-items:stretch!important;justify-content:stretch!important; }
   #hummingProxyApp main { display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;align-items:stretch!important;justify-content:stretch!important; }
@@ -1894,7 +1894,7 @@
   #hummingProxyApp .customize-hummingproxy-trigger { border-radius:6px!important; }
   @keyframes hp-customize-open { from { opacity:.75; } to { opacity:1; } }
   @media(max-width:760px) {
-    #siteHeader.site-header { height:auto!important;min-height:0!important;margin:6px 0 4px!important;padding:0 0 4px!important;flex-wrap:wrap!important; }
+    #siteHeader.site-header { width:calc(100% - 16px)!important;max-width:1320px!important;height:auto!important;min-height:0!important;margin:6px auto 4px!important;padding:0 0 4px!important;flex-wrap:wrap!important; }
     #hummingProxyApp #settings.settings-panel.customize-panel { flex-basis:42%!important;width:42%!important;min-width:220px!important;max-width:46%!important; }
     #hummingProxyApp .tabs-window-controls { gap:1px!important;padding-left:2px!important; }
     #hummingProxyApp .tabs-window-controls button { flex-basis:28px!important;width:28px!important;min-width:28px!important; }
