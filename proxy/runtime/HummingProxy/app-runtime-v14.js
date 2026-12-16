@@ -1092,6 +1092,20 @@ function drawTabs(){
   const newTabButton=$('newTab');
   if(!host)return;
   host.dataset.tabCount=String(tabs.length);
+  const syncTabDensity=()=>{
+    const stripWidth=host.clientWidth;
+    if(!stripWidth)return;
+    const addWidth=newTabButton?.offsetWidth||34;
+    const gaps=Math.max(0,tabs.length)*2;
+    const perTab=Math.max(0,stripWidth-addWidth-gaps-8)/Math.max(1,tabs.length);
+    const density=perTab<=43?'icons':perTab<=125?'compact':'normal';
+    if(host.dataset.tabDensity!==density)host.dataset.tabDensity=density;
+  };
+  syncTabDensity();
+  if(!host._tabDensityObserver&&typeof ResizeObserver!=='undefined'){
+    host._tabDensityObserver=new ResizeObserver(syncTabDensity);
+    host._tabDensityObserver.observe(host);
+  }
   const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]')].map(node=>[Number(node.dataset.tabId),node]));
   tabs.forEach((tab,index)=>{
     let item=existing.get(tab.id);
@@ -1115,7 +1129,7 @@ function drawTabs(){
     existing.delete(tab.id);
     item.dataset.tabId=String(tab.id);
     item.classList.toggle('active',tab.id===current);
-    item._pick.title=tab.url||'New tab';
+    item._pick.title=[tab.title||'New tab',tab.url].filter(Boolean).join('\n');
     item._caption.textContent=tab.title||'New tab';
     item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
     const fallbackIconUrl='https://upload.wikimedia.org/wikipedia/commons/7/74/Globe_icon_2014-06-26_22-09.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original';
