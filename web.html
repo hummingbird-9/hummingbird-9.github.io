@@ -1926,8 +1926,8 @@
     max-width:none!important;
     transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),min-width .28s cubic-bezier(.2,.8,.2,1),max-width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
   }
-  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="1"] > .tab,
-  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="2"] > .tab {
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="1"] > .tab:not([data-width-held="true"]),
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="2"] > .tab:not([data-width-held="true"]) {
     flex:0 1 190px!important;
     width:190px!important;
     max-width:190px!important;
