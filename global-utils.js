@@ -742,11 +742,6 @@
     if (normalizeBackgroundForStyle(selectedBackgroundStyle)) saveSettings();
     const backgroundStyle = effectiveBackgroundStyle();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
-    const hummingWebFlurryDisabled = body.classList.contains('web-page')
-      && settings.backgroundStyle === 'moving'
-      && settings.movingBackground === 'flurry'
-      && !flurryBackground;
-    body.classList.toggle('hummingweb-flurry-disabled', hummingWebFlurryDisabled);
     // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
     // The saved brightness preference is left untouched and resumes on other backgrounds.
     const theme = flurryBackground ? 'normal' : (

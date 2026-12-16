@@ -21,11 +21,12 @@
       justify-content:flex-start;
       width:100%;
       min-width:0;
-      height:100vh;
-      height:100dvh;
-      min-height:0;
-      padding:92px 8px 8px;
-      overflow:hidden;
+      height:auto;
+      min-height:100vh;
+      min-height:100dvh;
+      padding:92px 8px 14px;
+      overflow-x:hidden;
+      overflow-y:auto;
       text-align:left;
     }
     .web-controls {
@@ -37,20 +38,24 @@
       width:100%;
       max-width:none;
       min-height:30px;
-      margin:0 0 4px;
+      margin:12px 0 12px;
       padding:0 8px;
       color:var(--page-muted);
       font-size:.82rem;
     }
     .web-controls button { min-height:30px; padding:5px 11px; }
     #hummingProxyApp {
-      flex:1 1 0;
+      flex:0 0 auto;
       width:100%;
       min-width:0;
       max-width:none;
-      min-height:0;
+      min-height:calc(100dvh - 150px);
       height:auto;
       margin:0;
+      overflow:visible;
+      background:transparent;
+      background-image:none;
+      animation:none;
     }
     #hummingProxyApp:fullscreen {
       width:100vw !important;
@@ -280,20 +285,19 @@
    layout while letting the site's own charcoal/selected background show through. */
 #hummingProxyApp.hummingproxy-embedded {
   display:flex !important;
-  flex:1 0 auto !important;
+  flex:0 0 auto !important;
   flex-direction:column !important;
   align-items:center !important;
   justify-content:center !important;
   position:relative !important;
-  width:min(1400px,100%) !important;
-  max-width:1400px !important;
+  width:100% !important;
+  max-width:none !important;
   min-width:0 !important;
-  min-height:calc(100dvh - 125px) !important;
+  min-height:calc(100dvh - 150px) !important;
   height:auto !important;
-  margin:0 auto !important;
-  padding:16px 10px 10px !important;
-  overflow-x:clip !important;
-  overflow-y:visible !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:visible !important;
   border:0 !important;
   border-radius:0 !important;
   outline:0 !important;
@@ -316,7 +320,7 @@
   width:100% !important;
   max-width:none !important;
   min-width:0 !important;
-  min-height:calc(100dvh - 142px) !important;
+  min-height:calc(100dvh - 150px) !important;
   height:auto !important;
   margin:0 !important;
   padding:0 !important;
@@ -747,23 +751,24 @@
     --browser-muted: rgba(232, 238, 248, .68);
   }
   #hummingProxyApp.hummingproxy-embedded .browser {
-    background: #0b1522 !important;
+    background: transparent !important;
     border: 1px solid var(--browser-border) !important;
     border-radius: 10px !important;
-    box-shadow: 0 10px 30px rgba(0,0,0,.25) !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,.12) !important;
   }
   #hummingProxyApp.hummingproxy-embedded .tabs-header {
-    min-height: 41px !important;
-    align-items: flex-end !important;
-    gap: 5px !important;
-    padding: 6px 7px 0 !important;
-    background: var(--browser-chrome) !important;
-    border-bottom: 1px solid var(--browser-border) !important;
+    min-height: 44px !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-bottom: 5px !important;
+    padding: 6px 7px 7px !important;
+    background: transparent !important;
+    border: 0 !important;
   }
   #hummingProxyApp.hummingproxy-embedded .tab-strip {
-    align-items: flex-end !important;
-    gap: 3px !important;
-    min-height: 34px !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-height: 36px !important;
     scrollbar-width: thin;
     scrollbar-color: rgba(190,205,226,.25) transparent;
   }
@@ -771,10 +776,10 @@
     height: 34px !important;
     min-height: 34px !important;
     flex: 0 1 190px !important;
-    background: rgba(255,255,255,.035) !important;
-    border: 1px solid transparent !important;
-    border-bottom: 0 !important;
-    border-radius: 7px 7px 0 0 !important;
+    background: rgba(255,255,255,.045) !important;
+    border: 1px solid var(--browser-border) !important;
+    border-bottom: 1px solid var(--browser-border) !important;
+    border-radius: 8px !important;
     animation: humming-tab-open .16s ease-out both;
     transition: background-color .14s ease, border-color .14s ease, transform .14s ease !important;
   }
@@ -785,8 +790,8 @@
   }
   #hummingProxyApp.hummingproxy-embedded .tab.active {
     background: #202d40 !important;
-    border-color: rgba(190,205,226,.18) !important;
-    border-bottom: 2px solid var(--accent) !important;
+    border-color: var(--accent) !important;
+    border-bottom: 1px solid var(--accent) !important;
   }
   #hummingProxyApp.hummingproxy-embedded .tab.active::after { display:none !important; }
   #hummingProxyApp.hummingproxy-embedded .tab .tab-pick {
@@ -891,9 +896,9 @@
     border-color: color-mix(in srgb,var(--accent) 35%,transparent) !important;
   }
   #hummingProxyApp.hummingproxy-embedded .empty-tab {
-    background:
-      radial-gradient(ellipse at 50% 32%, color-mix(in srgb,var(--accent) 9%,transparent), transparent 58%),
-      linear-gradient(145deg,#0b1522,#101d2c 58%,#0a1420) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
   }
   #hummingProxyApp.hummingproxy-embedded .empty-tab-content h2 {
     margin: 0 0 24px !important;
@@ -1120,10 +1125,10 @@
     border-radius:var(--corner-radius,9px) !important;
   }
   #hummingProxyApp.hummingproxy-embedded .browser .tab {
-    border-radius:8px 8px 0 0 !important;
+    border-radius:8px !important;
   }
   #hummingProxyApp.hummingproxy-embedded .browser .tab .tab-pick {
-    border-radius:7px 7px 0 0 !important;
+    border-radius:7px 0 0 7px !important;
   }
   #hummingProxyApp.hummingproxy-embedded .browser .tab .tab-close,
   #hummingProxyApp.hummingproxy-embedded .tabs-header #newTab,
@@ -1683,27 +1688,7 @@
 </style>
 
 <style id="hummingProxyCustomizeChrome">
-  /* HummingWeb's Flurry switch controls the real background layer. */
-  body.web-page.hummingweb-flurry-disabled {
-    background:#070d17!important;
-    background-image:radial-gradient(ellipse at 50% 5%,rgba(34,52,75,.34),transparent 55%),linear-gradient(145deg,#101a29,#070c15 58%,#03060b)!important;
-  }
-  body.web-page.hummingweb-flurry-disabled #hummingProxyApp {
-    background:#070d17!important;
-    background-image:linear-gradient(145deg,#142033,#0a111d 55%,#050911)!important;
-    animation:none!important;
-  }
-  body.web-page.hummingweb-flurry-disabled #hummingProxyApp .empty-tab {
-    background-image:linear-gradient(rgba(1,5,12,.38),rgba(1,5,12,.50)),var(--tab-image),linear-gradient(145deg,#142033,#070c14)!important;
-  }
-  body.web-page.background-style-moving #hummingProxyApp {
-    background:transparent!important;
-    background-image:none!important;
-    animation:none!important;
-  }
-  body.web-page.background-style-moving #hummingProxyApp .empty-tab {
-    background-image:linear-gradient(rgba(2,6,13,.27),rgba(2,6,13,.38)),var(--tab-image),linear-gradient(145deg,rgba(7,13,23,.18),rgba(2,5,10,.2))!important;
-  }
+  /* The page owns HummingWeb's background; the proxy does not paint a second scene. */
 
   #hummingProxyApp .customize-hummingproxy-trigger {
     position:absolute!important;right:22px!important;bottom:20px!important;z-index:5!important;
@@ -1844,271 +1829,9 @@
     max-width:var(--held-tab-width)!important;
   }
 
-<style id="hummingWebFinalViewportLayout">
-  /* Keep a little more breathing room between the site navigation and HummingWeb controls. */
-  body.web-page {
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-    height:auto!important;
-    min-height:100vh!important;
-    min-height:100dvh!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    padding:12px 8px 10px!important;
-  }
-  body.web-page .site-header {
-    flex:0 0 auto!important;
-    margin:0 auto 8px!important;
-  }
-  body.web-page .web-controls {
-    flex:0 0 auto!important;
-    width:min(100%,calc(200dvh - 300px))!important;
-    max-width:none!important;
-    margin:22px auto 12px!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded {
-    flex:0 0 auto!important;
-    width:min(100%,calc(200dvh - 300px))!important;
-    max-width:none!important;
-    height:calc(100dvh - 150px)!important;
-    min-height:0!important;
-    max-height:none!important;
-    margin:0 auto!important;
-    padding:0!important;
-    overflow:hidden!important;
-    /* The page owns the background. A transparent app keeps it continuous
-       instead of starting a second gradient at the app's top edge. */
-    background:transparent!important;
-    background-image:none!important;
-    animation:none!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .shell {
-    display:flex!important;
-    flex:1 1 auto!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded main {
-    display:flex!important;
-    flex:1 1 auto!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    align-items:stretch!important;
-  }
-  body.web-page #siteLegalFooter {
-    flex:0 0 auto!important;
-    width:min(1240px,100%)!important;
-    margin:8px auto 10px!important;
-    padding:10px 6px 4px!important;
-  }
-  @media(max-width:760px) {
-    body.web-page { padding:8px 6px 10px!important; }
-    body.web-page .web-controls { width:100%!important; margin:18px auto 10px!important; }
-    #hummingProxyApp.hummingproxy-embedded {
-      width:100%!important;
-      height:calc(100dvh - 230px)!important;
-      min-height:320px!important;
-    }
-  }
 </style>
 
-<style id="hummingWebViewportScrollBackgroundFix">
-  /* Keep the website's own background continuous behind HummingProxy. */
-  html { min-height:100%; }
-  body.web-page {
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-    width:100%!important;
-    height:auto!important;
-    min-height:100vh!important;
-    min-height:100dvh!important;
-    padding:108px 8px 20px!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-  }
-  body.web-page .web-controls {
-    flex:0 0 auto!important;
-    align-self:stretch!important;
-    width:100%!important;
-    margin:10px 0 14px!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded {
-    display:flex!important;
-    flex:0 0 auto!important;
-    align-self:stretch!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    min-height:calc(100dvh - 180px)!important;
-    height:auto!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    background:transparent!important;
-    background-color:transparent!important;
-    background-image:none!important;
-    animation:none!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded::before,
-  #hummingProxyApp.hummingproxy-embedded::after { display:none!important; }
-  #hummingProxyApp.hummingproxy-embedded .shell {
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    min-height:calc(100dvh - 180px)!important;
-    height:auto!important;
-    align-items:stretch!important;
-    justify-content:stretch!important;
-    background:transparent!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded main {
-    width:100%!important;
-    min-width:0!important;
-    min-height:0!important;
-    align-items:stretch!important;
-    background:transparent!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .home {
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    background:transparent!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded #browser.browser:not(.hidden) {
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    min-height:calc(100dvh - 205px)!important;
-    height:auto!important;
-    flex:1 1 auto!important;
-    overflow:hidden!important;
-    background:transparent!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded #browser .iframe-sandbox-container {
-    width:100%!important;
-    min-width:0!important;
-    min-height:0!important;
-    flex:1 1 auto!important;
-  }
 
-  /* The empty tab inherits the site background unless its own appearance is customized. */
-  #hummingProxyApp.hummingproxy-embedded:not(.hummingproxy-custom-new-tab) .empty-tab {
-    background:transparent!important;
-    background-color:transparent!important;
-    background-image:none!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded:not(.hummingproxy-custom-new-tab) .iframe-sandbox-container {
-    background:transparent!important;
-  }
-
-  /* The legal footer is a normal-flow page element, so the user can scroll to it. */
-  body.web-page #siteLegalFooter {
-    display:block!important;
-    position:relative!important;
-    flex:0 0 auto!important;
-    align-self:center!important;
-    visibility:visible!important;
-    width:min(1240px,100%)!important;
-    margin:12px auto 18px!important;
-    padding:10px 8px 8px!important;
-    border-top:1px solid var(--panel-border)!important;
-    background:transparent!important;
-    text-align:center!important;
-  }
-
-  /* Browser tabs are independent rounded buttons, not connected to the strip below. */
-  #hummingProxyApp.hummingproxy-embedded .tabs-header {
-    display:flex!important;
-    align-items:center!important;
-    gap:8px!important;
-    min-height:50px!important;
-    padding:7px 9px 9px!important;
-    overflow:visible!important;
-    border:0!important;
-    border-radius:0!important;
-    background:transparent!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .tab-strip {
-    display:flex!important;
-    align-items:center!important;
-    gap:8px!important;
-    min-width:0!important;
-    min-height:38px!important;
-    padding:2px 1px 5px!important;
-    overflow-x:auto!important;
-    overflow-y:hidden!important;
-    scrollbar-width:none!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .tab-strip::-webkit-scrollbar { display:none!important; }
-  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab {
-    display:flex!important;
-    align-items:center!important;
-    flex:0 1 168px!important;
-    min-width:70px!important;
-    max-width:190px!important;
-    min-height:34px!important;
-    margin:0!important;
-    overflow:hidden!important;
-    border:1px solid rgba(255,255,255,.22)!important;
-    border-bottom:1px solid rgba(255,255,255,.22)!important;
-    border-radius:999px!important;
-    background:rgba(255,255,255,.075)!important;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.12)!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab.active {
-    border-color:var(--accent,#8ab4f8)!important;
-    background:rgba(255,255,255,.14)!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab .tab-pick,
-  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab .tab-close {
-    min-height:30px!important;
-    border:0!important;
-    border-radius:999px!important;
-    background:transparent!important;
-    box-shadow:none!important;
-    transform:none!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded .tabs-header #newTab {
-    display:inline-flex!important;
-    flex:0 0 36px!important;
-    align-items:center!important;
-    justify-content:center!important;
-    width:36px!important;
-    min-width:36px!important;
-    height:36px!important;
-    min-height:36px!important;
-    padding:0!important;
-    margin:0!important;
-    border-radius:50%!important;
-  }
-  #hummingProxyApp.hummingproxy-embedded #closeBrowserWindow {
-    border-radius:50%!important;
-    flex:0 0 36px!important;
-    width:36px!important;
-    min-width:36px!important;
-    height:36px!important;
-    min-height:36px!important;
-    padding:0!important;
-  }
-
-  @media(max-width:760px) {
-    body.web-page { padding:104px 6px 16px!important; }
-    body.web-page .web-controls { margin:8px 0 12px!important; }
-    #hummingProxyApp.hummingproxy-embedded { min-height:calc(100dvh - 172px)!important; }
-    #hummingProxyApp.hummingproxy-embedded .shell { min-height:calc(100dvh - 172px)!important; }
-    #hummingProxyApp.hummingproxy-embedded #browser.browser:not(.hidden) { min-height:calc(100dvh - 198px)!important; }
-    #hummingProxyApp.hummingproxy-embedded .tabs-header { padding:6px 6px 8px!important; }
-    #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab { flex-basis:142px!important; }
-  }
-</style>
 
 </head>
 <body class="web-page">
