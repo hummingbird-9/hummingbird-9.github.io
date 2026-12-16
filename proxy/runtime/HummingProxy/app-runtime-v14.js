@@ -1146,7 +1146,7 @@ function drawTabs(){
     stale._closeRemovalTimer=setTimeout(()=>{
       stale.remove();
       delete stale._closeRemovalTimer;
-    },240);
+    },300);
   }
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
 }
