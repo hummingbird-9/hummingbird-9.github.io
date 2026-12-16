@@ -1152,24 +1152,6 @@ function drawTabs(){
     },300);
   }
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
-  if(!host.dataset.horizontalWheelBound){
-    host.addEventListener('wheel',event=>{
-      if(Math.abs(event.deltaY)>Math.abs(event.deltaX)&&host.scrollWidth>host.clientWidth){
-        host.scrollLeft+=event.deltaY;
-        event.preventDefault();
-      }
-    },{passive:false});
-    host.dataset.horizontalWheelBound='true';
-  }
-  const activeItem=host.querySelector(':scope > .tab.active:not(.is-closing)');
-  if(activeItem&&host.clientWidth>0){
-    const stripRect=host.getBoundingClientRect();
-    const activeRect=activeItem.getBoundingClientRect();
-    const addRect=newTabButton?.getBoundingClientRect();
-    const rightEdge=stripRect.right-(addRect&&addRect.width?addRect.width+8:0);
-    if(activeRect.right>rightEdge)host.scrollLeft+=activeRect.right-rightEdge;
-    else if(activeRect.left<stripRect.left)host.scrollLeft-=stripRect.left-activeRect.left;
-  }
 }
 function drawBookmarks(){
   $('bookmarkBar').classList.toggle('hidden',!settings.bookmarksVisible||bookmarks.length===0);
