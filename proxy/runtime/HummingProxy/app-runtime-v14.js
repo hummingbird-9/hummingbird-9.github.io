@@ -1363,7 +1363,7 @@ function popupDestination(value,base){
 function isGoogleGoto(value,base){
   try{
     const url=new URL(String(value||''),base||location.href);
-    return /(^|\\.)google\\.com$/i.test(url.hostname)&&/^\\/goto\\/?$/i.test(url.pathname)&&Boolean(url.searchParams.get('url'));
+    return /(^|\.)google\.com$/i.test(url.hostname)&&/^\/goto\/?$/i.test(url.pathname)&&Boolean(url.searchParams.get('url'));
   }catch{return false;}
 }
 function responseLocation(response){
@@ -1374,7 +1374,7 @@ function responseLocation(response){
     for(const entry of raw){
       if(Array.isArray(entry)&&String(entry[0]||'').toLowerCase()==='location')return String(entry[1]||'');
       if(typeof entry==='string'){
-        const match=entry.match(/^location\\s*:\\s*(.+)$/i);
+        const match=entry.match(/^location\s*:\s*(.+)$/i);
         if(match)return match[1].trim();
       }
     }
