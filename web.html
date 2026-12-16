@@ -1755,19 +1755,6 @@
   #hummingProxyApp .customize-appearance {padding:17px 20px 19px}
   #hummingProxyApp .customize-section-title h3 {margin:0 0 5px;color:#f1f3f7;font-size:17px;font-weight:650}
   #hummingProxyApp .customize-section-title p {margin:0;color:#b7bdc7;font-size:12px;line-height:1.5}
-  #hummingProxyApp .customize-preview {
-    position:relative;overflow:hidden;height:130px;margin:14px 0 15px;padding:11px;
-    border:1px solid rgba(255,255,255,.12);border-radius:12px;
-    background-image:linear-gradient(rgba(1,5,12,.10),rgba(1,5,12,.12)),var(--tab-image),linear-gradient(135deg,color-mix(in srgb,var(--newtab-color-a,#26384d) 38%,transparent),color-mix(in srgb,var(--newtab-color-b,#0b121d) 38%,transparent));
-    background-size:cover;background-position:center;
-  }
-  #hummingProxyApp .customize-preview-top {display:flex;align-items:center;gap:5px;height:17px}
-  #hummingProxyApp .customize-preview-top span {width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.52)}
-  #hummingProxyApp .customize-preview-search {
-    width:65%;height:25px;margin:23px auto 0;border:1px solid var(--newtab-accent,#8ab4f8);
-    border-radius:7px;background:rgba(255,255,255,.12);box-shadow:0 0 0 3px rgba(0,0,0,.1);
-  }
-  #hummingProxyApp .customize-preview-caption {position:absolute;left:0;right:0;bottom:8px;text-align:center;color:rgba(255,255,255,.72);font-size:10px}
   #hummingProxyApp .customize-site-colors {margin:0!important;padding:13px 0!important;border-top:1px solid rgba(255,255,255,.1)!important}
   #hummingProxyApp .customize-site-colors input {accent-color:#8ab4f8!important}
   #hummingProxyApp .customize-custom-controls {
@@ -1877,6 +1864,53 @@
 
 
 
+
+<style id="hummingProxyWindowPolish">
+  #hummingProxyApp { margin-top:14px!important; }
+  #hummingProxyApp .browser { display:flex!important; flex-direction:column!important; min-width:0!important; min-height:0!important; }
+  #hummingProxyApp .tabs-header { display:flex!important;align-items:stretch!important;gap:7px!important;flex:0 0 42px!important;min-height:42px!important;padding:4px 7px 0!important;overflow:hidden!important;background:rgba(20,25,32,.88)!important;border-bottom:1px solid rgba(255,255,255,.11)!important; }
+  #hummingProxyApp .tab-strip { display:flex!important;align-items:stretch!important;flex:1 1 auto!important;min-width:0!important;min-height:37px!important;gap:2px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important; }
+  #hummingProxyApp .tab-strip::-webkit-scrollbar { display:none!important; }
+  #hummingProxyApp .tab { position:relative!important;display:flex!important;align-items:stretch!important;flex:1 1 168px!important;min-width:48px!important;max-width:220px!important;overflow:hidden!important;margin:0!important;border-radius:7px 7px 0 0!important;border-bottom:0!important;transition:background-color .16s ease,border-color .16s ease,flex-basis .18s ease!important; }
+  #hummingProxyApp .tab:hover { background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.28)!important; }
+  #hummingProxyApp .tab.active { background:rgba(255,255,255,.12)!important; }
+  #hummingProxyApp .tab .tab-pick { display:flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;height:auto!important;margin:0!important;padding:0 7px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important; }
+  #hummingProxyApp .tab .tab-close { display:grid!important;place-items:center!important;flex:0 0 27px!important;width:27px!important;min-width:27px!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important; }
+  #hummingProxyApp .tab:hover .tab-pick,#hummingProxyApp .tab:hover .tab-close { background:transparent!important; }
+  #hummingProxyApp .tab .tab-close:hover { background:rgba(255,255,255,.18)!important; }
+  #hummingProxyApp .tab .tab-close-mark { width:13px!important;height:13px!important; }
+  #hummingProxyApp .tabs-window-controls { display:flex!important;align-items:center!important;flex:0 0 auto!important;gap:3px!important;margin-left:auto!important;padding:0 0 4px 5px!important; }
+  #hummingProxyApp .tabs-window-controls button { display:grid!important;place-items:center!important;flex:0 0 31px!important;width:31px!important;min-width:31px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;border-radius:5px!important;border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;transform:none!important;color:var(--page-text,#f3f5f7)!important;font-size:17px!important;line-height:1!important;transition:background-color .13s ease,border-color .13s ease!important; }
+  #hummingProxyApp .tabs-window-controls button:hover { background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.13)!important;transform:none!important; }
+  #hummingProxyApp #closeBrowserWindow:hover { background:#c33b45!important;border-color:#c33b45!important;color:#fff!important; }
+  #hummingProxyApp .tabs-window-controls .toolbar-close-mark { width:14px!important;height:14px!important; }
+  #hummingProxyApp .browser-workspace { display:flex!important;flex:1 1 auto!important;flex-direction:row!important;min-width:0!important;min-height:0!important;overflow:hidden!important; }
+  #hummingProxyApp #frameHost { position:relative!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;min-height:0!important;overflow:hidden!important;background:transparent!important; }
+  #hummingProxyApp #settings.settings-panel.customize-panel { position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;z-index:4!important;display:none;flex:0 0 min(340px,38%)!important;width:min(340px,38%)!important;min-width:260px!important;max-width:420px!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;border:0!important;border-left:1px solid rgba(255,255,255,.13)!important;border-radius:0!important;box-shadow:none!important;background:rgba(22,27,34,.97)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important; }
+  #hummingProxyApp #settings.settings-panel.customize-panel:not(.hidden) { display:flex!important;flex-direction:column!important;animation:hp-customize-open .16s ease-out both; }
+  #hummingProxyApp #settings.customize-panel .settings-head { position:sticky!important;top:0!important;flex:0 0 auto!important;background:rgba(31,36,44,.98)!important; }
+  #hummingProxyApp #settings.customize-panel .customize-appearance,#hummingProxyApp #settings.customize-panel .customize-advanced { flex:0 0 auto!important; }
+  #hummingProxyApp #settings.customize-panel .customize-advanced-content { min-width:0!important; }
+  #hummingProxyApp .customize-hummingproxy-trigger { border-radius:6px!important; }
+  @keyframes hp-customize-open { from { opacity:.75; } to { opacity:1; } }
+  @media(max-width:760px) {
+    #hummingProxyApp { margin-top:10px!important; }
+    #hummingProxyApp #settings.settings-panel.customize-panel { flex-basis:42%!important;width:42%!important;min-width:220px!important;max-width:46%!important; }
+    #hummingProxyApp .tabs-window-controls { gap:1px!important;padding-left:2px!important; }
+    #hummingProxyApp .tabs-window-controls button { flex-basis:28px!important;width:28px!important;min-width:28px!important; }
+  }
+  @media(max-width:560px) {
+    #hummingProxyApp .browser-workspace { flex-direction:column!important; }
+    #hummingProxyApp #settings.settings-panel.customize-panel,#hummingProxyApp #settings.settings-panel.customize-panel:not(.hidden) { flex:0 0 min(44%,360px)!important;width:100%!important;min-width:0!important;max-width:none!important;border-left:0!important;border-top:1px solid rgba(255,255,255,.13)!important; }
+    #hummingProxyApp #settings.customize-panel .settings-head { padding:10px 14px!important; }
+    #hummingProxyApp .tabs-header { gap:3px!important;padding-left:4px!important;padding-right:4px!important; }
+    #hummingProxyApp .tab { flex-basis:118px!important; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span><button id="webFlurryToggle" class="site-control-btn" type="button" aria-pressed="false">Enable Flurry background</button></div>
@@ -1926,13 +1960,12 @@
             <button id="openTabs" class="site-control-btn" type="button">Open tabs</button>
           </section>
           <section id="browser" class="browser hidden">
-            <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window"><svg class="toolbar-close-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
+            <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab" aria-label="New tab">+</button></div><div class="tabs-window-controls" aria-label="Window controls"><button id="minimizeBrowserWindow" type="button" title="Minimize to home" aria-label="Minimize to home">−</button><button id="webFullscreenBtn" class="web-fullscreen-btn" type="button" title="Fullscreen" aria-label="Fullscreen">⛶</button><button id="closeBrowserWindow" type="button" title="Close window and clear tabs" aria-label="Close window and clear tabs"><svg class="toolbar-close-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div></div>
             <nav class="viewport-navbar" aria-label="Browser controls">
               <div class="viewport-controls">
                 <button id="back" type="button" title="Back">←</button>
                 <button id="forward" type="button" title="Forward">→</button>
                 <button id="reload" type="button" title="Reload">↻</button>
-                <button id="webFullscreenBtn" class="web-fullscreen-btn" type="button" title="Fullscreen" aria-label="Fullscreen">⛶</button>
               </div>
               <form id="browserForm" class="browser-form">
                 <div class="browser-address-field">
@@ -1945,7 +1978,8 @@
               </form>
             </nav>
             <div id="bookmarkBar" class="bookmark-bar hidden"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
-            <div id="frameHost" class="iframe-sandbox-container">
+            <div id="browserWorkspace" class="browser-workspace">
+<div id="frameHost" class="iframe-sandbox-container">
             <div id="emptyTab" class="empty-tab hidden">
               <div class="empty-tab-content">
                 <h2>New tab</h2>
@@ -1957,16 +1991,7 @@
               <button id="customizeHummingProxy" class="customize-hummingproxy-trigger" type="button">Customize HummingProxy</button>
             </div>
             </div>
-          </section>
-        </main>
-        <aside id="diagnosticsPanel" class="diagnostics-panel hidden" aria-label="Proxy diagnostics">
-          <div class="settings-head"><h2>Proxy diagnostics</h2><button id="closeDiagnostics" type="button">×</button></div>
-          <p>Reports browser and proxy state without developer tools. An iframe load event does not prove that its website rendered.</p>
-          <pre id="diagnosticsOutput"></pre>
-          <button type="button" id="refreshDiagnostics">Refresh</button>
-          <button type="button" id="copyDiagnostics">Copy diagnostics</button>
-        </aside>
-                <aside id="settings" class="settings-panel customize-panel hidden" aria-label="Customize HummingProxy">
+<aside id="settings" class="settings-panel customize-panel hidden" aria-label="Customize HummingProxy">
           <div class="settings-head">
             <div><h2>Customize HummingProxy</h2><small>Personalize your new tab and proxy options.</small></div>
             <button id="closeSettings" type="button" aria-label="Close customization">×</button>
@@ -1976,11 +2001,7 @@
               <h3>Theme</h3>
               <p>Customize the blank new-tab page. These choices do not change the rest of HummingWeb or the website.</p>
             </div>
-            <div class="customize-preview" aria-hidden="true">
-              <div class="customize-preview-top"><span></span><span></span><span></span></div>
-              <div class="customize-preview-search"></div>
-              <div class="customize-preview-caption">New tab preview</div>
-            </div>
+            
             <label class="toggle customize-site-colors">
               <span>Use website colors<small>On by default. The new tab follows the website's theme and accent.</small></span>
               <input id="newTabUseSiteColors" type="checkbox" checked>
@@ -2049,6 +2070,17 @@
             </div>
           </details>
         </aside>
+</div>
+          </section>
+        </main>
+        <aside id="diagnosticsPanel" class="diagnostics-panel hidden" aria-label="Proxy diagnostics">
+          <div class="settings-head"><h2>Proxy diagnostics</h2><button id="closeDiagnostics" type="button">×</button></div>
+          <p>Reports browser and proxy state without developer tools. An iframe load event does not prove that its website rendered.</p>
+          <pre id="diagnosticsOutput"></pre>
+          <button type="button" id="refreshDiagnostics">Refresh</button>
+          <button type="button" id="copyDiagnostics">Copy diagnostics</button>
+        </aside>
+                
         <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
           <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
           <p id="recoveryReason"></p>
@@ -2079,7 +2111,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-stable-ui-v2"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-window-tabs-v3"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
