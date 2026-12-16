@@ -1904,8 +1904,8 @@
     #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
   }
 
-  /* Top tabs grow only when there are three or more. One or two keep a normal
-     190px browser-tab width; extra tabs share the free strip space. */
+  /* Keep a fixed 205px default width regardless of tab count. Tabs only
+     expand to share available space after an explicit close action. */
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip {
     flex:1 1 0!important;
     width:0!important;
@@ -1920,10 +1920,10 @@
     display:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab {
-    flex:0 0 190px!important;
-    width:190px!important;
+    flex:0 0 205px!important;
+    width:205px!important;
     min-width:64px!important;
-    max-width:190px!important;
+    max-width:205px!important;
     transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),min-width .28s cubic-bezier(.2,.8,.2,1),max-width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-expanded-after-close="true"] > .tab:not([data-width-held="true"]) {
@@ -2177,7 +2177,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-collapse-v21"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-collapse-v22"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
