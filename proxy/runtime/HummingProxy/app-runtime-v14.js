@@ -1392,12 +1392,24 @@ async function resolveGoogleGoto(frameWindow,gotoUrl){
     cache:'no-store'
   });
   const location=responseLocation(response);
-  if(!location)throw Error('Google /goto returned HTTP '+(response.status||'opaque')+' without a Location header');
-  const target=new URL(location,gotoUrl);
-  if(!['http:','https:'].includes(target.protocol)||isGoogleGoto(target.href)){
-    throw Error('Google /goto returned an invalid destination');
+  if(location){
+    const target=new URL(location,gotoUrl);
+    if(['http:','https:'].includes(target.protocol)&&!isGoogleGoto(target.href))return target.href;
   }
-  return target.href;
+  // Some transport builds follow a redirect even when manual mode was requested.
+  // In that case, the final response URL is still useful.
+  if(response.redirected&&response.url){
+    const finalUrl=popupDestination(response.url,gotoUrl);
+    if(finalUrl&&/^https?:/i.test(finalUrl)&&!isGoogleGoto(finalUrl))return finalUrl;
+  }
+  logDiagnostic('Google /goto response',JSON.stringify({
+    status:response.status||0,
+    type:response.type||'unknown',
+    redirected:response.redirected===true,
+    hasLocation:Boolean(location),
+    url:response.url||''
+  }));
+  throw Error('Google /goto returned HTTP '+(response.status||'opaque')+' without a usable Location header');
 }
 async function followGoogleGoto(tab,frameWindow,gotoUrl){
   try{
