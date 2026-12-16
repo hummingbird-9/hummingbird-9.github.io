@@ -1093,10 +1093,9 @@ function drawTabs(){
     item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
     let iconUrl='';
     const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
+    // Reuse an icon supplied by the page, but do not call Google's public
+    // favicon endpoint for every tab that has no usable icon.
     if(!lowPowerIcons&&tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
-    else if(!lowPowerIcons&&tab.url){
-      try{iconUrl='https://www.google.com/s2/favicons?domain='+encodeURIComponent(new URL(tab.url).hostname)+'&sz=32';}catch{}
-    }
     const currentImage=item._icon.querySelector('img');
     if(iconUrl){
       if(currentImage){
@@ -1706,48 +1705,22 @@ async function initializeV2(variant='2'){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
 }
 
-function probeWispRelay(url,timeout=3500){
-  return new Promise(resolve=>{
-    let settled=false,socket;
-    const started=performance.now();
-    const finish=result=>{
-      if(settled)return;
-      settled=true;
-      clearTimeout(timer);
-      try{socket?.close();}catch{}
-      resolve(result);
-    };
-    const timer=setTimeout(()=>finish(null),timeout);
-    try{
-      socket=new WebSocket(url);
-      socket.addEventListener('open',()=>finish({url,latencyMs:Math.round((performance.now()-started)*10)/10}),{once:true});
-      socket.addEventListener('error',()=>finish(null),{once:true});
-      socket.addEventListener('close',()=>finish(null),{once:true});
-    }catch{finish(null);}
-  });
-}
 async function loadStaticWisp(){
   let configured='';
   try{
-    const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
+    // Use the configured relay directly. A separate WebSocket probe creates
+    // extra connections before the real transport starts and adds no useful
+    // guarantee that the subsequent transport handshake will succeed.
+    const response=await fetch(appPath('/static/wisp.txt'),{cache:'force-cache'});
     if(response.ok){
       const match=(await response.text()).match(/WISP URL:\s*(\S+)/i);
       if(match&&/^wss:\/\//i.test(match[1]))configured=match[1];
     }
-  }catch{}
-  // Probe both relays concurrently from the visitor's browser. Prefer Anura on a tie.
-  const candidates=[...new Set(['wss://anura.pro/','wss://wisp.mercurywork.shop/',configured].filter(Boolean))];
-  status('Checking proxy relay speeds…');
-  const measurements=await Promise.all(candidates.map(probeWispRelay));
-  const available=measurements.filter(Boolean).sort((a,b)=>a.latencyMs-b.latencyMs);
-  if(available.length){
-    staticWisp=available[0].url;
-    logDiagnostic('Wisp relay latency',measurements.map(x=>x?x.url+': '+x.latencyMs+' ms':'relay unavailable').join('; '));
-    logDiagnostic('Wisp relay selected',staticWisp);
-    return;
+  }catch(error){
+    logDiagnostic('Wisp relay config unavailable',error?.message||error);
   }
-  staticWisp='wss://anura.pro/';
-  logDiagnostic('Wisp relay check inconclusive','Neither handshake completed; trying Anura as the preferred default');
+  staticWisp=configured||'wss://anura.pro/';
+  logDiagnostic('Wisp relay selected',staticWisp);
 }
 async function initializeStatic(){
   status('Loading Static Scramjet…');
