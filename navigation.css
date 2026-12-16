@@ -202,10 +202,10 @@ body.theme-normal.background-style-image #siteHeader .site-header-actions a.site
   position:relative!important;
   inset:auto!important;
   display:flex!important;
-  flex:0 0 230px!important;
-  width:230px!important;
-  min-width:230px!important;
-  max-width:230px!important;
+  flex:0 0 190px!important;
+  width:190px!important;
+  min-width:190px!important;
+  max-width:190px!important;
   height:68px!important;
   min-height:68px!important;
   margin:0!important;
@@ -217,10 +217,10 @@ body.theme-normal.background-style-image #siteHeader .site-header-actions a.site
 }
 #siteHeader .site-brand > img {
   display:block!important;
-  flex:0 0 230px!important;
-  width:230px!important;
+  flex:0 0 190px!important;
+  width:190px!important;
   height:68px!important;
-  max-width:230px!important;
+  max-width:190px!important;
   max-height:68px!important;
   object-fit:contain!important;
   object-position:left center!important;
@@ -239,7 +239,7 @@ body.theme-normal.background-style-image #siteHeader .site-header-actions a.site
   padding:0!important;
   align-items:center!important;
   align-content:center!important;
-  justify-content:flex-end!important;
+  justify-content:flex-start!important;
   flex-wrap:nowrap!important;
   gap:6px!important;
   overflow:visible!important;
