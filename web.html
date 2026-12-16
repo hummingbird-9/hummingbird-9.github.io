@@ -1909,6 +1909,29 @@
   @media(prefers-reduced-motion:reduce) {
     #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
   }
+
+  /* Without Flurry, keep the proxy page and its empty workspace near-black. */
+  body.web-page:not(.web-flurry-bg-active) {
+    background:#050609!important;
+    background-color:#050609!important;
+    background-image:none!important;
+  }
+  body.web-page:not(.web-flurry-bg-active) #hummingProxyApp {
+    background:#050609!important;
+    background-color:#050609!important;
+    background-image:none!important;
+  }
+  body.web-page:not(.web-flurry-bg-active) #hummingProxyApp .browser,
+  body.web-page:not(.web-flurry-bg-active) #hummingProxyApp #frameHost {
+    background:#050609!important;
+    background-color:#050609!important;
+    background-image:none!important;
+  }
+  body.web-page:not(.web-flurry-bg-active) #hummingProxyApp:fullscreen {
+    background:#050609!important;
+    background-color:#050609!important;
+    background-image:none!important;
+  }
 </style>
 
 </head>
@@ -1984,7 +2007,7 @@
               <div class="empty-tab-content">
                 <h2>New tab</h2>
                 <form id="emptyTabForm" class="empty-tab-form">
-                  <input id="emptyTabAddress" type="text" autocomplete="off" spellcheck="false" placeholder="Search Google or enter a URL" aria-label="Search in new tab">
+                  <input id="emptyTabAddress" type="text" autocomplete="off" spellcheck="false" placeholder="Search the web or enter a URL" aria-label="Search in new tab">
                   <button type="submit">Search</button>
                 </form>
               </div>
@@ -2053,7 +2076,7 @@
             <small>In Chrome, open Settings → Search engine → Manage search engines → Add. Use HummingProxy as the name, hp as the shortcut, and paste the regular search URL.</small>
           </div>
           <label class="toggle"><span>Save in-app browsing history<small>Off by default. Enabling asks for confirmation. This only controls history stored by HummingProxy; it cannot control network or server logs.</small></span><input id="historyEnabled" type="checkbox"></label>
-          <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
+          <label class="field">Search engine<select id="engine"><option value="duckduckgo" selected>DuckDuckGo</option><option value="google">Google</option><option value="firefox">Firefox (Google results)</option></select><small>DuckDuckGo is the default because Google has been rate-limiting searches through the shared proxy relay. Google remains available as an option.</small></label>
           <label class="field">Scramjet version<select id="scramjetVersion"><option value="2-stable">Scramjet 2.1.0 (default, stable)</option><option value="2">Scramjet 2.0.67-alpha.2 (older experimental)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
           <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
           <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (best compatibility; recommended)</option><option value="epoxy">Epoxy (lighter; alternative)</option></select><small>libcurl is the recommended option for YouTube and video sites. Epoxy may be lighter, but some TLS connections can fail.</small></label>
@@ -2111,7 +2134,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-window-tabs-v3"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-ddg-nearblack-v4"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
