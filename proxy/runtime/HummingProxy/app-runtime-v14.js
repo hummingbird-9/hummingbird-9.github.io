@@ -1772,22 +1772,67 @@ async function initializeV2(variant='2'){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
 }
 
+function probeStaticWispRelays(candidates,timeout=2200){
+  const urls=[...new Set(candidates.filter(Boolean))];
+  return new Promise(resolve=>{
+    let finished=false,remaining=urls.length;
+    const sockets=[];
+    const finish=selected=>{
+      if(finished)return;
+      finished=true;
+      clearTimeout(timer);
+      for(const entry of sockets){try{entry.socket.close();}catch{}}
+      resolve(selected||'');
+    };
+    const timer=setTimeout(()=>finish(''),timeout);
+    if(!urls.length){finish('');return;}
+    urls.forEach(url=>{
+      let socket,settled=false;
+      const failed=()=>{
+        if(settled||finished)return;
+        settled=true;
+        remaining--;
+        if(remaining<=0)finish('');
+      };
+      try{
+        socket=new WebSocket(url);
+        sockets.push({url,socket});
+        socket.addEventListener('open',()=>{
+          if(settled||finished)return;
+          settled=true;
+          finish(url);
+        },{once:true});
+        socket.addEventListener('error',failed,{once:true});
+        socket.addEventListener('close',failed,{once:true});
+      }catch{failed();}
+    });
+  });
+}
 async function loadStaticWisp(){
-  let configured='';
-  try{
-    // Use the configured relay directly. A separate WebSocket probe creates
-    // extra connections before the real transport starts and adds no useful
-    // guarantee that the subsequent transport handshake will succeed.
-    const response=await fetch(appPath('/static/wisp.txt'),{cache:'force-cache'});
-    if(response.ok){
-      const match=(await response.text()).match(/WISP URL:\s*(\S+)/i);
-      if(match&&/^wss:\/\//i.test(match[1]))configured=match[1];
+  if(staticWispLoadPromise)return staticWispLoadPromise;
+  staticWispLoadPromise=(async()=>{
+    let configured='';
+    try{
+      const response=await fetch(appPath('/static/wisp.txt'),{cache:'force-cache'});
+      if(response.ok){
+        const match=(await response.text()).match(/WISP URL:\s*(\S+)/i);
+        if(match&&/^wss:\/\//i.test(match[1]))configured=match[1];
+      }
+    }catch(error){
+      logDiagnostic('Wisp relay config unavailable',error?.message||error);
     }
-  }catch(error){
-    logDiagnostic('Wisp relay config unavailable',error?.message||error);
-  }
-  staticWisp=configured||'wss://anura.pro/';
-  logDiagnostic('Wisp relay selected',staticWisp);
+    const candidates=[...new Set([configured,'wss://anura.pro/','wss://wisp.mercurywork.shop/'].filter(Boolean))];
+    status('Checking proxy relay…');
+    const selected=await probeStaticWispRelays(candidates,2200);
+    if(selected){
+      staticWisp=selected;
+      logDiagnostic('Wisp relay selected',selected);
+    }else{
+      staticWisp=configured||'wss://anura.pro/';
+      logDiagnostic('Wisp relay check inconclusive','No candidate completed a WebSocket handshake within 2.2 seconds; proceeding with '+staticWisp);
+    }
+  })();
+  return staticWispLoadPromise;
 }
 async function initializeStatic(){
   status('Loading Static Scramjet…');
