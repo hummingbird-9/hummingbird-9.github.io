@@ -13,7 +13,7 @@ const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
 for(const key of ['chromeMode','theme','colorA','colorB','accent','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle','buttonHover','customTabTitle','customFavicon','motion'])delete settings[key];
 if(!['top','left','right','bottom'].includes(settings.tabLayout))settings.tabLayout='top';
-if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='duckduckgo';
+if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 if (typeof settings.newTabUseSiteColors !== 'boolean') settings.newTabUseSiteColors=true;
@@ -81,12 +81,12 @@ const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
-// Google has been returning HTTP 429 challenge pages through the shared Pages
-// relay. Prefer DuckDuckGo on Pages, but preserve an explicit later user choice.
-const pagesSearchEngineMigrationKey='hummingproxy-pages-duckduckgo-default-v1';
-if(isPagesHost&&!read(pagesSearchEngineMigrationKey,false)){
-  if(settings.engine==='google'||settings.engine==='firefox')settings.engine='duckduckgo';
-  try{localStorage.setItem(pagesSearchEngineMigrationKey,'true');}catch{}
+// Keep Google as the default; visitors can still choose another search provider.
+// Restore installations affected by the temporary DuckDuckGo-default migration once.
+const pagesGoogleDefaultMigrationKey='hummingproxy-pages-google-default-v1';
+if(isPagesHost&&!read(pagesGoogleDefaultMigrationKey,false)){
+  settings.engine='google';
+  try{localStorage.setItem(pagesGoogleDefaultMigrationKey,'true');}catch{}
   persist();
 }
 // Use libcurl for Pages by default because the current Epoxy path is failing
