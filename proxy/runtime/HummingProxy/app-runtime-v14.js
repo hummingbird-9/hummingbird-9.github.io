@@ -1092,7 +1092,7 @@ function drawTabs(){
   const newTabButton=$('newTab');
   if(!host)return;
   host.dataset.tabCount=String(tabs.length);
-  const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]:not(.is-closing)')].map(node=>[Number(node.dataset.tabId),node]));
+  const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]')].map(node=>[Number(node.dataset.tabId),node]));
   const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
   tabs.forEach((tab,index)=>{
     let item=existing.get(tab.id);
