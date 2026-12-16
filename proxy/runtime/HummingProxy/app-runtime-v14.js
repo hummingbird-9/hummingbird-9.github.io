@@ -1119,7 +1119,7 @@ function drawTabs(){
     item._pick.title=tab.url||'New tab';
     item._caption.textContent=tab.title||'New tab';
     item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
-    let iconUrl='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuEMgZvDz-qjDZeuqHoXsun8ydxY2IsUm_NtXLb2Euvw&s=10';
+    let iconUrl='https://upload.wikimedia.org/wikipedia/commons/7/74/Globe_icon_2014-06-26_22-09.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original';
     const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
     // Prefer a page's own favicon; use the supplied grey globe when none is usable.
     if(!lowPowerIcons&&tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
