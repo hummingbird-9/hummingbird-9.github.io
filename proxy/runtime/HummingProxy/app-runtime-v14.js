@@ -108,7 +108,6 @@ const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
 const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, activeServiceWorker=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
-let tabWidthHoldTimer=0;
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
@@ -813,29 +812,55 @@ function makeTab(data={}){
 function drawTabs(){
   const host=$('tabStrip');
   const newTabButton=$('newTab');
-  host.replaceChildren();
-  tabs.forEach(tab=>{
-    const item=document.createElement('div');item.className='tab'+(tab.id===current?' active':'');item.dataset.tabId=String(tab.id);
-    if(Number.isFinite(tab.heldWidth)){
-      const width=Math.max(48,Math.round(tab.heldWidth));
-      item.dataset.widthHeld='true';item.style.setProperty('--held-tab-width',`${width}px`);
+  if(!host)return;
+  const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]')].map(node=>[Number(node.dataset.tabId),node]));
+  const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
+  tabs.forEach((tab,index)=>{
+    let item=existing.get(tab.id);
+    if(!item){
+      item=document.createElement('div');item.className='tab';item.dataset.tabId=String(tab.id);
+      const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';
+      const icon=document.createElement('span');icon.className='tab-site-icon';
+      const caption=document.createElement('span');caption.className='tab-caption';
+      pick.append(icon,caption);pick.onclick=()=>activate(Number(item.dataset.tabId));
+      const close=document.createElement('button');close.type='button';close.className='tab-close';close.title='Close tab';
+      const closeMark=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      closeMark.setAttribute('class','tab-close-mark');closeMark.setAttribute('viewBox','0 0 16 16');closeMark.setAttribute('aria-hidden','true');
+      closeMark.innerHTML='<path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
+      close.append(closeMark);close.onclick=()=>closeTab(Number(item.dataset.tabId));
+      item.append(pick,close);item._pick=pick;item._icon=icon;item._caption=caption;item._close=close;
     }
-    const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';const icon=document.createElement('span');icon.className='tab-site-icon';
-    const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
+    existing.delete(tab.id);
+    item.dataset.tabId=String(tab.id);
+    item.classList.toggle('active',tab.id===current);
+    item.style.removeProperty('--held-tab-width');
+    item.removeAttribute('data-width-held');
+    item._pick.title=tab.url||'New tab';
+    item._caption.textContent=tab.title||'New tab';
+    item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
+    let iconUrl='';
     const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
-    if(tab.icon&&!lowPowerIcons&&!staleProxyIcon){
-      const img=document.createElement('img');img.alt='';img.src=tab.icon;img.referrerPolicy='no-referrer';
-      img.onerror=()=>{img.remove();icon.textContent='◎';};icon.append(img);
-    }else if(tab.url&&!lowPowerIcons){
-      const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';
-      img.src=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(tab.url).hostname)}&sz=32`;
-      img.onerror=()=>{img.remove();icon.textContent='◎';};icon.append(img);
-    }else icon.textContent='◎';
-    const caption=document.createElement('span');caption.className='tab-caption';caption.textContent=tab.title;
-    pick.append(icon,caption);pick.title=tab.url||'New tab';pick.onclick=()=>activate(tab.id);
-    const close=document.createElement('button');close.type='button';close.className='tab-close';close.title='Close tab';close.setAttribute('aria-label','Close '+tab.title);const closeMark=document.createElementNS('http://www.w3.org/2000/svg','svg');closeMark.setAttribute('class','tab-close-mark');closeMark.setAttribute('viewBox','0 0 16 16');closeMark.setAttribute('aria-hidden','true');closeMark.innerHTML='<path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';close.append(closeMark);close.onclick=()=>closeTab(tab.id);
-    item.append(pick,close);host.append(item);
+    if(!lowPowerIcons&&tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
+    else if(!lowPowerIcons&&tab.url){
+      try{iconUrl='https://www.google.com/s2/favicons?domain='+encodeURIComponent(new URL(tab.url).hostname)+'&sz=32';}catch{}
+    }
+    const currentImage=item._icon.querySelector('img');
+    if(iconUrl){
+      if(currentImage){
+        if(currentImage.src!==iconUrl)currentImage.src=iconUrl;
+      }else{
+        item._icon.replaceChildren();
+        const image=document.createElement('img');image.alt='';image.referrerPolicy='no-referrer';image.src=iconUrl;
+        image.onerror=()=>{image.remove();if(!item._icon.childNodes.length)item._icon.textContent='◎';};
+        item._icon.append(image);
+      }
+    }else if(currentImage||item._icon.textContent!=='◎'){
+      item._icon.replaceChildren();item._icon.textContent='◎';
+    }
+    const target=host.children[index];
+    if(target!==item)host.insertBefore(item,target||newTabButton||null);
   });
+  for(const stale of existing.values())stale.remove();
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
 }
 function drawBookmarks(){
@@ -885,32 +910,26 @@ function createTab(url=''){
   return tab;
 }
 function closeTab(id){
-  const idx=tabs.findIndex(t=>t.id===id);if(idx<0)return;
-  // Hold every remaining tab at its current pixel width briefly. This keeps
-  // close buttons from jumping outward while someone rapidly closes tabs.
-  const host=$('tabStrip');
-  if(host){
-    [...host.querySelectorAll(':scope > .tab')].forEach(element=>{
-      const tab=tabs.find(item=>item.id===Number(element.dataset.tabId));
-      if(tab)tab.heldWidth=element.getBoundingClientRect().width;
-    });
-  }
-  if(tabWidthHoldTimer)clearTimeout(tabWidthHoldTimer);
+  const idx=tabs.findIndex(tab=>tab.id===id);
+  if(idx<0)return;
   const [tab]=tabs.splice(idx,1);
-  if(tab.frame)dropFrame(tab);
+  if(tab.metadataObserver){tab.metadataObserver.disconnect();tab.metadataObserver=null;}
+  if(tab.frame){dropFrame(tab);tab.frame=null;}
   if(tabs.length===0){
-    current=null;home();updateUI();saveData();
-    tabWidthHoldTimer=0;
+    current=null;
+    home();
+    updateUI();
+    saveData();
     return;
   }
-  tabWidthHoldTimer=setTimeout(()=>{
-    tabs.forEach(item=>{delete item.heldWidth;});
-    tabWidthHoldTimer=0;
-    drawTabs();
-  },950);
-  if(id===current){current=tabs[Math.min(idx,tabs.length-1)].id;activate(current);}
-  else updateUI();
-  saveData();
+  if(id===current){
+    const next=tabs[Math.min(idx,tabs.length-1)];
+    current=next.id;
+    activate(current);
+  }else{
+    updateUI();
+    saveData();
+  }
 }
 function ads(tab){
   if(!settings.adblock||!tab?.frame)return;
@@ -1591,8 +1610,8 @@ function setSettingsVisible(visible){
   const wasOpen=!panel.classList.contains('hidden');
   if(open&&!wasOpen)settingsFocusReturn=document.activeElement;
   panel.classList.toggle('hidden',!open);
-  panel.setAttribute('role','dialog');
-  panel.setAttribute('aria-modal','true');
+  panel.setAttribute('role','region');
+  panel.removeAttribute('aria-modal');
   panel.setAttribute('aria-label','Customize HummingProxy');
   for(const id of ['settingsBtn','browserSettings']){
     const button=$(id);
@@ -1765,8 +1784,23 @@ function home(){
 if($('homeBtnTop'))if($('homeBtnTop'))$('homeBtnTop').onclick=home;
 if($('homeBtn'))if($('homeBtn'))$('homeBtn').onclick=home;
 if($('newTab'))$('newTab').onclick=()=>createTab();
-if($('closeBrowserWindow'))$('closeBrowserWindow').onclick=()=>home();
-if($('openTabs'))$('openTabs').onclick=()=>{if(!tabs.length){createTab();return;}activate(current&&tabs.some(t=>t.id===current)?current:tabs[0].id);};
+if($('minimizeBrowserWindow'))$('minimizeBrowserWindow').onclick=()=>{saveData();home();};
+if($('closeBrowserWindow'))$('closeBrowserWindow').onclick=()=>{
+  for(const tab of tabs){
+    if(tab.metadataObserver){tab.metadataObserver.disconnect();tab.metadataObserver=null;}
+    if(tab.frame){dropFrame(tab);tab.frame=null;}
+  }
+  tabs.length=0;
+  current=null;
+  setSettingsVisible(false);
+  home();
+  updateUI();
+  saveData();
+};
+if($('openTabs'))$('openTabs').onclick=()=>{
+  if(!tabs.length){createTab();return;}
+  activate(current&&tabs.some(tab=>tab.id===current)?current:tabs[0].id);
+};
 if($('bookmarkToggle'))$('bookmarkToggle').onclick=()=>{
   const t=currentTab();if(!t?.url)return;
   const idx=bookmarks.findIndex(b=>b.url===t.url);
@@ -1782,7 +1816,7 @@ function updateFullscreen(){
   const browserFull=Boolean(browser&&document.fullscreenElement===browser);
   const webButton=$('webFullscreenBtn'), expandButton=$('expand');
   if(webButton){
-    webButton.textContent=appFull?'Exit fullscreen':'Fullscreen';
+    webButton.textContent=appFull?'⤢':'⛶';
     webButton.title=appFull?'Exit fullscreen':'Fullscreen';
     webButton.setAttribute('aria-label',webButton.title);
   }
