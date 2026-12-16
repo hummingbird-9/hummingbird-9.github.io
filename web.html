@@ -1962,8 +1962,9 @@
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
   }
+  /* Compact tabs still show their title, clipped to the space available. */
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab .tab-caption {
-    display:none!important;
+    display:block!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab .tab-close {
     display:none!important;
@@ -1983,18 +1984,7 @@
     min-width:0!important;
     height:15px!important;
   }
-  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:hover .tab-caption,
-  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:focus-within .tab-caption {
-    display:block!important;
-    position:absolute!important;
-    left:20px!important;
-    right:22px!important;
-    top:0!important;
-    z-index:4!important;
-    padding:0 3px!important;
-    background:rgba(28,35,46,.96)!important;
-    pointer-events:none!important;
-  }
+
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:hover .tab-close,
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:focus-within .tab-close,
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab:hover .tab-close,
@@ -2263,7 +2253,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-search-recovery-v32"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-google-goto-tab-labels-v33"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
