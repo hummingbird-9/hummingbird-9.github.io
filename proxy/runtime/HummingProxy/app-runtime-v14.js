@@ -358,7 +358,71 @@ function installChromeLiteBrowserSkin(){
       color:#fff!important;
       background:rgba(255,255,255,.15)!important;
     }
+    #hummingProxyApp .tab {
+      display:flex!important;
+      align-items:center!important;
+      padding-right:2px!important;
+    }
+    #hummingProxyApp .tab .tab-pick {
+      flex:1 1 0!important;
+      width:auto!important;
+      max-width:100%!important;
+      min-width:0!important;
+      background:transparent!important;
+    }
+    #hummingProxyApp .tab:hover .tab-pick,
+    #hummingProxyApp .tab:hover .tab-close {
+      transform:none!important;
+    }
+    #hummingProxyApp .tab:hover .tab-pick {
+      background:transparent!important;
+    }
+    #hummingProxyApp .tab .tab-close {
+      flex:0 0 25px!important;
+      width:25px!important;
+      min-width:25px!important;
+      margin:0 2px 0 0!important;
+    }
     #hummingProxyApp .tab-site-icon {color:rgba(229,236,246,.82)!important}
+    .tab-hover-preview {
+      position:fixed;
+      z-index:10050;
+      display:none;
+      grid-template-columns:1fr;
+      gap:9px;
+      padding:9px;
+      color:#f2f4f8;
+      background:rgba(27,30,38,.985);
+      border:1px solid rgba(220,230,245,.2);
+      border-radius:10px;
+      box-shadow:0 12px 36px rgba(0,0,0,.42);
+      pointer-events:none;
+      text-align:left;
+      backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+    }
+    .tab-hover-preview.is-visible {display:grid}
+    .tab-hover-preview-visual {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      height:112px;
+      overflow:hidden;
+      color:#dce3ee;
+      background:linear-gradient(145deg,#252d3a,#141922);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:6px;
+      font-size:14px;
+      font-weight:600;
+      text-align:center;
+    }
+    .tab-hover-preview-visual-text {padding:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .tab-hover-preview-image {display:block;width:100%;height:100%;object-fit:cover}
+    .tab-hover-preview-details {display:grid;grid-template-columns:1fr;gap:3px;min-width:0}
+    .tab-hover-preview-title {overflow:hidden;color:#f5f6f9;font-size:12px;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
+    .tab-hover-preview-url {overflow:hidden;color:rgba(222,229,240,.6);font-size:10px;white-space:nowrap;text-overflow:ellipsis}
+    .tab-hover-preview-description {display:-webkit-box;margin:3px 0 0;overflow:hidden;color:rgba(235,239,247,.78);font-size:10px;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}
     #hummingProxyApp .tabs-header #newTab {
       display:grid;
       place-items:center;
@@ -813,6 +877,86 @@ function recordTabHistory(tab,url){
   tab.index=next.length-1;
 }
 function shortTitle(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return 'New tab';}}
+let tabHoverPreview=null;
+let tabHoverHideTimer=0;
+function ensureTabHoverPreview(){
+  if(tabHoverPreview?.isConnected)return tabHoverPreview;
+  const panel=document.createElement('aside');
+  panel.className='tab-hover-preview';
+  panel.setAttribute('role','tooltip');
+  panel.setAttribute('aria-hidden','true');
+  const visual=document.createElement('div');visual.className='tab-hover-preview-visual';
+  const visualText=document.createElement('div');visualText.className='tab-hover-preview-visual-text';
+  const details=document.createElement('div');details.className='tab-hover-preview-details';
+  const title=document.createElement('strong');title.className='tab-hover-preview-title';
+  const url=document.createElement('span');url.className='tab-hover-preview-url';
+  const description=document.createElement('p');description.className='tab-hover-preview-description';
+  details.append(title,url,description);
+  panel.append(visual,details);
+  document.body.append(panel);
+  tabHoverPreview={panel,visual,visualText,title,url,description};
+  return tabHoverPreview;
+}
+function hideTabHoverPreview(delay=110){
+  clearTimeout(tabHoverHideTimer);
+  tabHoverHideTimer=setTimeout(()=>{
+    if(!tabHoverPreview)return;
+    tabHoverPreview.panel.classList.remove('is-visible');
+    tabHoverPreview.panel.setAttribute('aria-hidden','true');
+  },delay);
+}
+function showTabHoverPreview(tab,item){
+  clearTimeout(tabHoverHideTimer);
+  const preview=ensureTabHoverPreview();
+  const urlText=tab.url||'New tab';
+  let description='';
+  let imageUrl='';
+  try{
+    const doc=tab.frame?.frame?.contentDocument;
+    if(doc){
+      description=doc.querySelector('meta[name="description"]')?.content?.trim()
+        ||doc.querySelector('meta[property="og:description"]')?.content?.trim()
+        ||doc.querySelector('h1')?.textContent?.trim()
+        ||doc.querySelector('p')?.textContent?.trim()
+        ||'';
+      const rawImage=doc.querySelector('meta[property="og:image"]')?.content
+        ||doc.querySelector('meta[name="twitter:image"]')?.content||'';
+      if(rawImage){
+        const resolved=new URL(rawImage,doc.baseURI);
+        if(resolved.protocol==='https:'||resolved.protocol==='http:')imageUrl=resolved.href;
+      }
+    }
+  }catch{}
+  preview.title.textContent=tab.title||shortTitle(urlText);
+  preview.url.textContent=urlText;
+  preview.description.textContent=String(description||'').replace(/\s+/g,' ').slice(0,155);
+  preview.description.hidden=!preview.description.textContent;
+  preview.visual.replaceChildren();
+  if(imageUrl){
+    const image=document.createElement('img');
+    image.className='tab-hover-preview-image';
+    image.alt='';
+    image.loading='lazy';
+    image.referrerPolicy='no-referrer';
+    image.src=imageUrl;
+    image.onerror=()=>{image.remove();preview.visualText.textContent=tab.title||shortTitle(urlText);preview.visual.append(preview.visualText);};
+    preview.visual.append(image);
+  }else{
+    preview.visualText.textContent=tab.title||shortTitle(urlText);
+    preview.visual.append(preview.visualText);
+  }
+  const rect=item.getBoundingClientRect();
+  const width=Math.min(310,window.innerWidth-20);
+  const height=190;
+  const left=Math.max(10,Math.min(rect.left,window.innerWidth-width-10));
+  const top=rect.bottom+8+height<window.innerHeight
+    ?rect.bottom+8:Math.max(10,rect.top-height-8);
+  preview.panel.style.left=left+'px';
+  preview.panel.style.top=top+'px';
+  preview.panel.style.width=width+'px';
+  preview.panel.classList.add('is-visible');
+  preview.panel.setAttribute('aria-hidden','false');
+}
 function makeTab(data={}){
   const tab={id:++seq,url:typeof data.url==='string'?data.url:'',title:data.title||shortTitle(data.url||''),icon:typeof data.icon==='string'?data.icon:'',history:Array.isArray(data.history)?data.history.slice(-25):[],index:Number.isInteger(data.index)?data.index:-1,frame:null,busy:false};
   tabs.push(tab);return tab;
@@ -837,6 +981,10 @@ function drawTabs(){
       closeMark.innerHTML='<path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
       close.append(closeMark);close.onclick=()=>closeTab(Number(item.dataset.tabId));
       item.append(pick,close);item._pick=pick;item._icon=icon;item._caption=caption;item._close=close;
+      item.addEventListener('pointerenter',()=>showTabHoverPreview(tab,item));
+      item.addEventListener('pointerleave',()=>hideTabHoverPreview());
+      item.addEventListener('focusin',()=>showTabHoverPreview(tab,item));
+      item.addEventListener('focusout',()=>hideTabHoverPreview());
     }
     existing.delete(tab.id);
     item.dataset.tabId=String(tab.id);
@@ -1182,6 +1330,7 @@ function ensureFrame(tab){
     monitorTabMetadata(tab);
     if(!tab.busy){logDiagnostic('iframe bootstrap load','Initial frame document; no proxied navigation was in progress');return;}
     tab.busy=false;
+    tab.pendingNavigationUrl='';
     clearTimeout(tab.firstDocumentFallback);
     const frameLoadMs=tab.navigationStartedAt?Math.round(performance.now()-tab.navigationStartedAt):null;
     const responseWaitMs=tab.requestSentAt?Math.round(performance.now()-tab.requestSentAt):null;
@@ -1202,6 +1351,14 @@ function ensureFrame(tab){
 async function navigate(input,push=true){
   let url;
   try{url=resolveUrl(input);if(!url)return;}catch(e){status(e.message);showRecovery(e.message);return;}
+  const requestTab=currentTab();
+  const requestNow=performance.now();
+  if(requestTab){
+    if(requestTab.busy&&requestTab.url===url)return;
+    if(requestTab.pendingNavigationUrl===url&&requestNow-requestTab.pendingNavigationAt<1800)return;
+    requestTab.pendingNavigationUrl=url;
+    requestTab.pendingNavigationAt=requestNow;
+  }
   if(!ready){
     pendingSearch={input:url,push};$('address').value=input;
     $('home').classList.add('hidden');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
@@ -1230,7 +1387,7 @@ async function navigate(input,push=true){
     tab.requestSentAt=performance.now();
     await tab.frame.go(url);
     trimFrames();
-  }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
+  }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;tab.pendingNavigationUrl='';status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
 }
 window.HummingProxyNavigate = value => {
   const query=String(value||'').trim();
@@ -1600,16 +1757,8 @@ function submitHomeSearch(){
 if($('browserForm'))$('browserForm').onsubmit=e=>{e.preventDefault();void navigate($('browserAddress').value);};
 
 if($('emptyTabForm'))$('emptyTabForm').onsubmit=e=>{e.preventDefault();void navigate($('emptyTabAddress').value);};
-// Submit each search/address field immediately when Enter is pressed.
-for (const inputId of ['address','browserAddress','emptyTabAddress']) {
-  const input=$(inputId);
-  if(input) input.addEventListener('keydown',event=>{
-    if(event.key!=='Enter'||event.isComposing)return;
-    event.preventDefault();
-    if(inputId==='address'){submitHomeSearch();return;}
-    input.form?.requestSubmit();
-  });
-}
+// Native form submission is handled once by the submit listeners above. Avoid
+// synthesizing another request from keydown when Enter also submits the form.
 let settingsFocusReturn=null;
 function setSettingsVisible(visible){
   const panel=$('settings');
