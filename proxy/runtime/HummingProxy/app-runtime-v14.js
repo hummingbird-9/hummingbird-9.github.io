@@ -387,7 +387,7 @@ function installChromeLiteBrowserSkin(){
     .tab-hover-preview {
       position:fixed;
       z-index:10050;
-      display:none;
+      display:grid;
       grid-template-columns:1fr;
       gap:9px;
       padding:9px;
@@ -400,14 +400,22 @@ function installChromeLiteBrowserSkin(){
       text-align:left;
       backdrop-filter:blur(14px);
       -webkit-backdrop-filter:blur(14px);
+      opacity:0;
+      visibility:hidden;
+      transform:translateY(-4px) scale(.985);
+      transition:opacity 130ms ease,transform 130ms ease,visibility 130ms linear;
+      will-change:opacity,transform;
     }
-    .tab-hover-preview.is-visible {display:grid}
+    .tab-hover-preview.is-visible {
+      opacity:1;
+      visibility:visible;
+      transform:translateY(0) scale(1);
+    }
     .tab-hover-preview-visual {
-      display:flex;
-      align-items:center;
-      justify-content:center;
+      position:relative;
+      display:block;
       width:100%;
-      height:112px;
+      height:116px;
       overflow:hidden;
       color:#dce3ee;
       background:linear-gradient(145deg,#252d3a,#141922);
@@ -417,8 +425,20 @@ function installChromeLiteBrowserSkin(){
       font-weight:600;
       text-align:center;
     }
-    .tab-hover-preview-visual-text {padding:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .tab-hover-preview-visual-text {display:grid;place-items:center;width:100%;height:100%;padding:16px;overflow:hidden;text-overflow:ellipsis}
     .tab-hover-preview-image {display:block;width:100%;height:100%;object-fit:cover}
+    .tab-hover-preview-snapshot {
+      position:absolute;
+      top:0;
+      left:0;
+      display:block;
+      width:1280px;
+      height:510px;
+      border:0;
+      background:#fff;
+      transform-origin:top left;
+      pointer-events:none;
+    }
     .tab-hover-preview-details {display:grid;grid-template-columns:1fr;gap:3px;min-width:0}
     .tab-hover-preview-title {overflow:hidden;color:#f5f6f9;font-size:12px;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
     .tab-hover-preview-url {overflow:hidden;color:rgba(222,229,240,.6);font-size:10px;white-space:nowrap;text-overflow:ellipsis}
@@ -879,6 +899,7 @@ function recordTabHistory(tab,url){
 function shortTitle(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return 'New tab';}}
 let tabHoverPreview=null;
 let tabHoverHideTimer=0;
+let tabHoverShowTimer=0;
 function ensureTabHoverPreview(){
   if(tabHoverPreview?.panel?.isConnected)return tabHoverPreview;
   const panel=document.createElement('aside');
@@ -898,6 +919,7 @@ function ensureTabHoverPreview(){
   return tabHoverPreview;
 }
 function hideTabHoverPreview(delay=110){
+  clearTimeout(tabHoverShowTimer);
   clearTimeout(tabHoverHideTimer);
   tabHoverHideTimer=setTimeout(()=>{
     if(!tabHoverPreview)return;
@@ -905,14 +927,68 @@ function hideTabHoverPreview(delay=110){
     tabHoverPreview.panel.setAttribute('aria-hidden','true');
   },delay);
 }
-function showTabHoverPreview(tab,item){
-  clearTimeout(tabHoverHideTimer);
+function makeTabPreviewSnapshot(doc){
+  try{
+    if(!doc?.documentElement)return '';
+    const clone=doc.documentElement.cloneNode(true);
+    const sourceCanvases=[...doc.querySelectorAll('canvas')];
+    const clonedCanvases=[...clone.querySelectorAll('canvas')];
+    sourceCanvases.forEach((canvas,index)=>{
+      const target=clonedCanvases[index];
+      if(!target)return;
+      try{
+        const image=doc.createElement('img');
+        image.src=canvas.toDataURL('image/png');
+        image.alt='';
+        image.style.cssText='display:block;max-width:100%;';
+        target.replaceWith(image);
+      }catch{}
+    });
+    clone.querySelectorAll('script,noscript,iframe,frame,object,embed,portal').forEach(node=>{
+      if(node.matches('iframe,frame,object,embed,portal')){
+        const placeholder=doc.createElement('div');
+        const height=Math.max(48,Math.min(220,Math.round(node.getBoundingClientRect?.().height||90)));
+        placeholder.style.cssText='display:block;width:100%;height:'+height+'px;background:rgba(110,120,135,.12);border:1px solid rgba(110,120,135,.14);';
+        node.replaceWith(placeholder);
+      }else node.remove();
+    });
+    clone.querySelectorAll('meta[http-equiv="refresh"],meta[http-equiv="Content-Security-Policy"],link[rel="preload"],link[rel="modulepreload"],link[rel="prefetch"]').forEach(node=>node.remove());
+    clone.querySelectorAll('*').forEach(element=>{
+      [...element.attributes].forEach(attribute=>{
+        if(/^on/i.test(attribute.name))element.removeAttribute(attribute.name);
+      });
+      if(element.tagName==='IMG'){
+        element.loading='eager';
+        element.removeAttribute('srcset');
+      }
+    });
+    const head=clone.querySelector('head');
+    if(!head)return '';
+    let base=clone.querySelector('base');
+    if(!base){base=doc.createElement('base');head.prepend(base);}
+    base.setAttribute('href',doc.baseURI||location.href);
+    let viewport=clone.querySelector('meta[name="viewport"]');
+    if(!viewport){viewport=doc.createElement('meta');viewport.name='viewport';head.append(viewport);}
+    viewport.setAttribute('content','width=1280, initial-scale=1');
+    const style=doc.createElement('style');
+    style.textContent='html,body{width:1280px!important;min-width:1280px!important;max-width:1280px!important;margin:0!important;overflow:hidden!important}body{min-height:510px!important;pointer-events:none!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
+    head.append(style);
+    const markup='<!doctype html>'+clone.outerHTML;
+    return markup.length<=1500000?markup:'';
+  }catch(error){
+    logDiagnostic('tab preview snapshot unavailable',error?.message||error);
+    return '';
+  }
+}
+function renderTabHoverPreview(tab,item){
+  if(!item?.isConnected)return;
   const preview=ensureTabHoverPreview();
   const urlText=tab.url||'New tab';
   let description='';
   let imageUrl='';
+  let doc=null;
   try{
-    const doc=tab.frame?.frame?.contentDocument;
+    doc=tab.frame?.frame?.contentDocument||null;
     if(doc){
       description=doc.querySelector('meta[name="description"]')?.content?.trim()
         ||doc.querySelector('meta[property="og:description"]')?.content?.trim()
@@ -932,7 +1008,21 @@ function showTabHoverPreview(tab,item){
   preview.description.textContent=String(description||'').replace(/\s+/g,' ').slice(0,155);
   preview.description.hidden=!preview.description.textContent;
   preview.visual.replaceChildren();
-  if(imageUrl){
+  const snapshot=doc?makeTabPreviewSnapshot(doc):'';
+  if(snapshot){
+    const frame=document.createElement('iframe');
+    frame.className='tab-hover-preview-snapshot';
+    frame.title='Page preview';
+    frame.tabIndex=-1;
+    frame.setAttribute('aria-hidden','true');
+    frame.setAttribute('sandbox','allow-same-origin');
+    frame.srcdoc=snapshot;
+    preview.visual.append(frame);
+    requestAnimationFrame(()=>{
+      const availableWidth=Math.max(1,preview.visual.clientWidth-2);
+      frame.style.transform='scale('+availableWidth/1280+')';
+    });
+  }else if(imageUrl){
     const image=document.createElement('img');
     image.className='tab-hover-preview-image';
     image.alt='';
@@ -947,7 +1037,7 @@ function showTabHoverPreview(tab,item){
   }
   const rect=item.getBoundingClientRect();
   const width=Math.min(310,window.innerWidth-20);
-  const height=190;
+  const height=198;
   const left=Math.max(10,Math.min(rect.left,window.innerWidth-width-10));
   const top=rect.bottom+8+height<window.innerHeight
     ?rect.bottom+8:Math.max(10,rect.top-height-8);
@@ -956,6 +1046,13 @@ function showTabHoverPreview(tab,item){
   preview.panel.style.width=width+'px';
   preview.panel.classList.add('is-visible');
   preview.panel.setAttribute('aria-hidden','false');
+}
+function showTabHoverPreview(tab,item){
+  clearTimeout(tabHoverHideTimer);
+  clearTimeout(tabHoverShowTimer);
+  tabHoverShowTimer=setTimeout(()=>{
+    renderTabHoverPreview(tab,item);
+  },1000);
 }
 function makeTab(data={}){
   const tab={id:++seq,url:typeof data.url==='string'?data.url:'',title:data.title||shortTitle(data.url||''),icon:typeof data.icon==='string'?data.icon:'',history:Array.isArray(data.history)?data.history.slice(-25):[],index:Number.isInteger(data.index)?data.index:-1,frame:null,busy:false};
