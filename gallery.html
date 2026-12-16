@@ -201,6 +201,84 @@
     }
 
   </style>
+
+<style id="applicationsSearchVisibilityFix">
+  main.applications-page .games-library-topbar {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:min(1160px,calc(100% - 24px))!important;
+    margin:0 auto 16px!important;
+  }
+  main.applications-page #applicationsSearchForm {
+    display:block!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    min-width:200px!important;
+    max-width:none!important;
+    margin:0!important;
+    visibility:visible!important;
+  }
+  main.applications-page #applicationsSearchForm .games-search-controls {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 88px!important;
+    align-items:stretch!important;
+    gap:9px!important;
+    width:100%!important;
+  }
+  main.applications-page #applicationsSearch {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    height:50px!important;
+    min-height:50px!important;
+    margin:0!important;
+  }
+  main.applications-page #submitApplicationsSearch {
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    position:relative!important;
+    z-index:2!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    width:88px!important;
+    min-width:88px!important;
+    max-width:88px!important;
+    height:50px!important;
+    min-height:50px!important;
+    max-height:50px!important;
+    margin:0!important;
+    padding:10px 12px!important;
+    border:1px solid var(--panel-border)!important;
+    border-radius:8px!important;
+    background:var(--panel)!important;
+    color:var(--page-text)!important;
+    font-size:.95rem!important;
+    line-height:1!important;
+    white-space:nowrap!important;
+    transform:none!important;
+  }
+  @media(max-width:540px) {
+    main.applications-page #applicationsSearchForm .games-search-controls {
+      grid-template-columns:minmax(0,1fr) 76px!important;
+    }
+    main.applications-page #submitApplicationsSearch {
+      width:76px!important;
+      min-width:76px!important;
+      max-width:76px!important;
+      height:44px!important;
+      min-height:44px!important;
+      max-height:44px!important;
+    }
+    main.applications-page #applicationsSearch {
+      height:44px!important;
+      min-height:44px!important;
+    }
+  }
+</style>
+
 </head>
 <body class="gallery-body">
   <main class="home-page-main applications-page">

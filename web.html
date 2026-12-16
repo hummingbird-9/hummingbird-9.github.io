@@ -1917,6 +1917,199 @@
     }
   }
 </style>
+
+<style id="hummingWebViewportScrollBackgroundFix">
+  /* Keep the website's own background continuous behind HummingProxy. */
+  html { min-height:100%; }
+  body.web-page {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:100vh!important;
+    min-height:100dvh!important;
+    padding:108px 8px 20px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+  }
+  body.web-page .web-controls {
+    flex:0 0 auto!important;
+    align-self:stretch!important;
+    width:100%!important;
+    margin:10px 0 14px!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded {
+    display:flex!important;
+    flex:0 0 auto!important;
+    align-self:stretch!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    min-height:calc(100dvh - 180px)!important;
+    height:auto!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    background:transparent!important;
+    background-color:transparent!important;
+    background-image:none!important;
+    animation:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded::before,
+  #hummingProxyApp.hummingproxy-embedded::after { display:none!important; }
+  #hummingProxyApp.hummingproxy-embedded .shell {
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    min-height:calc(100dvh - 180px)!important;
+    height:auto!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    background:transparent!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded main {
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    align-items:stretch!important;
+    background:transparent!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .home {
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    background:transparent!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser.browser:not(.hidden) {
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    min-height:calc(100dvh - 205px)!important;
+    height:auto!important;
+    flex:1 1 auto!important;
+    overflow:hidden!important;
+    background:transparent!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .iframe-sandbox-container {
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    flex:1 1 auto!important;
+  }
+
+  /* The empty tab inherits the site background unless its own appearance is customized. */
+  #hummingProxyApp.hummingproxy-embedded:not(.hummingproxy-custom-new-tab) .empty-tab {
+    background:transparent!important;
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded:not(.hummingproxy-custom-new-tab) .iframe-sandbox-container {
+    background:transparent!important;
+  }
+
+  /* The legal footer is a normal-flow page element, so the user can scroll to it. */
+  body.web-page #siteLegalFooter {
+    display:block!important;
+    position:relative!important;
+    flex:0 0 auto!important;
+    align-self:center!important;
+    visibility:visible!important;
+    width:min(1240px,100%)!important;
+    margin:12px auto 18px!important;
+    padding:10px 8px 8px!important;
+    border-top:1px solid var(--panel-border)!important;
+    background:transparent!important;
+    text-align:center!important;
+  }
+
+  /* Browser tabs are independent rounded buttons, not connected to the strip below. */
+  #hummingProxyApp.hummingproxy-embedded .tabs-header {
+    display:flex!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-height:50px!important;
+    padding:7px 9px 9px!important;
+    overflow:visible!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab-strip {
+    display:flex!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-width:0!important;
+    min-height:38px!important;
+    padding:2px 1px 5px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab-strip::-webkit-scrollbar { display:none!important; }
+  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab {
+    display:flex!important;
+    align-items:center!important;
+    flex:0 1 168px!important;
+    min-width:70px!important;
+    max-width:190px!important;
+    min-height:34px!important;
+    margin:0!important;
+    overflow:hidden!important;
+    border:1px solid rgba(255,255,255,.22)!important;
+    border-bottom:1px solid rgba(255,255,255,.22)!important;
+    border-radius:999px!important;
+    background:rgba(255,255,255,.075)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.12)!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab.active {
+    border-color:var(--accent,#8ab4f8)!important;
+    background:rgba(255,255,255,.14)!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab .tab-pick,
+  #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab .tab-close {
+    min-height:30px!important;
+    border:0!important;
+    border-radius:999px!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    transform:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .tabs-header #newTab {
+    display:inline-flex!important;
+    flex:0 0 36px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:36px!important;
+    min-width:36px!important;
+    height:36px!important;
+    min-height:36px!important;
+    padding:0!important;
+    margin:0!important;
+    border-radius:50%!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #closeBrowserWindow {
+    border-radius:50%!important;
+    flex:0 0 36px!important;
+    width:36px!important;
+    min-width:36px!important;
+    height:36px!important;
+    min-height:36px!important;
+    padding:0!important;
+  }
+
+  @media(max-width:760px) {
+    body.web-page { padding:104px 6px 16px!important; }
+    body.web-page .web-controls { margin:8px 0 12px!important; }
+    #hummingProxyApp.hummingproxy-embedded { min-height:calc(100dvh - 172px)!important; }
+    #hummingProxyApp.hummingproxy-embedded .shell { min-height:calc(100dvh - 172px)!important; }
+    #hummingProxyApp.hummingproxy-embedded #browser.browser:not(.hidden) { min-height:calc(100dvh - 198px)!important; }
+    #hummingProxyApp.hummingproxy-embedded .tabs-header { padding:6px 6px 8px!important; }
+    #hummingProxyApp.hummingproxy-embedded .tab-strip > .tab { flex-basis:142px!important; }
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span><button id="webFlurryToggle" class="site-control-btn" type="button" aria-pressed="false">Enable Flurry background</button></div>
@@ -2071,7 +2264,7 @@
           </div>
           <label class="toggle"><span>Save in-app browsing history<small>Off by default. Enabling asks for confirmation. This only controls history stored by HummingProxy; it cannot control network or server logs.</small></span><input id="historyEnabled" type="checkbox"></label>
           <label class="field">Search engine<select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google" selected>Google</option><option value="firefox">Firefox (Google results)</option></select></label>
-          <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (default)</option><option value="2-stable">Scramjet 2.1.0 (stable fallback)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
+          <label class="field">Scramjet version<select id="scramjetVersion"><option value="2-stable">Scramjet 2.1.0 (default, stable)</option><option value="2">Scramjet 2.0.67-alpha.2 (older experimental)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
           <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
           <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (best compatibility; recommended)</option><option value="epoxy">Epoxy (lighter; alternative)</option></select><small>libcurl is the recommended option for YouTube and video sites. Epoxy may be lighter, but some TLS connections can fail.</small></label>
           <label class="toggle"><span>Block ads and trackers<small>Lightweight proxy-side filter for common ad and tracking networks. This is built in; it does not install a browser extension.</small></span><input id="adblock" type="checkbox"></label>
@@ -2117,7 +2310,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-customize-v1"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-stable-ui-v2"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {

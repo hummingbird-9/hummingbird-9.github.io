@@ -1,4 +1,4 @@
-// HummingProxy runtime v15: new-tab customization and stable tab widths during repeated closes.
+// HummingProxy runtime v16: default Pages to the bundled stable Scramjet 2.1.0 build.
 // HummingProxy runtime v14: keep in-session history when persistent-history saving is disabled.
 // HummingProxy runtime v13: session navigation history works independently of persistent-history opt-in.
 // HummingProxy runtime v12. Kept outside /HummingEngine because the Pages sync workflow replaces that generated directory.
@@ -7,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:62,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:62,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -90,6 +90,11 @@ if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default-v2',false)){
   settings.scramjetVersion='2';
   try{localStorage.setItem('hummingproxy-pages-scramjet2-default-v2','true');}catch{}
+  persist();
+}
+if(isPagesHost&&!read('hummingproxy-pages-scramjet21-stable-default-v1',false)){
+  settings.scramjetVersion='2-stable';
+  try{localStorage.setItem('hummingproxy-pages-scramjet21-stable-default-v1','true');}catch{}
   persist();
 }
 const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
