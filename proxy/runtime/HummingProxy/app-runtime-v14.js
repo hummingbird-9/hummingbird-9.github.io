@@ -1351,14 +1351,6 @@ function ensureFrame(tab){
 async function navigate(input,push=true){
   let url;
   try{url=resolveUrl(input);if(!url)return;}catch(e){status(e.message);showRecovery(e.message);return;}
-  const requestTab=currentTab();
-  const requestNow=performance.now();
-  if(requestTab){
-    if(requestTab.busy&&requestTab.url===url)return;
-    if(requestTab.pendingNavigationUrl===url&&requestNow-requestTab.pendingNavigationAt<1800)return;
-    requestTab.pendingNavigationUrl=url;
-    requestTab.pendingNavigationAt=requestNow;
-  }
   if(!ready){
     pendingSearch={input:url,push};$('address').value=input;
     $('home').classList.add('hidden');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
@@ -1369,6 +1361,10 @@ async function navigate(input,push=true){
   }
   if(proxyOnlyMode()){$('home').classList.add('hidden');$('browser').classList.remove('hidden');}
   let tab=currentTab();if(!tab||(isHomeVisible()&&!proxyOnlyMode())){tab=makeTab();current=tab.id;}
+  const requestNow=performance.now();
+  if(tab.busy&&tab.url===url)return;
+  if(tab.pendingNavigationUrl===url&&requestNow-tab.pendingNavigationAt<1800)return;
+  tab.pendingNavigationUrl=url;tab.pendingNavigationAt=requestNow;
   hideRecovery();loading(true,'Resolving address…');setLoadPhase(12,'Resolving address…');
   try{
     setLoadPhase(27,'Connecting proxy transport…');await switchTransport();setLoadPhase(43,'Preparing browser frame…');ensureFrame(tab);
