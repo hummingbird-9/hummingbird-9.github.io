@@ -1837,6 +1837,12 @@
     #hummingProxyApp .customize-hummingproxy-trigger {right:12px!important;bottom:12px!important}
     #hummingProxyApp .settings-panel.customize-panel {top:72px!important;right:8px!important;bottom:8px!important;width:calc(100vw - 16px)!important}
   }
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab[data-width-held="true"] {
+    flex:0 0 var(--held-tab-width)!important;
+    width:var(--held-tab-width)!important;
+    min-width:var(--held-tab-width)!important;
+    max-width:var(--held-tab-width)!important;
+  }
 </style>
 </head>
 <body class="web-page">
