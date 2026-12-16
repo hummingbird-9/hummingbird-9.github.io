@@ -105,7 +105,23 @@ self.addEventListener('fetch',event=>{
       if(destination&&await hummingGetAdblockEnabled()&&hummingIsBlockedAdOrTracker(destination)){
         return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
       }
-      return $scramjetController.route(event);
+      const response=await $scramjetController.route(event);
+      // Some Google /goto tokens expose the real target in Location but return
+      // a non-3xx status. Browsers ignore Location on those responses, so turn
+      // only this Google redirect endpoint into a normal HTTP redirect.
+      if(destination&&
+        (destination.hostname==='google.com'||destination.hostname==='www.google.com')&&
+        destination.pathname==='/goto'&&
+        response.headers.has('location')&&
+        !(response.status>=300&&response.status<400)){
+        const headers=new Headers(response.headers);
+        headers.delete('content-length');
+        headers.delete('content-encoding');
+        headers.delete('content-type');
+        headers.set('cache-control','no-store');
+        return new Response(null,{status:302,statusText:'Found',headers});
+      }
+      return response;
     })());
     return;
   }
