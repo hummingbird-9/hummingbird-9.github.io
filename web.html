@@ -1281,6 +1281,46 @@
   }
 </style>
 
+
+<style id="hummingWebTabCloseGlyphCenter">
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close {
+    position:relative !important;
+    display:grid !important;
+    place-items:center !important;
+    flex:0 0 26px !important;
+    width:26px !important;
+    min-width:26px !important;
+    max-width:26px !important;
+    height:26px !important;
+    min-height:26px !important;
+    max-height:26px !important;
+    margin:0 3px 0 0 !important;
+    padding:0 !important;
+    line-height:0 !important;
+    font-size:0 !important;
+    text-align:center !important;
+    vertical-align:middle !important;
+    transform:none !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close > .tab-close-mark {
+    position:absolute !important;
+    inset:0 !important;
+    display:grid !important;
+    place-items:center !important;
+    width:100% !important;
+    height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    color:inherit !important;
+    font:500 15px/1 Arial,sans-serif !important;
+    text-align:center !important;
+    line-height:1 !important;
+    transform:none !important;
+    pointer-events:none !important;
+    z-index:1 !important;
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -1430,6 +1470,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-home-flurry-toggle-v1"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261215-site-owned-appearance-pill-v6"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-tab-close-centered-v1"></script>
 </body>
 </html>
