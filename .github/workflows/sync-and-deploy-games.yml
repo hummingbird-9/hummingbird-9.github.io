@@ -10,6 +10,15 @@ on:
       - "games.html"
       - "web.html"
       - "404.html"
+      - "style.css"
+      - "navigation.css"
+      - "global-utils.js"
+      - "submit.html"
+      - "index.html"
+      - "gallery.html"
+      - "chat.html"
+      - "settings.html"
+      - "about.html"
       - ".github/workflows/sync-and-deploy-games.yml"
 
 permissions:
