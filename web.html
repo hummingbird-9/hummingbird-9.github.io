@@ -1932,6 +1932,37 @@
     background-color:#050609!important;
     background-image:none!important;
   }
+
+  /* Keep every tab on the same baseline; the active tab gets no separate underline. */
+  #hummingProxyApp.hummingproxy-embedded .tabs-header,
+  #hummingProxyApp.hummingproxy-embedded .tab-strip {
+    align-items:center!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab {
+    align-self:center!important;
+    box-sizing:border-box!important;
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+    transform:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab.active,
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab.active:hover,
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser #tabStrip > .tab.active,
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser #tabStrip > .tab.active:hover {
+    background:rgba(255,255,255,.055)!important;
+    border:1px solid transparent!important;
+    border-bottom:1px solid transparent!important;
+    box-shadow:none!important;
+    transform:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab .tab-pick {
+    display:flex!important;
+    align-items:center!important;
+    height:32px!important;
+    min-height:32px!important;
+    line-height:normal!important;
+  }
 </style>
 
 </head>
