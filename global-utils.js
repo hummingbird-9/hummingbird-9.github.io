@@ -18,7 +18,6 @@
     background: 'charcoal',
     backgroundStyle: 'moving',
     movingBackground: 'flurry',
-    homeFlurryEnabled: false,
     spaceBackground: 'andromeda',
     landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
@@ -219,7 +218,6 @@
       background,
       backgroundStyle,
       movingBackground,
-      homeFlurryEnabled: source.homeFlurryEnabled === true,
       spaceBackground,
       landscapeBackground,
       autoAccent,
@@ -473,9 +471,13 @@
   let backgroundRuntimeStyleLink = null;
 
   function effectiveBackgroundStyle() {
-    const onHomePage = document.body?.classList.contains('home-page') === true;
+    const isHummingWebPage = document.body?.classList.contains('web-page') === true;
     const flurrySelected = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
-    return onHomePage && flurrySelected && settings.homeFlurryEnabled !== true
+    let hummingWebFlurryEnabled = false;
+    if (isHummingWebPage) {
+      try { hummingWebFlurryEnabled = localStorage.getItem('hummingweb_flurry_enabled') === 'true'; } catch (_) {}
+    }
+    return isHummingWebPage && flurrySelected && !hummingWebFlurryEnabled
       ? 'gradient'
       : settings.backgroundStyle;
   }
@@ -570,6 +572,11 @@
     backgroundRuntimeStyleLink = stylesheet;
     document.head.appendChild(stylesheet);
   }
+
+  window.addEventListener('hummingweb-flurry-toggle', () => {
+    if (!document.body?.classList.contains('web-page')) return;
+    applySettings();
+  });
 
   function initialize() {
     clearLegacyAccountData();
@@ -1201,10 +1208,6 @@
               <option value="snowing-lake">Snowing Lake</option>
             </select>
           </label>
-          <div id="homeFlurryOption" class="settings-subsection" hidden>
-            <label class="settings-check"><input id="settingHomeFlurryEnabled" type="checkbox"><span>Run Flurry on the Home page</span></label>
-            <p class="settings-description">Off by default on Home. Other pages keep the selected moving background.</p>
-          </div>
           <div class="settings-field settings-background-field"><span>Background</span>
             <div class="settings-background-picker" id="backgroundPicker">
               <select id="settingBackground" class="settings-background-native-select" tabindex="-1" aria-hidden="true" aria-label="Background">
@@ -1352,7 +1355,7 @@
       syncSettingsControls();
     });
     const bindings = {
-      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingHomeFlurryEnabled: 'homeFlurryEnabled', settingSpaceBackground: 'spaceBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
+      settingBackground: 'background', settingMovingBackground: 'movingBackground', settingSpaceBackground: 'spaceBackground', settingAutoAccent: 'autoAccent', settingAccent: 'accent',
       settingCustomBackground: 'customBackground', settingCustomAccent: 'customAccent',
       settingFontScale: 'fontScale', settingCornerRadius: 'cornerRadius',
       settingGlassOpacity: 'glassOpacity', settingGlassBlur: 'glassBlur',
@@ -1457,8 +1460,6 @@
     picker.hidden = isSpecialBackground;
     const movingField = document.getElementById('movingBackgroundField');
     if (movingField) movingField.hidden = mode !== 'moving';
-    const homeFlurryOption = document.getElementById('homeFlurryOption');
-    if (homeFlurryOption) homeFlurryOption.hidden = mode !== 'moving' || settings.movingBackground !== 'flurry';
     const spaceField = document.getElementById('spaceBackgroundField');
     if (spaceField) spaceField.hidden = mode !== 'space';
     const liquidGlassField = document.getElementById('liquidGlassBackgroundField');
@@ -2101,7 +2102,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingHomeFlurryEnabled: settings.homeFlurryEnabled, settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur,
