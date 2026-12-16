@@ -754,7 +754,7 @@ function drawTabs(){
     const item=document.createElement('div');item.className='tab'+(tab.id===current?' active':'');item.dataset.tabId=String(tab.id);
     if(Number.isFinite(tab.heldWidth)){
       const width=Math.max(48,Math.round(tab.heldWidth));
-      item.style.flex=`0 0 ${width}px`;item.style.width=`${width}px`;item.style.minWidth=`${width}px`;item.style.maxWidth=`${width}px`;
+      item.dataset.widthHeld='true';item.style.setProperty('--held-tab-width',`${width}px`);
     }
     const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';const icon=document.createElement('span');icon.className='tab-site-icon';
     const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
