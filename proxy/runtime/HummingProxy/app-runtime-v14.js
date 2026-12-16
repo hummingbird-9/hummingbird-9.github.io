@@ -73,7 +73,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261215-proxy-v3-stable-frame-icons');
+  url.searchParams.set('humming-runtime', '20261216-google-goto-tab-labels-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -1111,7 +1111,7 @@ function drawTabs(){
     const addWidth=newTabButton?.offsetWidth||34;
     const gaps=Math.max(0,tabs.length)*2;
     const perTab=Math.max(0,stripWidth-addWidth-gaps-8)/Math.max(1,tabs.length);
-    const density=perTab<=43?'icons':perTab<=125?'compact':'normal';
+    const density=perTab<=34?'icons':perTab<=125?'compact':'normal';
     if(host.dataset.tabDensity!==density)host.dataset.tabDensity=density;
   };
   syncTabDensity();
@@ -1360,6 +1360,61 @@ function popupDestination(value,base){
     return destination.href;
   }catch{return '';}
 }
+function isGoogleGoto(value,base){
+  try{
+    const url=new URL(String(value||''),base||location.href);
+    return /(^|\\.)google\\.com$/i.test(url.hostname)&&/^\\/goto\\/?$/i.test(url.pathname)&&Boolean(url.searchParams.get('url'));
+  }catch{return false;}
+}
+function responseLocation(response){
+  let location=response?.headers?.get?.('location')||'';
+  if(location)return location;
+  const raw=response?.rawHeaders;
+  if(Array.isArray(raw)){
+    for(const entry of raw){
+      if(Array.isArray(entry)&&String(entry[0]||'').toLowerCase()==='location')return String(entry[1]||'');
+      if(typeof entry==='string'){
+        const match=entry.match(/^location\\s*:\\s*(.+)$/i);
+        if(match)return match[1].trim();
+      }
+    }
+  }
+  return '';
+}
+async function resolveGoogleGoto(frameWindow,gotoUrl){
+  if(typeof frameWindow?.fetch!=='function')throw Error('Google result frame does not support fetch');
+  // GET is required here: Google may answer HEAD without a Location header.
+  // Keep the redirect manual so the real destination remains in Location.
+  const response=await frameWindow.fetch(gotoUrl,{
+    method:'GET',
+    redirect:'manual',
+    credentials:'include',
+    cache:'no-store'
+  });
+  const location=responseLocation(response);
+  if(!location)throw Error('Google /goto returned HTTP '+(response.status||'opaque')+' without a Location header');
+  const target=new URL(location,gotoUrl);
+  if(!['http:','https:'].includes(target.protocol)||isGoogleGoto(target.href)){
+    throw Error('Google /goto returned an invalid destination');
+  }
+  return target.href;
+}
+async function followGoogleGoto(tab,frameWindow,gotoUrl){
+  try{
+    if(tab.id===current)status('Resolving Google result…');
+    const target=await resolveGoogleGoto(frameWindow,gotoUrl);
+    logDiagnostic('Google /goto resolved',target);
+    if(tab.id!==current)return;
+    activate(tab.id);
+    void navigate(target,false);
+  }catch(error){
+    logDiagnostic('Google /goto resolution failed',error?.message||error);
+    if(tab.id!==current)return;
+    status('Google did not provide a redirect destination; trying the original result link.');
+    activate(tab.id);
+    void navigate(gotoUrl,false);
+  }
+}
 function openProxyPopup(value,base){
   const destination=popupDestination(value,base||location.href);
   if(proxyOnlyMode()){
@@ -1401,9 +1456,15 @@ function installPopupHandling(tab){
     if(!anchor||anchor.hasAttribute('download'))return;
     const target=(anchor.getAttribute('target')||doc.querySelector('base[target]')?.getAttribute('target')||'').toLowerCase();
     const wantsNewContext=(target&&target!=='_self')||event.ctrlKey||event.metaKey||event.shiftKey||event.type==='auxclick';
-    if(!wantsNewContext)return;
     const destination=popupDestination(anchor.href,doc.baseURI);
     if(!destination)return;
+    if(isGoogleGoto(destination,doc.baseURI)&&!wantsNewContext){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void followGoogleGoto(tab,frameWindow,destination);
+      return;
+    }
+    if(!wantsNewContext)return;
     event.preventDefault();
     event.stopImmediatePropagation();
     openProxyPopup(destination,doc.baseURI);
