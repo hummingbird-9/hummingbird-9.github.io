@@ -1843,6 +1843,79 @@
     min-width:var(--held-tab-width)!important;
     max-width:var(--held-tab-width)!important;
   }
+
+<style id="hummingWebFinalViewportLayout">
+  /* Keep a little more breathing room between the site navigation and HummingWeb controls. */
+  body.web-page {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    height:auto!important;
+    min-height:100vh!important;
+    min-height:100dvh!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    padding:12px 8px 10px!important;
+  }
+  body.web-page .site-header {
+    flex:0 0 auto!important;
+    margin:0 auto 8px!important;
+  }
+  body.web-page .web-controls {
+    flex:0 0 auto!important;
+    width:min(100%,calc(200dvh - 300px))!important;
+    max-width:none!important;
+    margin:22px auto 12px!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded {
+    flex:0 0 auto!important;
+    width:min(100%,calc(200dvh - 300px))!important;
+    max-width:none!important;
+    height:calc(100dvh - 150px)!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0 auto!important;
+    padding:0!important;
+    overflow:hidden!important;
+    /* The page owns the background. A transparent app keeps it continuous
+       instead of starting a second gradient at the app's top edge. */
+    background:transparent!important;
+    background-image:none!important;
+    animation:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .shell {
+    display:flex!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded main {
+    display:flex!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    align-items:stretch!important;
+  }
+  body.web-page #siteLegalFooter {
+    flex:0 0 auto!important;
+    width:min(1240px,100%)!important;
+    margin:8px auto 10px!important;
+    padding:10px 6px 4px!important;
+  }
+  @media(max-width:760px) {
+    body.web-page { padding:8px 6px 10px!important; }
+    body.web-page .web-controls { width:100%!important; margin:18px auto 10px!important; }
+    #hummingProxyApp.hummingproxy-embedded {
+      width:100%!important;
+      height:calc(100dvh - 230px)!important;
+      min-height:320px!important;
+    }
+  }
 </style>
 </head>
 <body class="web-page">
