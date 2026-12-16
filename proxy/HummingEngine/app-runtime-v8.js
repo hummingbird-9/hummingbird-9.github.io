@@ -295,8 +295,8 @@ function drawTabs(){
     const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';const icon=document.createElement('span');icon.className='tab-site-icon';
     if(tab.icon){const img=document.createElement('img');img.alt='';img.src=tab.icon;img.referrerPolicy='no-referrer';img.onerror=()=>{const backup=tab.url?`https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(tab.url).hostname)}&sz=32`:'';if(backup&&!img.dataset.backup){img.dataset.backup='1';img.src=backup;}else{img.remove();icon.textContent='◎';}};icon.append(img);}else if(tab.url){const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(tab.url).hostname)}&sz=32`;img.onerror=()=>{img.remove();icon.textContent='◎';};icon.append(img);}else icon.textContent='◎';
     const caption=document.createElement('span');caption.className='tab-caption';caption.textContent=tab.title;
-    pick.append(icon,caption);pick.title=tab.url||'New tab';pick.onclick=()=>activate(tab.id);
-    const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.title='Close tab';close.setAttribute('aria-label','Close '+tab.title);close.onclick=()=>closeTab(tab.id);
+    pick.append(icon,caption);pick.title=tab.url||'New tab';pick.onclick=event=>{event.preventDefault();event.stopPropagation();activate(tab.id);};
+    const close=document.createElement('button');close.type='button';close.className='tab-close';close.textContent='×';close.title='Close tab';close.setAttribute('aria-label','Close '+tab.title);close.onclick=event=>{event.preventDefault();event.stopPropagation();closeTab(tab.id);};
     item.append(pick,close);host.append(item);
   });
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
@@ -1085,7 +1085,7 @@ function home(){
 }
 if($('homeBtnTop'))if($('homeBtnTop'))$('homeBtnTop').onclick=home;
 if($('homeBtn'))if($('homeBtn'))$('homeBtn').onclick=home;
-if($('newTab'))$('newTab').onclick=()=>createTab();
+if($('newTab'))$('newTab').onclick=event=>{event.preventDefault();event.stopPropagation();createTab();};
 if($('closeBrowserWindow'))$('closeBrowserWindow').onclick=()=>home();
 if($('openTabs'))$('openTabs').onclick=()=>{if(!tabs.length){createTab();return;}activate(current&&tabs.some(t=>t.id===current)?current:tabs[0].id);};
 if($('bookmarkToggle'))$('bookmarkToggle').onclick=()=>{
