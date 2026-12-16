@@ -1605,6 +1605,48 @@
   }
 </style>
 
+
+<style id="hummingWebCenteredSvgCloseIcons">
+  #hummingProxyApp.hummingproxy-embedded #browser #closeBrowserWindow {
+    display:grid !important;
+    place-items:center !important;
+    position:relative !important;
+    padding:0 !important;
+    line-height:0 !important;
+    font-size:0 !important;
+    text-align:center !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #closeBrowserWindow > .toolbar-close-mark,
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close > .tab-close-mark {
+    display:block !important;
+    position:static !important;
+    inset:auto !important;
+    width:14px !important;
+    height:14px !important;
+    min-width:14px !important;
+    max-width:14px !important;
+    min-height:14px !important;
+    max-height:14px !important;
+    margin:0 auto !important;
+    padding:0 !important;
+    transform:none !important;
+    overflow:visible !important;
+    flex:none !important;
+    pointer-events:none !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close {
+    display:grid !important;
+    place-items:center !important;
+    padding:0 !important;
+    line-height:0 !important;
+    font-size:0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close > .tab-close-mark path,
+  #hummingProxyApp.hummingproxy-embedded #browser #closeBrowserWindow > .toolbar-close-mark path {
+    vector-effect:non-scaling-stroke;
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span><button id="webFlurryToggle" class="site-control-btn" type="button" aria-pressed="false">Enable Flurry background</button></div>
@@ -1659,7 +1701,7 @@
             <button id="repairProxy" class="site-control-btn" type="button" hidden>Repair proxy storage</button>
           </section>
           <section id="browser" class="browser hidden">
-            <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window">×</button></div>
+            <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window"><svg class="toolbar-close-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
             <nav class="viewport-navbar" aria-label="Browser controls">
               <div class="viewport-controls">
                 <button id="back" type="button" title="Back">←</button>
@@ -1754,7 +1796,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-button-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-adaptive-home-tab-x-v2"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-svg-centered-close-icons-v3"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
