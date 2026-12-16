@@ -727,7 +727,7 @@ function drawTabs(){
     }else icon.textContent='◎';
     const caption=document.createElement('span');caption.className='tab-caption';caption.textContent=tab.title;
     pick.append(icon,caption);pick.title=tab.url||'New tab';pick.onclick=()=>activate(tab.id);
-    const close=document.createElement('button');close.type='button';close.className='tab-close';close.title='Close tab';close.setAttribute('aria-label','Close '+tab.title);const closeMark=document.createElement('span');closeMark.className='tab-close-mark';closeMark.setAttribute('aria-hidden','true');closeMark.textContent='×';close.append(closeMark);close.onclick=()=>closeTab(tab.id);
+    const close=document.createElement('button');close.type='button';close.className='tab-close';close.title='Close tab';close.setAttribute('aria-label','Close '+tab.title);const closeMark=document.createElementNS('http://www.w3.org/2000/svg','svg');closeMark.setAttribute('class','tab-close-mark');closeMark.setAttribute('viewBox','0 0 16 16');closeMark.setAttribute('aria-hidden','true');closeMark.innerHTML='<path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';close.append(closeMark);close.onclick=()=>closeTab(tab.id);
     item.append(pick,close);host.append(item);
   });
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
