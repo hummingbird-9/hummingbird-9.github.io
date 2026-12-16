@@ -296,11 +296,21 @@ function installChromeLiteBrowserSkin(){
       border-radius:12px!important;
       box-shadow:${directIntegrated?'none':'0 12px 32px rgba(0,0,0,.24)'}!important;
     }
-    body.web-page:not(.web-flurry-bg-active) #hummingProxyApp .browser {
-      background:#050609!important;
-    }
-    body.web-page.web-flurry-bg-active #hummingProxyApp .browser {
+    body.web-page #hummingProxyApp .browser {
       background:transparent!important;
+      border-color:transparent!important;
+      box-shadow:none!important;
+    }
+    body.web-page #hummingProxyApp .browser-workspace,
+    body.web-page #hummingProxyApp .iframe-sandbox-container {
+      background:transparent!important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home.home.hidden {
+      display:none!important;
+      pointer-events:none!important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home.home:not(.hidden) {
+      display:flex!important;
     }
     #hummingProxyApp .tabs-header {
       display:flex;
@@ -1422,7 +1432,7 @@ function ensureFrame(tab){
   if(tab.frame){
     if(!tab.frame.frame.isConnected)$('frameHost').append(tab.frame.frame);
     tab.frame.frame.classList.toggle('hidden',tab.id!==current);
-    return;
+    return Promise.resolve();
   }
   if(runtimeEngine==='2'||runtimeEngine==='2-stable'){
     const plugins=[];
@@ -1488,10 +1498,30 @@ function ensureFrame(tab){
   tab.frame.frame.classList.toggle('hidden',tab.id!==current);
   tab.frame.frame.classList.add('frame-pending');
   $('frameHost').append(tab.frame.frame);
+  // Wait for the iframe's initial about:blank load before marking a navigation busy.
+  // Otherwise that bootstrap event can be mistaken for the proxied site's load and
+  // hide the loader while the frame is still blank.
+  let bootstrapLoadSettled=false;
+  let releaseBootstrapLoad;
+  const bootstrapReady=new Promise(resolve=>{releaseBootstrapLoad=resolve;});
+  const bootstrapLoadTimer=setTimeout(()=>{
+    if(bootstrapLoadSettled)return;
+    bootstrapLoadSettled=true;
+    logDiagnostic('iframe bootstrap wait','No initial iframe load event within 300ms; continuing without blocking navigation');
+    releaseBootstrapLoad();
+  },300);
+  tab.frame.bootstrapReady=bootstrapReady;
   tab.frame.frame.addEventListener('load',()=>{
     installPopupHandling(tab);
     monitorTabMetadata(tab);
-    if(!tab.busy){logDiagnostic('iframe bootstrap load','Initial frame document; no proxied navigation was in progress');return;}
+    if(!bootstrapLoadSettled){
+      bootstrapLoadSettled=true;
+      clearTimeout(bootstrapLoadTimer);
+      logDiagnostic('iframe bootstrap load','Ignored the initial blank iframe document before starting navigation');
+      releaseBootstrapLoad();
+      return;
+    }
+    if(!tab.busy){logDiagnostic('iframe idle load','Iframe loaded while no navigation was pending');return;}
     tab.busy=false;
     tab.pendingNavigationUrl='';
     clearTimeout(tab.firstDocumentFallback);
@@ -1501,7 +1531,7 @@ function ensureFrame(tab){
     tab.lastResponseWaitMs=responseWaitMs;
     logDiagnostic('iframe load',tab.url);
     if(frameLoadMs!==null)logDiagnostic('navigation timing',`first document ${Number.isFinite(tab.lastDocumentWaitMs)?(tab.lastDocumentWaitMs/1000).toFixed(2)+'s':'not reported'}; full iframe load ${(frameLoadMs/1000).toFixed(2)}s; ${responseWaitMs===null?'request timing unavailable':(responseWaitMs/1000).toFixed(2)+'s after request dispatch'}`);
-    setLoadPhase(100,'All iframe resources finished loading');
+    setLoadPhase(100,'Page document loaded; finalizing display…');
     requestAnimationFrame(()=>{
       tab.frame?.frame.classList.remove('frame-pending');
       if(current===tab.id){status('Page fully loaded');clearTimeout(loadTimeout);loadTimeout=setTimeout(()=>loading(false),220);}
@@ -1510,6 +1540,7 @@ function ensureFrame(tab){
   });
   tab.frame.frame.addEventListener('error',()=>{logDiagnostic('iframe error',tab.url);showRecovery('The embedded page could not load.');});
   tab.frame.addEventListener?.('urlchange',e=>handleFrameUrlChange(tab,e.url||tab.frame.url));
+  return bootstrapReady;
 }
 async function navigate(input,push=true){
   let url;
@@ -1530,7 +1561,7 @@ async function navigate(input,push=true){
   tab.pendingNavigationUrl=url;tab.pendingNavigationAt=requestNow;
   hideRecovery();loading(true,'Resolving address…');setLoadPhase(12,'Resolving address…');
   try{
-    setLoadPhase(27,'Connecting proxy transport…');await switchTransport();setLoadPhase(43,'Preparing browser frame…');ensureFrame(tab);
+    setLoadPhase(27,'Connecting proxy transport…');await switchTransport();setLoadPhase(43,'Preparing browser frame…');await ensureFrame(tab);
     tab.url=url;tab.title=shortTitle(url);tab.icon='';tab.busy=true;tab.navigationStartedAt=performance.now();tab.requestSentAt=0;tab.documentReady=false;clearTimeout(tab.firstDocumentFallback);tab.frame.frame.classList.add('frame-pending');
     const navigationId=tab.navigationId=(tab.navigationId||0)+1;
     tab.firstDocumentFallback=setTimeout(()=>{
@@ -1952,8 +1983,10 @@ function installGoogleSearchSuggestions(){
   const style=document.createElement('style');
   style.id='hummingGoogleSearchSuggestions';
   style.textContent=[
-    "#hummingProxyApp .hp-autocomplete-wrap{position:relative;z-index:80;flex:1 1 auto;min-width:0;width:100%}",
-    "#hummingProxyApp #searchForm>.hp-autocomplete-wrap{flex:0 0 auto;width:100%}",
+    "#hummingProxyApp .hp-autocomplete-wrap{position:relative;z-index:210;flex:1 1 auto;min-width:0;width:100%}",
+    "#hummingProxyApp #home .search-container{position:relative;z-index:210;overflow:visible!important}",
+    "#hummingProxyApp #home{overflow:visible!important}",
+    "#hummingProxyApp #searchForm>.hp-autocomplete-wrap{flex:1 1 auto;width:auto;min-width:0}",
     "#hummingProxyApp #browserForm .hp-autocomplete-wrap{flex:1 1 auto;width:auto}",
     "#hummingProxyApp .empty-tab-form>.hp-autocomplete-wrap{flex:1 1 auto;width:auto}",
     "#hummingProxyApp .hp-autocomplete-wrap>.hp-suggestions{display:none;position:absolute;z-index:15000;left:0;right:0;top:calc(100% + 6px);max-height:min(340px,52vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;color:#e8eaed;background:rgba(31,33,39,.985);border:1px solid rgba(255,255,255,.13);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.42);text-align:left;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}",
@@ -2062,7 +2095,7 @@ function installGoogleSearchSuggestions(){
       const script=document.createElement('script');
       script.async=true;
       const endpoint=new URL('https://suggestqueries.google.com/complete/search');
-      endpoint.searchParams.set('client','chrome');
+      endpoint.searchParams.set('client','firefox');
       endpoint.searchParams.set('hl','en');
       endpoint.searchParams.set('oe','UTF-8');
       endpoint.searchParams.set('callback',callback);
