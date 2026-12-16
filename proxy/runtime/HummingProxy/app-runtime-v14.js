@@ -289,9 +289,10 @@ function installChromeLiteBrowserSkin(){
       transform:translateY(-1px);
     }
     #hummingProxyApp .tab.active {
-      background:transparent!important;
-      border-color:transparent!important;
-      border-bottom-color:transparent!important;
+      background:rgba(255,255,255,.055)!important;
+      border-color:rgba(225,233,244,.24)!important;
+      border-bottom-color:rgba(225,233,244,.24)!important;
+      box-shadow:inset 0 -2px 0 rgba(225,233,244,.58)!important;
     }
     #hummingProxyApp .tab.active::after {display:none!important;}
     #hummingProxyApp #tabStrip > .tab + .tab {
