@@ -1,5 +1,5 @@
 const scramjetControllerUrl = new URL('../scramjet-runtime/v2-stable/controller/controller.sw.js', self.location.href);
-scramjetControllerUrl.searchParams.set('humming-runtime', '20261215-scramjet2-rpc-constructor-fix-v1');
+scramjetControllerUrl.searchParams.set('humming-runtime', '20261216-uncontrolled-client-revive-v1');
 importScripts(scramjetControllerUrl.href);
 const proxyPrefix=new URL('p/',self.registration.scope).pathname;
 
@@ -70,6 +70,10 @@ async function hummingSetAdblockEnabled(enabled){
   }catch{}
 }
 self.addEventListener('message',event=>{
+  if(event.data==='keepalive'){
+    event.waitUntil(Promise.resolve());
+    return;
+  }
   if(event.data?.type!=='HUMMINGPROXY_ADBLOCK')return;
   event.waitUntil(hummingSetAdblockEnabled(event.data.enabled!==false));
 });
