@@ -189,7 +189,7 @@ function holdTabWidthsAfterClose(closingId){
   if(!host||settings.tabLayout!=='top')return;
   if(tabWidthReleaseTimer){clearTimeout(tabWidthReleaseTimer);tabWidthReleaseTimer=0;}
   const survivors=[...host.querySelectorAll(':scope > .tab[data-tab-id]')]
-    .filter(item=>Number(item.dataset.tabId)!==closingId);
+    .filter(item=>Number(item.dataset.tabId)!==closingId&&!item.classList.contains('is-closing'));
   if(!survivors.length)return;
   survivors.forEach(item=>{
     const width=item.getBoundingClientRect().width;
