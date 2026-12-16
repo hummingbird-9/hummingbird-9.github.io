@@ -268,7 +268,7 @@ function installChromeLiteBrowserSkin(){
       box-shadow:${directIntegrated?'none':'0 12px 32px rgba(0,0,0,.24)'}!important;
     }
     body.web-page:not(.web-flurry-bg-active) #hummingProxyApp .browser {
-      background:rgba(5,8,14,.30)!important;
+      background:#050609!important;
     }
     body.web-page.web-flurry-bg-active #hummingProxyApp .browser {
       background:transparent!important;
