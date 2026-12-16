@@ -1920,17 +1920,16 @@
     display:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab {
-    flex:1 1 170px!important;
-    width:auto!important;
+    flex:0 0 190px!important;
+    width:190px!important;
     min-width:64px!important;
-    max-width:none!important;
+    max-width:190px!important;
     transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),min-width .28s cubic-bezier(.2,.8,.2,1),max-width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
   }
-  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="1"] > .tab:not([data-width-held="true"]),
-  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="2"] > .tab:not([data-width-held="true"]) {
-    flex:0 1 190px!important;
-    width:190px!important;
-    max-width:190px!important;
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-expanded-after-close="true"] > .tab:not([data-width-held="true"]) {
+    flex:1 1 170px!important;
+    width:auto!important;
+    max-width:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab[data-width-held="true"] {
     flex:0 0 var(--held-tab-width)!important;
@@ -2178,7 +2177,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-collapse-v20"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-collapse-v21"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
