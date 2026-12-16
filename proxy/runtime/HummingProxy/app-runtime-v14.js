@@ -195,6 +195,21 @@ function applyAppearance(){
   root.dataset.newTabStyle=settings.newTabStyle;
   root.classList.toggle('hummingproxy-custom-new-tab',!useSiteColors);
   root.classList.toggle('no-motion',document.body?.classList.contains('reduced-motion')===true);
+  const newTab=$('emptyTab');
+  if(newTab){
+    newTab.dataset.appearance=settings.newTabStyle;
+    newTab.style.setProperty('--newtab-color-a',settings.newTabColorA);
+    newTab.style.setProperty('--newtab-color-b',settings.newTabColorB);
+    newTab.style.setProperty('--newtab-accent',settings.newTabAccent);
+  }
+  const preview=appRoot?.querySelector('.customize-preview');
+  if(preview){
+    preview.style.backgroundImage=
+      'linear-gradient(rgba(1,5,12,.10),rgba(1,5,12,.12)),'+
+      (backgroundUrl?root.style.getPropertyValue('--tab-image')+',':'')+
+      'linear-gradient(135deg,color-mix(in srgb,'+settings.newTabColorA+' 38%,transparent),color-mix(in srgb,'+settings.newTabColorB+' 38%,transparent))';
+    preview.style.borderColor=settings.newTabAccent;
+  }
   applyTabLayout();
   syncDirectSiteAppearance();
 }
@@ -492,6 +507,44 @@ function installChromeLiteBrowserSkin(){
       transform:translate(-50%,-50%)!important;
       animation:hp-settings-in .15s ease-out both;
       overscroll-behavior:contain;
+    }
+    #hummingProxyApp .settings-panel.customize-panel:not(.hidden) {
+      position:fixed!important;
+      inset:82px 0 0 auto!important;
+      z-index:12000!important;
+      width:min(390px,94vw)!important;
+      height:calc(100dvh - 82px)!important;
+      max-height:none!important;
+      margin:0!important;
+      padding:0!important;
+      overflow-x:hidden!important;
+      overflow-y:auto!important;
+      border:1px solid rgba(255,255,255,.12)!important;
+      border-right:0!important;
+      border-bottom:0!important;
+      border-radius:14px 0 0 0!important;
+      background:rgba(25,29,36,.96)!important;
+      box-shadow:-16px 0 48px rgba(0,0,0,.34)!important;
+      transform:none!important;
+      animation:none!important;
+      overscroll-behavior:contain;
+    }
+    #hummingProxyApp .settings-panel.customize-panel:not(.hidden) .settings-head {
+      position:sticky!important;
+      top:0!important;
+      z-index:4!important;
+      margin:0!important;
+      padding:18px 20px 15px!important;
+      background:rgba(33,36,43,.985)!important;
+      border-bottom:1px solid rgba(255,255,255,.09)!important;
+    }
+    @media(max-width:600px) {
+      #hummingProxyApp .settings-panel.customize-panel:not(.hidden) {
+        inset:82px 0 0 auto!important;
+        width:min(100vw,420px)!important;
+        height:calc(100dvh - 82px)!important;
+        border-radius:14px 0 0 0!important;
+      }
     }
     #hummingProxyApp .settings-head {
       position:sticky;
@@ -794,8 +847,11 @@ function drawBookmarks(){
     button.oncontextmenu=e=>{e.preventDefault();if(confirm('Remove this bookmark?')){bookmarks.splice(i,1);saveData();drawBookmarks();}};
     bar.append(button);
   });
-  $('bookmarkToggle').textContent=bookmarks.some(b=>b.url===currentTab()?.url)?'★':'☆';
-  $('bookmarkToggle').title='Bookmark this page';
+  const bookmarkToggle=$('bookmarkToggle');
+  const isBookmarked=bookmarks.some(b=>b.url===currentTab()?.url);
+  bookmarkToggle.dataset.bookmarked=String(isBookmarked);
+  bookmarkToggle.setAttribute('aria-pressed',String(isBookmarked));
+  bookmarkToggle.title=isBookmarked?'Remove bookmark':'Bookmark this page';
 }
 function updateUI(){
   const t=currentTab();$('browserAddress').value=t?.url||'';
