@@ -7,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:62,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -23,8 +23,14 @@ const validHex = value => typeof value==='string' && /^#[0-9a-f]{6}$/i.test(valu
 if (!validHex(settings.newTabColorA)) settings.newTabColorA='#26384d';
 if (!validHex(settings.newTabColorB)) settings.newTabColorB='#0b121d';
 if (!validHex(settings.newTabAccent)) settings.newTabAccent='#8ab4f8';
-settings.newTabDim=Math.max(0,Math.min(90,Number.isFinite(Number(settings.newTabDim))?Number(settings.newTabDim):62));
+settings.newTabDim=Math.max(0,Math.min(90,Number.isFinite(Number(settings.newTabDim))?Number(settings.newTabDim):16));
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
+const transparentNewTabMigrationKey='hummingproxy-transparent-newtab-v1';
+if(!read(transparentNewTabMigrationKey,false)){
+  if(settings.newTabDim===62)settings.newTabDim=16;
+  try{localStorage.setItem(transparentNewTabMigrationKey,'true');}catch{}
+  persist();
+}
 const adblockDefaultMigrationKey='hummingproxy-adblock-default-v1';
 if(!read(adblockDefaultMigrationKey,false)){
   settings.adblock=true;
@@ -185,6 +191,7 @@ function applyAppearance(){
   root.style.setProperty('--newtab-color-b',settings.newTabColorB);
   root.style.setProperty('--newtab-accent',settings.newTabAccent);
   root.style.setProperty('--newtab-dim',String(settings.newTabDim/100));
+  root.style.setProperty('--newtab-transparency',String(1-(settings.newTabDim/100)));
   root.dataset.newTabStyle=settings.newTabStyle;
   root.classList.toggle('hummingproxy-custom-new-tab',!useSiteColors);
   root.classList.toggle('no-motion',document.body?.classList.contains('reduced-motion')===true);
@@ -233,10 +240,10 @@ function installChromeLiteBrowserSkin(){
       background:rgba(255,255,255,.12)!important;
     }
     #hummingProxyApp .browser {
-      background:rgba(20,23,30,.97)!important;
+      background:${directIntegrated?'transparent':'rgba(20,23,30,.97)'}!important;
       border:1px solid rgba(255,255,255,.13)!important;
       border-radius:12px!important;
-      box-shadow:0 12px 32px rgba(0,0,0,.24)!important;
+      box-shadow:${directIntegrated?'none':'0 12px 32px rgba(0,0,0,.24)'}!important;
     }
     #hummingProxyApp .tabs-header {
       display:flex;
@@ -428,10 +435,8 @@ function installChromeLiteBrowserSkin(){
       border-color:color-mix(in srgb,var(--accent) 32%,transparent)!important;
     }
     #hummingProxyApp .empty-tab {
-      background-image:
-        linear-gradient(rgba(9,12,18,.52),rgba(9,12,18,.66)),
-        var(--tab-image),
-        linear-gradient(135deg,var(--color-a),var(--color-b))!important;
+      background-color:${directIntegrated?'transparent':'#11151d'}!important;
+      background-image:${directIntegrated?'none':'linear-gradient(rgba(9,12,18,.18),rgba(9,12,18,.18)),var(--tab-image),linear-gradient(135deg,var(--color-a),var(--color-b))'}!important;
     }
     #hummingProxyApp .empty-tab-form input {
       min-height:42px;
@@ -1638,12 +1643,15 @@ Object.entries(newTabAppearanceBindings).forEach(([id,key])=>{
     if(key==='newTabDim')value=Math.max(0,Math.min(90,Number(value)||0));
     if(['newTabColorA','newTabColorB','newTabAccent'].includes(key)&&!validHex(value))return;
     settings[key]=value;
-    if(key!=='newTabUseSiteColors')settings.newTabPreset='';
+    if(key!=='newTabUseSiteColors'){
+      settings.newTabUseSiteColors=false;
+      settings.newTabPreset='';
+    }
     persist();syncAppearanceControls();applyAppearance();
     if(key==='newTabDim'&&$('newTabDimValue'))$('newTabDimValue').textContent=`${value}%`;
     document.querySelectorAll('[data-newtab-preset]').forEach(button=>button.setAttribute('aria-pressed','false'));
   };
-  control.addEventListener(control.type==='range'?'input':'change',update);
+  control.addEventListener(control.type==='range'||control.type==='color'?'input':'change',update);
 });
 const NEW_TAB_PRESETS={
   midnight:{a:'#293951',b:'#07101e',accent:'#8ab4f8'},

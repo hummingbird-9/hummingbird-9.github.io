@@ -111,7 +111,7 @@
 #hummingProxyApp .viewport-controls{ display:flex; gap:6px; }
 #hummingProxyApp .browser-form{ display:flex; align-items:center; flex:1; gap:10px; min-width:0; }
 #hummingProxyApp .browser-form input{ width:100%; min-width:0; border:1px solid rgba(255,255,255,.3); border-radius:12px; color:#fff; padding:10px 13px; background:#ffffff1a; font-size:14px; }
-#hummingProxyApp .iframe-sandbox-container{ flex:1; min-height:0; background:#fff; }
+#hummingProxyApp .iframe-sandbox-container{ flex:1; min-height:0; background:transparent; }
 #hummingProxyApp .iframe-sandbox-container iframe{ width:100%; height:100%; border:0; display:block; }
 #hummingProxyApp .settings-panel{ position:fixed; z-index:20; right:15px; top:65px; max-height:calc(100vh - 85px); overflow:auto; text-align:left; width:min(385px,calc(100vw - 30px)); background:#15291af5; border:1px solid #9ad1a5; border-radius:16px; padding:20px; box-shadow:0 8px 30px #0008; backdrop-filter:blur(10px); }
 #hummingProxyApp .settings-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
@@ -155,7 +155,7 @@
 #hummingProxyApp .tab .tab-close{padding:4px 5px}
 
 #hummingProxyApp .iframe-sandbox-container{position:relative;}
-#hummingProxyApp .empty-tab{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a2e0a,#1a5d1a,#0a2e0a);padding:32px 24px;}
+#hummingProxyApp .empty-tab{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:transparent;padding:32px 24px;}
 #hummingProxyApp .empty-tab-content{width:min(650px,100%);margin:auto;}
 #hummingProxyApp .empty-tab-content h2{font-size:clamp(27px,4vw,43px);font-weight:500;text-shadow:0 0 12px #0a2e0a;}
 #hummingProxyApp .empty-tab-form{display:flex;align-items:center;gap:12px;width:100%;}
@@ -164,7 +164,7 @@
 #hummingProxyApp .empty-tab-form button{min-width:0;margin:0;padding:13px 24px;font-size:16px;}
 @media(max-width:600px){#hummingProxyApp .empty-tab-form{flex-direction:column}#hummingProxyApp .empty-tab-form input,#hummingProxyApp .empty-tab-form button{width:100%}}
 
-#hummingProxyApp .browser{overflow:hidden;border:1px solid #366f43;border-radius:12px;padding-top:0;background:#102415;contain:layout style;}
+#hummingProxyApp .browser{overflow:hidden;border:1px solid rgba(190,205,226,.16);border-radius:12px;padding-top:0;background:transparent;box-shadow:none;contain:layout style;}
 #hummingProxyApp .browser:fullscreen{border:0;border-radius:0;}
 #hummingProxyApp .tabs-header{padding:6px 7px 0;overflow:hidden;flex-shrink:0;border-radius:11px 11px 0 0;}
 #hummingProxyApp .tab-strip{overflow-x:auto;overflow-y:hidden;min-height:34px;align-items:stretch;}
@@ -651,7 +651,7 @@
     body.web-page .web-controls {
       width:min(100%,calc(200dvh - 300px)) !important;
       max-width:none !important;
-      margin:0 auto 4px !important;
+      margin:14px auto 12px !important;
     }
     #hummingProxyApp.hummingproxy-embedded {
       flex:0 0 auto !important;
@@ -717,29 +717,7 @@
       transition:none !important;
     }
   </style>
-<style id="webRecoveryNoticeStyles">
-    #hummingProxyApp .web-recovery-notice {
-      width: min(700px, 100%);
-      margin: 4px auto 0;
-      padding: 10px 14px;
-      border: 1px solid rgba(255,255,255,.24);
-      border-radius: 12px;
-      background: rgba(0,0,0,.2);
-      color: rgba(255,255,255,.86);
-      font: 12px/1.55 "Segoe UI", sans-serif;
-      text-align: left;
-    }
-    #hummingProxyApp .web-recovery-notice strong { color: #c7ffd0; }
-    #hummingProxyApp .web-recovery-notice kbd {
-      padding: 1px 5px;
-      border: 1px solid rgba(255,255,255,.3);
-      border-radius: 5px;
-      background: rgba(255,255,255,.12);
-      color: #fff;
-      font: inherit;
-      white-space: nowrap;
-    }
-  </style>
+
 
 <style id="hummingAnuraBrowserSkin">
   /* A compact, dark browser frame inspired by Anura's toolbar and tab system. */
@@ -1414,10 +1392,6 @@
     margin:0 !important;
     padding:0 clamp(20px,2vw,30px) !important;
   }
-  #hummingProxyApp.hummingproxy-embedded #home .web-recovery-notice {
-    width:min(100%,1040px) !important;
-    max-width:1040px !important;
-  }
   #hummingProxyApp.hummingproxy-embedded #home #openTabs,
   #hummingProxyApp.hummingproxy-embedded #home #repairProxy {
     margin:4px auto 0 !important;
@@ -1484,10 +1458,6 @@
     #hummingProxyApp.hummingproxy-embedded #home h1 {
       margin:4px auto !important;
       font-size:clamp(18px,2vw,25px) !important;
-    }
-    #hummingProxyApp.hummingproxy-embedded #home .web-recovery-notice {
-      max-height:74px;
-      overflow:auto;
     }
   }
 </style>
@@ -1717,12 +1687,13 @@
   }
 
   #hummingProxyApp .settings-panel.customize-panel {
-    position:fixed!important;z-index:1200!important;top:86px!important;right:16px!important;bottom:16px!important;
-    width:min(425px,calc(100vw - 24px))!important;max-height:none!important;overflow-y:auto!important;
+    position:fixed!important;z-index:12000!important;top:82px!important;right:0!important;bottom:0!important;
+    width:min(390px,94vw)!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
     margin:0!important;padding:0!important;text-align:left!important;
-    color:#f1f3f7!important;background:rgba(33,36,43,.985)!important;
-    border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;
-    box-shadow:0 18px 55px rgba(0,0,0,.52)!important;
+    color:#f1f3f7!important;background:rgba(25,29,36,.94)!important;
+    border:1px solid rgba(255,255,255,.12)!important;border-right:0!important;border-bottom:0!important;
+    border-radius:14px 0 0 0!important;
+    box-shadow:-16px 0 48px rgba(0,0,0,.34)!important;
     backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;
   }
   #hummingProxyApp .settings-panel.customize-panel .settings-head {
@@ -1749,7 +1720,7 @@
   #hummingProxyApp .customize-preview {
     position:relative;overflow:hidden;height:130px;margin:14px 0 15px;padding:11px;
     border:1px solid rgba(255,255,255,.12);border-radius:12px;
-    background-image:linear-gradient(rgba(1,5,12,.34),rgba(1,5,12,.4)),var(--tab-image),linear-gradient(135deg,var(--newtab-color-a,#26384d),var(--newtab-color-b,#0b121d));
+    background-image:linear-gradient(rgba(1,5,12,.12),rgba(1,5,12,.16)),var(--tab-image),linear-gradient(135deg,color-mix(in srgb,var(--newtab-color-a,#26384d) 24%,transparent),color-mix(in srgb,var(--newtab-color-b,#0b121d) 24%,transparent));
     background-size:cover;background-position:center;
   }
   #hummingProxyApp .customize-preview-top {display:flex;align-items:center;gap:5px;height:17px}
@@ -1794,16 +1765,46 @@
   #hummingProxyApp .customize-dim-label output {float:right;color:#b8bfca;font-size:11px}
   #hummingProxyApp .customize-dim-label input {width:100%;margin-top:7px;accent-color:#8ab4f8}
   #hummingProxyApp.hummingproxy-custom-new-tab[data-new-tab-style="gradient"] .empty-tab {
-    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.62)),rgba(0,0,0,var(--newtab-dim,.62))),var(--tab-image),linear-gradient(135deg,var(--newtab-color-a),var(--newtab-color-b))!important;
+    background-color:transparent!important;
+    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.16)),rgba(0,0,0,var(--newtab-dim,.16))),var(--tab-image),linear-gradient(135deg,color-mix(in srgb,var(--newtab-color-a) 25%,transparent),color-mix(in srgb,var(--newtab-color-b) 25%,transparent))!important;
   }
   #hummingProxyApp.hummingproxy-custom-new-tab[data-new-tab-style="solid"] .empty-tab {
-    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.62)),rgba(0,0,0,var(--newtab-dim,.62))),var(--tab-image),linear-gradient(135deg,var(--newtab-color-a),var(--newtab-color-a))!important;
+    background-color:transparent!important;
+    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.16)),rgba(0,0,0,var(--newtab-dim,.16))),var(--tab-image),linear-gradient(135deg,color-mix(in srgb,var(--newtab-color-a) 25%,transparent),color-mix(in srgb,var(--newtab-color-a) 25%,transparent))!important;
   }
   #hummingProxyApp.hummingproxy-custom-new-tab[data-new-tab-style="image"] .empty-tab {
-    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.62)),rgba(0,0,0,var(--newtab-dim,.62))),var(--tab-image),linear-gradient(135deg,var(--newtab-color-b),var(--newtab-color-b))!important;
+    background-color:transparent!important;
+    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.16)),rgba(0,0,0,var(--newtab-dim,.16))),var(--tab-image),linear-gradient(135deg,color-mix(in srgb,var(--newtab-color-b) 20%,transparent),color-mix(in srgb,var(--newtab-color-b) 20%,transparent))!important;
   }
   #hummingProxyApp.hummingproxy-custom-new-tab .empty-tab-form input:focus {border-color:var(--newtab-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--newtab-accent) 25%,transparent)!important}
   #hummingProxyApp.hummingproxy-custom-new-tab .empty-tab-form button {border-color:var(--newtab-accent)!important}
+
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser .tab {
+    background:color-mix(in srgb,var(--newtab-color-a) 22%,transparent)!important;
+    border-color:color-mix(in srgb,var(--newtab-color-a) 42%,var(--browser-border,rgba(190,205,226,.16)))!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser .tab:hover {
+    background:color-mix(in srgb,var(--newtab-color-a) 32%,transparent)!important;
+    border-color:color-mix(in srgb,var(--newtab-accent) 48%,transparent)!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser .tab.active {
+    background:color-mix(in srgb,var(--newtab-color-b) 34%,transparent)!important;
+    border-color:var(--newtab-accent)!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser .tab .tab-pick {
+    color:color-mix(in srgb,var(--newtab-accent) 20%,#edf2fa)!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .browser .tabs-header #newTab {
+    border-color:color-mix(in srgb,var(--newtab-accent) 48%,transparent)!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .empty-tab-form input {
+    border-color:color-mix(in srgb,var(--newtab-accent) 48%,transparent)!important;
+    background:rgba(255,255,255,.055)!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .empty-tab-form button {
+    border-color:color-mix(in srgb,var(--newtab-accent) 60%,transparent)!important;
+    background:color-mix(in srgb,var(--newtab-accent) 18%,transparent)!important;
+  }
   #hummingProxyApp .customize-advanced {margin:0 20px 20px;border-top:1px solid rgba(255,255,255,.1)}
   #hummingProxyApp .customize-advanced>summary {padding:15px 0;color:#e7eaf0;font-size:13px;font-weight:600;cursor:pointer;list-style-position:inside}
   #hummingProxyApp .customize-advanced-content {padding:0 0 12px}
@@ -1820,7 +1821,7 @@
   #hummingProxyApp .settings-panel.customize-panel .storage-reset {border-color:rgba(255,255,255,.13)!important}
   @media(max-width:600px) {
     #hummingProxyApp .customize-hummingproxy-trigger {right:12px!important;bottom:12px!important}
-    #hummingProxyApp .settings-panel.customize-panel {top:72px!important;right:8px!important;bottom:8px!important;width:calc(100vw - 16px)!important}
+    #hummingProxyApp .settings-panel.customize-panel {top:82px!important;right:0!important;bottom:0!important;width:min(100vw,420px)!important;border-radius:14px 0 0 0!important}
   }
   #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab[data-width-held="true"] {
     flex:0 0 var(--held-tab-width)!important;
@@ -1854,11 +1855,7 @@
               <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
               <button id="go" class="site-control-btn" type="submit">Search</button>
             </form>
-            <aside class="web-recovery-notice" role="note" aria-label="Search and proxy troubleshooting">
-              If you encounter an issue, press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> to hard-refresh.
-              If it still does not work, Chrome users can go to <b>Site settings → Usage → Clear data</b>.
-              Clearing site data removes saved proxy sign-in cookies and local proxy data, may reset other site preferences stored on this hostname, and may require you to sign in to Google again.
-            </aside>
+            
             <script>
   (() => {
     const form = document.getElementById('searchForm');
@@ -1941,6 +1938,15 @@
               <span>Use website colors<small>On by default. The new tab follows the website's theme and accent.</small></span>
               <input id="newTabUseSiteColors" type="checkbox" checked>
             </label>
+<div class="customize-presets" aria-label="Color themes">
+                <button class="customize-preset" type="button" data-newtab-preset="midnight" aria-label="Midnight theme" title="Midnight"><span></span><small>Midnight</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="ocean" aria-label="Ocean theme" title="Ocean"><span></span><small>Ocean</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="forest" aria-label="Forest theme" title="Forest"><span></span><small>Forest</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="sunset" aria-label="Sunset theme" title="Sunset"><span></span><small>Sunset</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="slate" aria-label="Slate theme" title="Slate"><span></span><small>Slate</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="violet" aria-label="Violet theme" title="Violet"><span></span><small>Violet</small></button>
+              </div>
+
             <fieldset id="newTabCustomAppearance" class="customize-custom-controls" hidden>
               <label class="field">Background style
                 <select id="newTabStyle">
@@ -1949,14 +1955,7 @@
                   <option value="image">Image or GIF</option>
                 </select>
               </label>
-              <div class="customize-presets" aria-label="Color themes">
-                <button class="customize-preset" type="button" data-newtab-preset="midnight" aria-label="Midnight theme" title="Midnight"><span></span><small>Midnight</small></button>
-                <button class="customize-preset" type="button" data-newtab-preset="ocean" aria-label="Ocean theme" title="Ocean"><span></span><small>Ocean</small></button>
-                <button class="customize-preset" type="button" data-newtab-preset="forest" aria-label="Forest theme" title="Forest"><span></span><small>Forest</small></button>
-                <button class="customize-preset" type="button" data-newtab-preset="sunset" aria-label="Sunset theme" title="Sunset"><span></span><small>Sunset</small></button>
-                <button class="customize-preset" type="button" data-newtab-preset="slate" aria-label="Slate theme" title="Slate"><span></span><small>Slate</small></button>
-                <button class="customize-preset" type="button" data-newtab-preset="violet" aria-label="Violet theme" title="Violet"><span></span><small>Violet</small></button>
-              </div>
+              
               <div class="customize-color-row">
                 <label>Color 1<input id="newTabColorA" type="color" value="#26384d"></label>
                 <label>Color 2<input id="newTabColorB" type="color" value="#0b121d"></label>
@@ -1966,8 +1965,8 @@
                 <input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.gif" spellcheck="false">
                 <small>Paste a direct image URL. Animated GIFs are supported.</small>
               </label>
-              <label class="field customize-dim-label">Darken background <output id="newTabDimValue">62%</output>
-                <input id="newTabDim" type="range" min="0" max="90" step="2" value="62">
+              <label class="field customize-dim-label">Darken background <output id="newTabDimValue">16%</output>
+                <input id="newTabDim" type="range" min="0" max="90" step="2" value="16">
               </label>
             </fieldset>
           </section>
