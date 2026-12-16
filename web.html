@@ -1321,6 +1321,172 @@
   }
 </style>
 
+
+<style id="hummingWebAdaptiveWorkspace">
+  /* Let HummingWeb use the space left after the site's header instead of
+     retaining the old minimum-height, centered-card layout. */
+  body.web-page {
+    height:100vh !important;
+    height:100dvh !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded {
+    flex:1 1 0 !important;
+    width:100% !important;
+    max-width:none !important;
+    height:auto !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:0 clamp(8px,1vw,18px) 8px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .shell {
+    flex:1 1 0 !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    justify-content:stretch !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded main {
+    flex:1 1 0 !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    justify-content:stretch !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home.home:not(.hidden) {
+    display:flex !important;
+    flex:1 1 0 !important;
+    width:100% !important;
+    max-width:none !important;
+    height:100% !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:clamp(16px,3.5vh,54px) clamp(16px,3.5vw,64px) !important;
+    justify-content:center !important;
+    gap:clamp(8px,1.6vh,20px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home .logo-container {
+    flex:0 1 auto !important;
+    width:min(100%,540px) !important;
+    max-width:540px !important;
+    margin:0 auto !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home .brand-logo {
+    width:auto !important;
+    max-width:min(42vw,520px) !important;
+    max-height:min(25vh,230px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home h1 {
+    width:min(100%,1280px) !important;
+    max-width:1280px !important;
+    margin:clamp(8px,1.5vh,18px) auto !important;
+    font-size:clamp(20px,2.1vw,36px) !important;
+    line-height:1.3 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home .search-container {
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:stretch !important;
+    justify-content:center !important;
+    gap:12px !important;
+    width:min(100%,1040px) !important;
+    max-width:1040px !important;
+    margin:0 auto !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home .search-container .search-bar {
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:clamp(44px,5vh,58px) !important;
+    padding:10px clamp(14px,1.5vw,22px) !important;
+    font-size:clamp(15px,1.25vw,19px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home #go {
+    flex:0 0 auto !important;
+    min-width:100px !important;
+    min-height:clamp(44px,5vh,58px) !important;
+    margin:0 !important;
+    padding:0 clamp(20px,2vw,30px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home .web-recovery-notice {
+    width:min(100%,1040px) !important;
+    max-width:1040px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #home #openTabs,
+  #hummingProxyApp.hummingproxy-embedded #home #repairProxy {
+    margin:4px auto 0 !important;
+  }
+
+  /* New-tab content also grows on wide viewports and uses the available height. */
+  #hummingProxyApp.hummingproxy-embedded #browser .iframe-sandbox-container .empty-tab-content {
+    width:min(1000px,calc(100% - clamp(24px,6vw,96px))) !important;
+    max-width:1000px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-content h2 {
+    font-size:clamp(28px,3vw,48px) !important;
+    margin-bottom:clamp(20px,3vh,36px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-form {
+    width:100% !important;
+    gap:12px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-form input {
+    min-height:clamp(46px,5vh,62px) !important;
+    font-size:clamp(16px,1.25vw,20px) !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-form button {
+    min-height:clamp(46px,5vh,62px) !important;
+  }
+
+  @media(max-width:760px) {
+    #hummingProxyApp.hummingproxy-embedded #home .search-container {
+      flex-direction:column !important;
+      width:min(100%,560px) !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home #go {
+      align-self:center !important;
+      width:auto !important;
+      min-width:120px !important;
+      min-height:44px !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home .brand-logo {
+      max-width:min(62vw,340px) !important;
+      max-height:18vh !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home h1 {
+      font-size:clamp(18px,4vw,26px) !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-content {
+      width:calc(100% - 28px) !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-form {
+      flex-direction:column !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #browser .empty-tab-form button {
+      width:100% !important;
+    }
+  }
+  @media(max-height:650px) {
+    #hummingProxyApp.hummingproxy-embedded #home.home:not(.hidden) {
+      padding-top:8px !important;
+      padding-bottom:8px !important;
+      gap:6px !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home .brand-logo {
+      max-height:18vh !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home h1 {
+      margin:4px auto !important;
+      font-size:clamp(18px,2vw,25px) !important;
+    }
+    #hummingProxyApp.hummingproxy-embedded #home .web-recovery-notice {
+      max-height:74px;
+      overflow:auto;
+    }
+  }
+</style>
+
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span></div>
@@ -1470,6 +1636,6 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-home-flurry-toggle-v1"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-tab-close-centered-v1"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-adaptive-home-tab-x-v2"></script>
 </body>
 </html>
