@@ -6,10 +6,9 @@
   <meta name="theme-color" content="#0a2e0a">
   <meta name="app-base" content="/proxy/HummingEngine/">
   <meta name="app-host" content="github-pages">
-  <base href="/proxy/HummingEngine/">
   <title>HummingProxy</title>
   <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
-  <script src="app-runtime-v8.js?v=20261216-google-default-v2" defer></script>
+  <script src="app-runtime-v8.js?v=20261216-navfix-v3" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -28,7 +27,7 @@
           <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
         </div>
         <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
-        <form id="searchForm" class="search-container">
+        <form id="searchForm" class="search-container" onsubmit="return false">
           <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
           <button id="go" type="button">Search</button>
         </form>
@@ -45,7 +44,7 @@
             <button id="reload" type="button" title="Reload">↻</button>
             <button id="homeBtn" type="button" title="Home">Home</button>
           </div>
-          <form id="browserForm" class="browser-form">
+          <form id="browserForm" class="browser-form" onsubmit="return false">
             <input id="browserAddress" type="text" autocomplete="off" spellcheck="false" aria-label="Browser address">
             <button type="submit">Go</button>
           </form>
@@ -58,7 +57,7 @@
         <div id="emptyTab" class="empty-tab hidden">
           <div class="empty-tab-content">
             <h2>New tab</h2>
-            <form id="emptyTabForm" class="empty-tab-form">
+            <form id="emptyTabForm" class="empty-tab-form" onsubmit="return false">
               <input id="emptyTabAddress" type="text" autocomplete="off" spellcheck="false" placeholder="Search Google or enter a URL" aria-label="Search in new tab">
               <button type="submit">Search</button>
             </form>
