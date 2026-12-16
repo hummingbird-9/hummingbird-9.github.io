@@ -740,6 +740,10 @@
         ? settings.backgroundStyle : DEFAULTS.backgroundStyle);
     settings.backgroundStyle = selectedBackgroundStyle;
     if (normalizeBackgroundForStyle(selectedBackgroundStyle)) saveSettings();
+    const flurryIsSelected = body.classList.contains('web-page')
+      && selectedBackgroundStyle === 'moving'
+      && settings.movingBackground === 'flurry';
+    body.classList.toggle('web-flurry-selected', flurryIsSelected);
     const backgroundStyle = effectiveBackgroundStyle();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
@@ -861,6 +865,9 @@
     updateBackgroundPicker();
     applyTabDisguise();
     publishSiteAppearance(body, liquidBase);
+    if (body.classList.contains('web-page')) {
+      window.dispatchEvent(new Event('hummingweb-background-settings-updated'));
+    }
   }
 
   function syncGradientBackdrop(body) {

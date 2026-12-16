@@ -245,6 +245,12 @@ function installChromeLiteBrowserSkin(){
       border-radius:12px!important;
       box-shadow:${directIntegrated?'none':'0 12px 32px rgba(0,0,0,.24)'}!important;
     }
+    body.web-page:not(.web-flurry-bg-active) #hummingProxyApp .browser {
+      background:rgba(5,8,14,.30)!important;
+    }
+    body.web-page.web-flurry-bg-active #hummingProxyApp .browser {
+      background:transparent!important;
+    }
     #hummingProxyApp .tabs-header {
       display:flex;
       align-items:flex-end;
@@ -271,31 +277,25 @@ function installChromeLiteBrowserSkin(){
       max-width:230px;
       height:36px;
       overflow:hidden;
-      background:rgba(255,255,255,.045)!important;
-      border:1px solid rgba(255,255,255,.09)!important;
-      border-bottom:0!important;
-      border-radius:8px 8px 0 0!important;
+      background:transparent!important;
+      border:1px solid transparent!important;
+      border-radius:8px!important;
       transition:background-color .14s ease,border-color .14s ease,transform .14s ease;
     }
-    #hummingProxyApp .tab:hover {
+    #hummingProxyApp .tab:hover,
+    #hummingProxyApp .tab.active:hover {
       background:rgba(255,255,255,.085)!important;
+      border-color:rgba(255,255,255,.11)!important;
       transform:translateY(-1px);
     }
     #hummingProxyApp .tab.active {
-      background:rgba(255,255,255,.13)!important;
-      border-color:color-mix(in srgb,var(--accent) 48%,rgba(255,255,255,.12))!important;
+      background:transparent!important;
+      border-color:transparent!important;
       border-bottom-color:transparent!important;
     }
-    #hummingProxyApp .tab.active::after {
-      content:'';
-      position:absolute;
-      left:10px;
-      right:10px;
-      bottom:0;
-      height:2px;
-      border-radius:2px 2px 0 0;
-      background:var(--accent);
-      pointer-events:none;
+    #hummingProxyApp .tab.active::after {display:none!important;}
+    #hummingProxyApp #tabStrip > .tab + .tab {
+      border-left:1px solid rgba(225,233,244,.18)!important;
     }
     #hummingProxyApp .tab .tab-pick {
       display:flex;
@@ -335,7 +335,7 @@ function installChromeLiteBrowserSkin(){
       color:#fff!important;
       background:rgba(255,255,255,.15)!important;
     }
-    #hummingProxyApp .tab-site-icon {color:var(--accent)!important}
+    #hummingProxyApp .tab-site-icon {color:rgba(229,236,246,.82)!important}
     #hummingProxyApp .tabs-header #newTab {
       display:grid;
       place-items:center;
