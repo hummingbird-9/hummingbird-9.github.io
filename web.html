@@ -1487,9 +1487,127 @@
   }
 </style>
 
+
+<style id="hummingWebBookmarksAndIconAlignment">
+  /* The bookmark strip must be an opaque browser-chrome layer, not reveal
+     the page underneath it (for example, the HummingbirdTech logo). */
+  #hummingProxyApp.hummingproxy-embedded .browser .bookmark-bar {
+    position:relative !important;
+    z-index:5 !important;
+    flex:0 0 auto !important;
+    opacity:1 !important;
+    background:#131f2e !important;
+    background-color:#131f2e !important;
+    background-image:none !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+    isolation:isolate !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser .bookmark-items {
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    scrollbar-width:none !important;
+    -ms-overflow-style:none !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser .bookmark-items::-webkit-scrollbar,
+  #hummingProxyApp.hummingproxy-embedded .browser .tab-strip::-webkit-scrollbar {
+    display:none !important;
+    width:0 !important;
+    height:0 !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser .bookmark-items .bookmark-link {
+    flex:0 0 auto !important;
+    white-space:nowrap !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded .browser .tab-strip {
+    scrollbar-width:none !important;
+    -ms-overflow-style:none !important;
+  }
+
+  /* Keep symbol-only toolbar buttons centered in both axes. */
+  #hummingProxyApp.hummingproxy-embedded #browser :is(
+    #newTab,#closeBrowserWindow,#back,#forward,#reload,
+    #webFullscreenBtn,#bookmarkToggle
+  ) {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    text-align:center !important;
+    vertical-align:middle !important;
+    line-height:1 !important;
+    padding:0 !important;
+    position:relative !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #newTab {
+    width:34px !important;
+    min-width:34px !important;
+    height:32px !important;
+    min-height:32px !important;
+    font-size:20px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #closeBrowserWindow {
+    width:34px !important;
+    min-width:34px !important;
+    height:32px !important;
+    min-height:32px !important;
+    margin:0 3px !important;
+    font-size:20px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .viewport-controls button,
+  #hummingProxyApp.hummingproxy-embedded #browser #bookmarkToggle {
+    width:34px !important;
+    min-width:34px !important;
+    height:34px !important;
+    min-height:34px !important;
+    font-size:17px !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close {
+    position:relative !important;
+    display:block !important;
+    flex:0 0 26px !important;
+    width:26px !important;
+    min-width:26px !important;
+    height:26px !important;
+    min-height:26px !important;
+    margin:0 3px 0 0 !important;
+    padding:0 !important;
+    line-height:0 !important;
+    font-size:0 !important;
+    text-align:center !important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser .tab > .tab-close > .tab-close-mark {
+    position:absolute !important;
+    top:50% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    inset:auto !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    width:16px !important;
+    height:16px !important;
+    margin:0 !important;
+    padding:0 !important;
+    transform:translate(-50%,-50%) !important;
+    font:500 15px/16px Arial,sans-serif !important;
+    line-height:16px !important;
+    text-align:center !important;
+    vertical-align:middle !important;
+    pointer-events:none !important;
+  }
+  #webFlurryToggle {
+    min-height:30px !important;
+    margin:0 !important;
+    padding:6px 13px !important;
+    font:inherit !important;
+  }
+</style>
+
 </head>
 <body class="web-page">
-  <div class="web-controls"><span>HummingWeb</span></div>
+  <div class="web-controls"><span>HummingWeb</span><button id="webFlurryToggle" class="site-control-btn" type="button" aria-pressed="false">Enable Flurry background</button></div>
   <div id="hummingProxyApp" class="hummingproxy-embedded">
     <div class="shell">
         <div class="utility-controls-container">
@@ -1635,7 +1753,32 @@
       }
     })();
   </script>
-  <script src="global-utils.js?v=20261215-home-flurry-toggle-v1"></script>
+  <script src="global-utils.js?v=20261216-hummingweb-flurry-button-v2"></script>
   <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-adaptive-home-tab-x-v2"></script>
+
+<script id="hummingWebFlurryToggle">
+  (() => {
+    const button=document.getElementById('webFlurryToggle');
+    if(!button)return;
+    const key='hummingweb_flurry_enabled';
+    const enabled=()=>{try{return localStorage.getItem(key)==='true';}catch{return false;}};
+    const sync=()=>{
+      const active=enabled();
+      button.textContent=active?'Disable Flurry background':'Enable Flurry background';
+      button.setAttribute('aria-pressed',String(active));
+      button.title=active?'Turn off the animated Flurry background':'Turn on the animated Flurry background';
+    };
+    button.addEventListener('click',()=>{
+      const next=!enabled();
+      try{localStorage.setItem(key,String(next));}
+      catch{button.title='Browser storage is unavailable; the setting could not be saved.';return;}
+      sync();
+      window.dispatchEvent(new Event('hummingweb-flurry-toggle'));
+    });
+    window.addEventListener('storage',event=>{if(event.key===key)sync();});
+    sync();
+  })();
+</script>
+
 </body>
 </html>
