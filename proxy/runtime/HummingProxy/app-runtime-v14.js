@@ -305,6 +305,9 @@ function installChromeLiteBrowserSkin(){
     body.web-page #hummingProxyApp .iframe-sandbox-container {
       background:transparent!important;
     }
+    body.web-page #hummingProxyApp .iframe-sandbox-container iframe {
+      background:transparent!important;
+    }
     #hummingProxyApp.hummingproxy-embedded #home.home.hidden {
       display:none!important;
       pointer-events:none!important;
@@ -1212,7 +1215,7 @@ function activate(id){
   current=id;
   if(tab.frame?.frame&&!tab.frame.frame.isConnected)$('frameHost').append(tab.frame.frame);
   tabs.forEach(t=>{if(t.frame){t.frame.frame.classList.toggle('hidden',t.id!==id);t.frame.frame.style.pointerEvents=t.id===id?'auto':'none';}});
-  $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');
+  $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');
   $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
   $('emptyTab').classList.toggle('hidden',!!(tab.url||tab.frame));
   updateUI();saveData();
@@ -1547,13 +1550,13 @@ async function navigate(input,push=true){
   try{url=resolveUrl(input);if(!url)return;}catch(e){status(e.message);showRecovery(e.message);return;}
   if(!ready){
     pendingSearch={input:url,push};$('address').value=input;
-    $('home').classList.add('hidden');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
     $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
     updateUI();
     if(setupFailed){status('Proxy not ready: '+setupFailed);showRecovery('The selected engine failed to start: '+setupFailed+' Try another Scramjet version in Settings or reload.');return;}
     status('Preparing '+(runtimeEngine==='static'?'Static Scramjet':'Scramjet '+(runtimeEngine||settings.scramjetVersion))+' — your search will open when ready…');return;
   }
-  if(proxyOnlyMode()){$('home').classList.add('hidden');$('browser').classList.remove('hidden');}
+  if(proxyOnlyMode()){$('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');}
   let tab=currentTab();if(!tab||(isHomeVisible()&&!proxyOnlyMode())){tab=makeTab();current=tab.id;}
   const requestNow=performance.now();
   if(tab.busy&&tab.url===url)return;
@@ -1572,7 +1575,7 @@ async function navigate(input,push=true){
     },8000);
     if(push)recordTabHistory(tab,url);
     if(settings.pathSearch){history.replaceState(null,'',searchRoutePath()+'?q='+encodeURIComponent(input.trim()));}
-    $('home').classList.add('hidden');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');updateUI();saveData();
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');updateUI();saveData();
     logDiagnostic('navigate',url);setLoadPhase(68,'Request sent to '+new URL(url).hostname+'; waiting for response…');
     tab.requestSentAt=performance.now();
     await tab.frame.go(url);
@@ -1724,7 +1727,7 @@ async function init(){
   }catch(e){
     setupFailed=String(e.message||e);
     if(pendingSearch||searchPresentation){
-      $('home').classList.add('hidden');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
+      $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
       $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
     }
     logDiagnostic('setup error',e.message||e);console.error('HummingProxy setup',e);status('Setup failed — open Diagnostics or try Scramjet 1');
@@ -2054,6 +2057,7 @@ function installGoogleSearchSuggestions(){
       try{delete window[request.callback];}catch{}
       if(input.value.trim()!==request.query||document.activeElement!==input)return;
       suggestions=Array.isArray(items)?items.filter(value=>typeof value==='string'&&value.trim()).slice(0,8):[];
+      logDiagnostic('Google autocomplete response',request.query+': '+suggestions.length+' suggestions');
       activeIndex=-1;
       render();
     };
@@ -2106,7 +2110,7 @@ function installGoogleSearchSuggestions(){
         const items=Array.isArray(payload)&&Array.isArray(payload[1])?payload[1]:[];
         finishRequest(request,items);
       };
-      script.onerror=()=>finishRequest(request,[]);
+      script.onerror=()=>{logDiagnostic('Google autocomplete error','Google suggestion script failed to load');finishRequest(request,[]);};
       request.timeout=setTimeout(()=>finishRequest(request,[]),2400);
       script.src=endpoint.href;
       document.head.append(script);
@@ -2257,7 +2261,7 @@ if($('engine'))$('engine').onchange=e=>{settings.engine=e.target.value;persist()
 if($('pathSearch'))$('pathSearch').onchange=e=>{settings.pathSearch=e.target.checked;persist();};
 if($('proxyOnly'))$('proxyOnly').onchange=e=>{
   settings.proxyOnly=e.target.checked;persist();applyAppearance();
-  if(proxyOnlyMode()){$('home').classList.add('hidden');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');}
+  if(proxyOnlyMode()){$('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');}
   else if(!proxyOnlyMode()&&!currentTab()?.url&&!currentTab()?.frame){$('browser').classList.add('hidden');$('home').classList.remove('hidden');}
 };
 if($('historyEnabled'))$('historyEnabled').onchange=e=>{if(e.target.checked&&!confirm('Save HummingProxy in-app browsing history on this device? Visited URLs may be stored locally. Back and Forward will still work during this session when this is off. This does not control network or server-side logs.')){e.target.checked=false;return;}settings.historyEnabled=e.target.checked;persist();saveData();updateUI();};
@@ -2333,7 +2337,7 @@ function home(){
   $('homeBtnTop')?.closest('.top-button-container')?.classList.toggle('hidden',proxyOnlyMode());
   for(const tab of tabs)if(tab.frame?.frame){tab.frame.frame.classList.add('hidden');tab.frame.frame.style.pointerEvents='none';}
   if(proxyOnlyMode()){
-    $('home').classList.add('hidden');
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
     $('home').style.setProperty('display','none','important');
     $('browser').classList.remove('hidden');
     $('emptyTab').classList.add('hidden');
