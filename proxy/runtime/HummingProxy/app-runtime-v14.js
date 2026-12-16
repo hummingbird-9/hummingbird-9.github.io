@@ -1119,10 +1119,9 @@ function drawTabs(){
     item._pick.title=tab.url||'New tab';
     item._caption.textContent=tab.title||'New tab';
     item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
-    let iconUrl='';
+    let iconUrl='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuEMgZvDz-qjDZeuqHoXsun8ydxY2IsUm_NtXLb2Euvw&s=10';
     const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
-    // Reuse an icon supplied by the page, but do not call Google's public
-    // favicon endpoint for every tab that has no usable icon.
+    // Prefer a page's own favicon; use the supplied grey globe when none is usable.
     if(!lowPowerIcons&&tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
     const currentImage=item._icon.querySelector('img');
     if(iconUrl){
