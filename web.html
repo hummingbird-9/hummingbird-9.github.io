@@ -1854,8 +1854,8 @@
 
 
 <style id="hummingProxyWindowPolish">
-  /* Keep HummingWeb on the same 16px top offset as the Main page. The header markup and styling are shared. */
-  body.web-page { height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:16px 8px 8px!important; }
+  /* Keep the shared Main-page header offset, but let the document scroll to the legal text below the proxy. */
+  body.web-page { height:auto!important;min-height:100vh!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;padding:16px 8px 8px!important; }
   /* The shared site stylesheet owns the header layout on this page too. */
   #hummingProxyApp { flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;align-items:stretch!important;justify-content:stretch!important; }
   #hummingProxyApp .shell { display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;align-items:stretch!important;justify-content:stretch!important; }
@@ -1902,6 +1902,34 @@
   }
   @media(prefers-reduced-motion:reduce) {
     #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
+  }
+
+  /* Top tabs share only the tab strip's available space: toolbar controls remain separate.
+     When one closes, the remaining tabs hold their old widths briefly so the next close
+     button stays under the pointer; then they expand to fill the strip. */
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip {
+    flex:1 1 0!important;
+    width:0!important;
+    min-width:0!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    -ms-overflow-style:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip::-webkit-scrollbar {
+    display:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab {
+    flex:1 1 0px!important;
+    min-width:64px!important;
+    max-width:none!important;
+    transition:flex-basis .2s ease,width .2s ease,background-color .16s ease,border-color .16s ease!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab[data-width-held="true"] {
+    flex:0 0 var(--held-tab-width)!important;
+    width:var(--held-tab-width)!important;
+    min-width:var(--held-tab-width)!important;
+    max-width:var(--held-tab-width)!important;
   }
 
   /* Without Flurry, keep the proxy page and its empty workspace near-black. */
@@ -2129,7 +2157,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-relay-no-probes-v14"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-width-hold-v15"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
