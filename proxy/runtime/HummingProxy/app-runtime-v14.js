@@ -974,12 +974,12 @@ function drawTabs(){
       const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';
       const icon=document.createElement('span');icon.className='tab-site-icon';
       const caption=document.createElement('span');caption.className='tab-caption';
-      pick.append(icon,caption);pick.onclick=()=>activate(Number(item.dataset.tabId));
+      pick.append(icon,caption);pick.onclick=event=>{event.preventDefault();event.stopPropagation();activate(Number(item.dataset.tabId));};
       const close=document.createElement('button');close.type='button';close.className='tab-close';close.title='Close tab';
       const closeMark=document.createElementNS('http://www.w3.org/2000/svg','svg');
       closeMark.setAttribute('class','tab-close-mark');closeMark.setAttribute('viewBox','0 0 16 16');closeMark.setAttribute('aria-hidden','true');
       closeMark.innerHTML='<path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
-      close.append(closeMark);close.onclick=()=>closeTab(Number(item.dataset.tabId));
+      close.append(closeMark);close.onclick=event=>{event.preventDefault();event.stopPropagation();closeTab(Number(item.dataset.tabId));};
       item.append(pick,close);item._pick=pick;item._icon=icon;item._caption=caption;item._close=close;
       item.addEventListener('pointerenter',()=>showTabHoverPreview(tab,item));
       item.addEventListener('pointerleave',()=>hideTabHoverPreview());
@@ -1958,7 +1958,7 @@ function home(){
 }
 if($('homeBtnTop'))if($('homeBtnTop'))$('homeBtnTop').onclick=home;
 if($('homeBtn'))if($('homeBtn'))$('homeBtn').onclick=home;
-if($('newTab'))$('newTab').onclick=()=>createTab();
+if($('newTab'))$('newTab').onclick=event=>{event.preventDefault();event.stopPropagation();createTab();};
 if($('minimizeBrowserWindow'))$('minimizeBrowserWindow').onclick=()=>{saveData();home();};
 if($('closeBrowserWindow'))$('closeBrowserWindow').onclick=()=>{
   for(const tab of tabs){
