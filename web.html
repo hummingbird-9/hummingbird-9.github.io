@@ -78,14 +78,14 @@
     #hummingProxyApp:fullscreen .shell {
       min-height:calc(100dvh - 24px) !important;
     }
-    /* Keep the browser window below the shared fixed navigation header. */
+    /* Reserve only the actual height of the fixed HummingWeb header. */
     body.web-page:has(#hummingProxyApp #browser:not(.hidden)) {
-      padding-top:max(92px,var(--hummingproxy-header-clearance,138px)) !important;
+      padding-top:var(--hummingproxy-header-clearance,132px) !important;
     }
     @media(max-width:760px) {
       body.web-page { padding:82px 6px 6px; }
       body.web-page:has(#hummingProxyApp #browser:not(.hidden)) {
-        padding-top:max(82px,var(--hummingproxy-header-clearance,190px)) !important;
+        padding-top:var(--hummingproxy-header-clearance,190px) !important;
       }
     }
   </style>
@@ -2131,30 +2131,30 @@
     })();
   </script>
   <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-overlay-guard-v12"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-snapshot-v13"></script>
 
 <script id="hummingProxyHeaderClearance">
   (() => {
     const root=document.documentElement;
-    let headerResizeObserver=null;
-    const sync=()=>{
-      const header=document.getElementById('siteHeader');
-      if(!header)return false;
+    const attach=header=>{
       const update=()=>{
-        const bottom=header.getBoundingClientRect().bottom;
-        root.style.setProperty('--hummingproxy-header-clearance',Math.ceil(bottom+14)+'px');
+        const top=parseFloat(getComputedStyle(header).top)||0;
+        // offsetHeight is layout size; unlike getBoundingClientRect(), it ignores hover transforms.
+        root.style.setProperty('--hummingproxy-header-clearance',Math.ceil(top+header.offsetHeight+10)+'px');
       };
       update();
-      if(!headerResizeObserver&&'ResizeObserver'in window){
-        headerResizeObserver=new ResizeObserver(update);
-        headerResizeObserver.observe(header);
-      }
-      return true;
+      if('ResizeObserver'in window)new ResizeObserver(update).observe(header);
+      window.addEventListener('resize',update,{passive:true});
     };
-    const observer=new MutationObserver(()=>sync());
+    const existing=document.getElementById('siteHeader');
+    if(existing){attach(existing);return;}
+    const observer=new MutationObserver(()=>{
+      const header=document.getElementById('siteHeader');
+      if(!header)return;
+      observer.disconnect();
+      attach(header);
+    });
     observer.observe(document.body,{childList:true,subtree:true});
-    window.addEventListener('resize',sync,{passive:true});
-    sync();
   })();
 </script>
 
