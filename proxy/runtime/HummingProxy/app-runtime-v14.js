@@ -1152,6 +1152,24 @@ function drawTabs(){
     },300);
   }
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
+  if(!host.dataset.horizontalWheelBound){
+    host.addEventListener('wheel',event=>{
+      if(Math.abs(event.deltaY)>Math.abs(event.deltaX)&&host.scrollWidth>host.clientWidth){
+        host.scrollLeft+=event.deltaY;
+        event.preventDefault();
+      }
+    },{passive:false});
+    host.dataset.horizontalWheelBound='true';
+  }
+  const activeItem=host.querySelector(':scope > .tab.active:not(.is-closing)');
+  if(activeItem&&host.clientWidth>0){
+    const stripRect=host.getBoundingClientRect();
+    const activeRect=activeItem.getBoundingClientRect();
+    const addRect=newTabButton?.getBoundingClientRect();
+    const rightEdge=stripRect.right-(addRect&&addRect.width?addRect.width+8:0);
+    if(activeRect.right>rightEdge)host.scrollLeft+=activeRect.right-rightEdge;
+    else if(activeRect.left<stripRect.left)host.scrollLeft-=stripRect.left-activeRect.left;
+  }
 }
 function drawBookmarks(){
   $('bookmarkBar').classList.toggle('hidden',!settings.bookmarksVisible||bookmarks.length===0);
@@ -1242,21 +1260,26 @@ function refreshTabMetadata(tab){
   try{
     const raw=(doc.title||'').trim().slice(0,110);
     if(raw && !/^\{[\s\S]*\}$/.test(raw) && raw!==tab.title){tab.title=raw;changed=true;}
-    const link=doc.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
+    const link=doc.querySelector('link[rel~="icon"],link[rel="shortcut icon"],link[rel~="apple-touch-icon"]');
     const rawIcon=link?.getAttribute('href')||link?.href||'';
     let next='';
+    const pageUrl=popupDestination(tab.url,location.href)||tab.url||doc.baseURI;
     if(rawIcon){
-      // Scramjet rewrites external favicon URLs through its proxy path.
-      // Unwrap that path so the tab uses the site's real favicon URL.
+      // Resolve relative icons against the original destination, not Scramjet's
+      // rewritten frame URL. Unwrap absolute proxy URLs when Scramjet rewrites them.
       if(/^(data:image\/|blob:)/i.test(rawIcon))next=rawIcon;
-      else next=popupDestination(rawIcon,doc.baseURI);
+      else{
+        const resolved=new URL(rawIcon,pageUrl).href;
+        next=popupDestination(resolved,doc.baseURI)||resolved;
+      }
     }
-    // Match normal browser behavior for sites that rely on /favicon.ico
-    // instead of declaring an explicit icon link.
-    if(!next&&tab.url){
-      try{next=new URL('/favicon.ico',tab.url).href;}catch{}
+    // Only try the conventional root favicon when the page declares no icon.
+    if(!rawIcon&&pageUrl){
+      try{next=new URL('/favicon.ico',pageUrl).href;}catch{}
     }
-    if(next!==tab.icon){tab.icon=next;changed=true;}
+    // Do not erase a previously found working icon just because a page temporarily
+    // removes/rebuilds its <link rel="icon"> during navigation.
+    if(next&&next!==tab.icon){tab.icon=next;changed=true;}
   }catch(e){logDiagnostic('metadata error',e.message||e);}
   if(changed){if(tab.id===current)updateUI();else drawTabs();saveData();}
 }
