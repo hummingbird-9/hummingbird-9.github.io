@@ -1118,22 +1118,27 @@ function drawTabs(){
     item._pick.title=tab.url||'New tab';
     item._caption.textContent=tab.title||'New tab';
     item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
-    let iconUrl='https://upload.wikimedia.org/wikipedia/commons/7/74/Globe_icon_2014-06-26_22-09.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original';
-    const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
-    // Prefer a page's own favicon; use the supplied grey globe when none is usable.
-    if(tab.icon&&!staleProxyIcon)iconUrl=tab.icon;
+    const fallbackIconUrl='https://upload.wikimedia.org/wikipedia/commons/7/74/Globe_icon_2014-06-26_22-09.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original';
+    const iconUrl=tab.icon||fallbackIconUrl;
     const currentImage=item._icon.querySelector('img');
-    if(iconUrl){
-      if(currentImage){
-        if(currentImage.src!==iconUrl)currentImage.src=iconUrl;
-      }else{
-        item._icon.replaceChildren();
-        const image=document.createElement('img');image.alt='';image.referrerPolicy='no-referrer';image.src=iconUrl;
-        image.onerror=()=>{image.remove();if(!item._icon.childNodes.length)item._icon.textContent='◎';};
-        item._icon.append(image);
-      }
-    }else if(currentImage||item._icon.textContent!=='◎'){
-      item._icon.replaceChildren();item._icon.textContent='◎';
+    if(!currentImage||currentImage.dataset.iconSource!==iconUrl){
+      const renderIcon=(source,isFallback=false)=>{
+        const image=document.createElement('img');
+        image.alt='';
+        image.referrerPolicy='no-referrer';
+        image.dataset.iconSource=source;
+        image.onerror=()=>{
+          if(!isFallback){
+            renderIcon(fallbackIconUrl,true);
+            return;
+          }
+          image.remove();
+          if(!item._icon.childNodes.length)item._icon.textContent='◎';
+        };
+        item._icon.replaceChildren(image);
+        image.src=source;
+      };
+      renderIcon(iconUrl,iconUrl===fallbackIconUrl);
     }
     const target=host.children[index];
     if(target!==item)host.insertBefore(item,target||newTabButton||null);
@@ -1238,14 +1243,20 @@ function refreshTabMetadata(tab){
     const raw=(doc.title||'').trim().slice(0,110);
     if(raw && !/^\{[\s\S]*\}$/.test(raw) && raw!==tab.title){tab.title=raw;changed=true;}
     const link=doc.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
-    const rawIcon=link?.getAttribute('href');
+    const rawIcon=link?.getAttribute('href')||link?.href||'';
+    let next='';
     if(rawIcon){
-      const resolved=new URL(rawIcon,doc.baseURI).href;
-      // Keep the page's actual favicon, including external CDN-hosted icons.
-      // The grey globe is only used when the page has no usable icon.
-      const next=resolved;
-      if(next!==tab.icon){tab.icon=next;changed=true;}
+      // Scramjet rewrites external favicon URLs through its proxy path.
+      // Unwrap that path so the tab uses the site's real favicon URL.
+      if(/^(data:image\/|blob:)/i.test(rawIcon))next=rawIcon;
+      else next=popupDestination(rawIcon,doc.baseURI);
     }
+    // Match normal browser behavior for sites that rely on /favicon.ico
+    // instead of declaring an explicit icon link.
+    if(!next&&tab.url){
+      try{next=new URL('/favicon.ico',tab.url).href;}catch{}
+    }
+    if(next!==tab.icon){tab.icon=next;changed=true;}
   }catch(e){logDiagnostic('metadata error',e.message||e);}
   if(changed){if(tab.id===current)updateUI();else drawTabs();saveData();}
 }
