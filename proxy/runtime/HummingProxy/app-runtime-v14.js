@@ -1084,7 +1084,7 @@ function showTabHoverPreview(tab,item){
   },1000);
 }
 function makeTab(data={}){
-  const tab={id:++seq,url:typeof data.url==='string'?data.url:'',title:data.title||shortTitle(data.url||''),icon:typeof data.icon==='string'?data.icon:'',history:Array.isArray(data.history)?data.history.slice(-25):[],index:Number.isInteger(data.index)?data.index:-1,frame:null,busy:false};
+  const tab={id:++seq,url:typeof data.url==='string'?data.url:'',title:data.title||shortTitle(data.url||''),icon:typeof data.icon==='string'?(popupDestination(data.icon,data.url||location.href)||''):'',history:Array.isArray(data.history)?data.history.slice(-25):[],index:Number.isInteger(data.index)?data.index:-1,frame:null,busy:false};
   tabs.push(tab);return tab;
 }
 function drawTabs(){
