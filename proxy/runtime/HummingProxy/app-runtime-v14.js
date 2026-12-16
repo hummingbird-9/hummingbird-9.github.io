@@ -118,6 +118,7 @@ let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='s
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, activeServiceWorker=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
+let tabWidthReleaseTimer=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
 let staticWisp='wss://anura.pro/';
 let staticWispLoadPromise=null;
@@ -174,9 +175,37 @@ function syncDirectSiteAppearance(){
   root.style.setProperty('--button-color',appearance.accent);
   root.style.setProperty('--button-text','#ffffff');
 }
+function releaseHeldTabWidths(){
+  if(tabWidthReleaseTimer){clearTimeout(tabWidthReleaseTimer);tabWidthReleaseTimer=0;}
+  const host=$('tabStrip');
+  if(!host)return;
+  host.querySelectorAll(':scope > .tab[data-width-held="true"]').forEach(item=>{
+    item.removeAttribute('data-width-held');
+    item.style.removeProperty('--held-tab-width');
+  });
+}
+function holdTabWidthsAfterClose(closingId){
+  const host=$('tabStrip');
+  if(!host||settings.tabLayout!=='top')return;
+  if(tabWidthReleaseTimer){clearTimeout(tabWidthReleaseTimer);tabWidthReleaseTimer=0;}
+  const survivors=[...host.querySelectorAll(':scope > .tab[data-tab-id]')]
+    .filter(item=>Number(item.dataset.tabId)!==closingId);
+  if(!survivors.length)return;
+  survivors.forEach(item=>{
+    const width=item.getBoundingClientRect().width;
+    if(width>0){
+      item.style.setProperty('--held-tab-width',width+'px');
+      item.setAttribute('data-width-held','true');
+    }
+  });
+  // Keep the next tab's close button under the pointer while repeated closes happen.
+  // Once the short hold expires, the surviving tabs smoothly share the freed space.
+  tabWidthReleaseTimer=setTimeout(releaseHeldTabWidths,750);
+}
 function applyTabLayout(){
   if(!directIntegrated)return;
   const layout=['top','left','right','bottom'].includes(settings.tabLayout)?settings.tabLayout:'top';
+  if(layout!=='top')releaseHeldTabWidths();
   const browser=$('browser');
   if(browser)browser.dataset.tabLayout=layout;
   const control=$('tabLayout');
@@ -1086,8 +1115,6 @@ function drawTabs(){
     existing.delete(tab.id);
     item.dataset.tabId=String(tab.id);
     item.classList.toggle('active',tab.id===current);
-    item.style.removeProperty('--held-tab-width');
-    item.removeAttribute('data-width-held');
     item._pick.title=tab.url||'New tab';
     item._caption.textContent=tab.title||'New tab';
     item._close.setAttribute('aria-label','Close '+(tab.title||'tab'));
@@ -1158,12 +1185,14 @@ function activate(id){
   trimFrames();
 }
 function createTab(url=''){
+  releaseHeldTabWidths();
   const tab=makeTab();activate(tab.id);if(url)navigate(url);else $('emptyTabAddress').focus();
   return tab;
 }
 function closeTab(id){
   const idx=tabs.findIndex(tab=>tab.id===id);
   if(idx<0)return;
+  holdTabWidthsAfterClose(id);
   const [tab]=tabs.splice(idx,1);
   if(tab.metadataObserver){tab.metadataObserver.disconnect();tab.metadataObserver=null;}
   if(tab.frame){dropFrame(tab);tab.frame=null;}
