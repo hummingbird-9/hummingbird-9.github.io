@@ -1933,7 +1933,7 @@
     background-image:none!important;
   }
 
-  /* Keep every tab on the same baseline; the active tab gets no separate underline. */
+  /* HummingProxy browser tabs use the same flat glass tiles as the shared site navigation. */
   #hummingProxyApp.hummingproxy-embedded .tabs-header,
   #hummingProxyApp.hummingproxy-embedded .tab-strip {
     align-items:center!important;
@@ -1941,27 +1941,49 @@
   #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab {
     align-self:center!important;
     box-sizing:border-box!important;
-    height:34px!important;
-    min-height:34px!important;
-    max-height:34px!important;
+    height:42px!important;
+    min-height:42px!important;
+    max-height:42px!important;
+    border:1px solid transparent!important;
+    border-bottom:3px solid transparent!important;
+    border-radius:0!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.075) 52%,rgba(255,255,255,.045) 100%)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.17),0 2px 0 rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.16)!important;
     transform:none!important;
+    transition:background .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab:hover {
+    background:linear-gradient(180deg,rgba(255,255,255,.19) 0%,rgba(255,255,255,.105) 54%,rgba(255,255,255,.065) 100%)!important;
+    border-bottom-color:transparent!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(0,0,0,.20),0 2px 0 rgba(0,0,0,.22),0 6px 12px rgba(0,0,0,.18)!important;
   }
   #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab.active,
   #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab.active:hover,
   #hummingProxyApp.hummingproxy-custom-new-tab .browser #tabStrip > .tab.active,
   #hummingProxyApp.hummingproxy-custom-new-tab .browser #tabStrip > .tab.active:hover {
-    background:rgba(255,255,255,.055)!important;
     border:1px solid transparent!important;
-    border-bottom:1px solid transparent!important;
-    box-shadow:none!important;
+    border-bottom:3px solid color-mix(in srgb,var(--accent) 28%,#fff 72%)!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.08) 55%,rgba(255,255,255,.045) 100%)!important;
+    color:#fff!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(0,0,0,.17),0 2px 0 rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.16)!important;
     transform:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab .tab-pick {
     display:flex!important;
     align-items:center!important;
-    height:32px!important;
-    min-height:32px!important;
+    height:39px!important;
+    min-height:39px!important;
+    padding:0 9px!important;
+    color:#fff!important;
     line-height:normal!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab .tab-close {
+    align-self:center!important;
+    color:rgba(255,255,255,.78)!important;
+    border-radius:0!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #tabStrip > .tab .tab-close:hover {
+    background:rgba(255,255,255,.12)!important;
   }
 </style>
 
