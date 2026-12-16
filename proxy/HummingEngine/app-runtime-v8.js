@@ -7,7 +7,7 @@ const defaults = {engine:'google',transport:'epoxy',adblock:true,tor:false,bookm
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
-if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
+if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='duckduckgo';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
@@ -61,6 +61,14 @@ const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
+// Google is returning HTTP 429 challenge pages through the shared Pages relay.
+// Keep DuckDuckGo as the Pages default unless the visitor changes it later.
+const pagesSearchEngineMigrationKey='hummingproxy-pages-duckduckgo-default-v1';
+if(isPagesHost&&!read(pagesSearchEngineMigrationKey,false)){
+  if(settings.engine==='google'||settings.engine==='firefox')settings.engine='duckduckgo';
+  try{localStorage.setItem(pagesSearchEngineMigrationKey,'true');}catch{}
+  persist();
+}
 // A one-time Pages migration repairs older builds that could leave Epoxy selected.
 // One-time migration: Epoxy is the selected default for Pages visitors.
 const forcePagesEpoxyDefault = isPagesHost && !read('hummingproxy-pages-epoxy-default-v2',false);
