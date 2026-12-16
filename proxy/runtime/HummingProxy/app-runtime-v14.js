@@ -1199,6 +1199,7 @@ function createTab(url=''){
 function closeTab(id){
   const idx=tabs.findIndex(tab=>tab.id===id);
   if(idx<0)return;
+  if(settings.tabLayout==='top')$('tabStrip')?.setAttribute('data-expanded-after-close','true');
   holdTabWidthsAfterClose(id);
   const [tab]=tabs.splice(idx,1);
   if(tab.metadataObserver){tab.metadataObserver.disconnect();tab.metadataObserver=null;}
