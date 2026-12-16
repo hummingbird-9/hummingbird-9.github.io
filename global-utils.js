@@ -742,6 +742,11 @@
     if (normalizeBackgroundForStyle(selectedBackgroundStyle)) saveSettings();
     const backgroundStyle = effectiveBackgroundStyle();
     const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+    const hummingWebFlurryDisabled = body.classList.contains('web-page')
+      && settings.backgroundStyle === 'moving'
+      && settings.movingBackground === 'flurry'
+      && !flurryBackground;
+    body.classList.toggle('hummingweb-flurry-disabled', hummingWebFlurryDisabled);
     // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
     // The saved brightness preference is left untouched and resumes on other backgrounds.
     const theme = flurryBackground ? 'normal' : (
@@ -1113,7 +1118,7 @@
       <a class="site-brand" href="index.html" aria-label="Home"><img src="${LOGO_URL}" alt="Home" width="270" height="124"></a>
       <nav class="site-header-actions" aria-label="Main navigation">
         <a class="site-tab" href="index.html">Home</a>
-        <a class="site-tab" href="gallery.html?v=20261213-moonlight-web-single-card-v4">Applications and projects</a>
+        <a class="site-tab" href="gallery.html">Applications and projects</a>
         <a class="site-tab" href="games.html">Games</a>
         <a class="site-tab" href="submit.html">Game feedback</a>
         <a class="site-tab" href="web.html">Search the HummingWeb</a>

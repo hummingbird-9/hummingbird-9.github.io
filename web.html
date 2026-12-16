@@ -24,7 +24,7 @@
       height:100vh;
       height:100dvh;
       min-height:0;
-      padding:18px 8px 8px;
+      padding:42px 8px 8px;
       overflow:hidden;
       text-align:left;
     }
@@ -72,7 +72,7 @@
       min-height:calc(100dvh - 24px) !important;
     }
     @media(max-width:760px) {
-      body.web-page { padding:14px 6px 6px; }
+      body.web-page { padding:30px 6px 6px; }
     }
   </style>
 
@@ -1682,6 +1682,162 @@
   }
 </style>
 
+<style id="hummingProxyCustomizeChrome">
+  /* HummingWeb's Flurry switch controls the real background layer. */
+  body.web-page.hummingweb-flurry-disabled {
+    background:#070d17!important;
+    background-image:radial-gradient(ellipse at 50% 5%,rgba(34,52,75,.34),transparent 55%),linear-gradient(145deg,#101a29,#070c15 58%,#03060b)!important;
+  }
+  body.web-page.hummingweb-flurry-disabled #hummingProxyApp {
+    background:#070d17!important;
+    background-image:linear-gradient(145deg,#142033,#0a111d 55%,#050911)!important;
+    animation:none!important;
+  }
+  body.web-page.hummingweb-flurry-disabled #hummingProxyApp .empty-tab {
+    background-image:linear-gradient(rgba(1,5,12,.38),rgba(1,5,12,.50)),var(--tab-image),linear-gradient(145deg,#142033,#070c14)!important;
+  }
+  body.web-page.background-style-moving #hummingProxyApp {
+    background:transparent!important;
+    background-image:none!important;
+    animation:none!important;
+  }
+  body.web-page.background-style-moving #hummingProxyApp .empty-tab {
+    background-image:linear-gradient(rgba(2,6,13,.27),rgba(2,6,13,.38)),var(--tab-image),linear-gradient(145deg,rgba(7,13,23,.18),rgba(2,5,10,.2))!important;
+  }
+
+  #hummingProxyApp .customize-hummingproxy-trigger {
+    position:absolute!important;right:22px!important;bottom:20px!important;z-index:5!important;
+    width:auto!important;min-width:0!important;min-height:38px!important;margin:0!important;padding:8px 14px!important;
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    color:#f0f3f8!important;background:rgba(17,23,34,.78)!important;
+    border:1px solid rgba(255,255,255,.18)!important;border-radius:9px!important;
+    box-shadow:0 5px 18px rgba(0,0,0,.28)!important;backdrop-filter:blur(12px)!important;
+    font-size:13px!important;font-weight:550!important;text-shadow:none!important;transform:none!important;
+  }
+  #hummingProxyApp .customize-hummingproxy-trigger:hover {
+    background:rgba(31,43,61,.92)!important;border-color:rgba(255,255,255,.28)!important;
+  }
+
+  #hummingProxyApp .viewport-navbar #bookmarkToggle {
+    flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;
+    min-height:36px!important;padding:0!important;margin:0!important;border-radius:8px!important;
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  }
+  #hummingProxyApp .viewport-navbar #browserForm {
+    flex:1 1 0!important;min-width:0!important;order:0!important;
+  }
+  @media(max-width:690px) {
+    #hummingProxyApp .viewport-navbar #browserForm {flex:1 1 0!important;flex-basis:0!important;order:0!important}
+    #hummingProxyApp .viewport-navbar #bookmarkToggle {order:1!important;flex-basis:34px!important;width:34px!important;min-width:34px!important}
+  }
+
+  #hummingProxyApp .settings-panel.customize-panel {
+    position:fixed!important;z-index:1200!important;top:86px!important;right:16px!important;bottom:16px!important;
+    width:min(425px,calc(100vw - 24px))!important;max-height:none!important;overflow-y:auto!important;
+    margin:0!important;padding:0!important;text-align:left!important;
+    color:#f1f3f7!important;background:rgba(33,36,43,.985)!important;
+    border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;
+    box-shadow:0 18px 55px rgba(0,0,0,.52)!important;
+    backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;
+  }
+  #hummingProxyApp .settings-panel.customize-panel .settings-head {
+    position:sticky!important;top:0!important;z-index:4!important;
+    display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;
+    margin:0!important;padding:18px 20px 15px!important;
+    background:rgba(33,36,43,.985)!important;border-bottom:1px solid rgba(255,255,255,.09)!important;
+  }
+  #hummingProxyApp .settings-panel.customize-panel .settings-head h2 {
+    margin:0!important;color:#f4f5f8!important;font-size:20px!important;font-weight:650!important;
+  }
+  #hummingProxyApp .settings-panel.customize-panel .settings-head small {
+    display:block;margin-top:4px;color:#b7bdc8;font-size:12px;line-height:1.4;
+  }
+  #hummingProxyApp .settings-panel.customize-panel .settings-head button {
+    display:grid!important;place-items:center!important;flex:0 0 32px!important;
+    width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;
+    margin:0!important;padding:0!important;border:0!important;border-radius:7px!important;
+    color:#d5d9e0!important;background:transparent!important;box-shadow:none!important;
+  }
+  #hummingProxyApp .customize-appearance {padding:17px 20px 19px}
+  #hummingProxyApp .customize-section-title h3 {margin:0 0 5px;color:#f1f3f7;font-size:17px;font-weight:650}
+  #hummingProxyApp .customize-section-title p {margin:0;color:#b7bdc7;font-size:12px;line-height:1.5}
+  #hummingProxyApp .customize-preview {
+    position:relative;overflow:hidden;height:130px;margin:14px 0 15px;padding:11px;
+    border:1px solid rgba(255,255,255,.12);border-radius:12px;
+    background-image:linear-gradient(rgba(1,5,12,.34),rgba(1,5,12,.4)),var(--tab-image),linear-gradient(135deg,var(--newtab-color-a,#26384d),var(--newtab-color-b,#0b121d));
+    background-size:cover;background-position:center;
+  }
+  #hummingProxyApp .customize-preview-top {display:flex;align-items:center;gap:5px;height:17px}
+  #hummingProxyApp .customize-preview-top span {width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.52)}
+  #hummingProxyApp .customize-preview-search {
+    width:65%;height:25px;margin:23px auto 0;border:1px solid var(--newtab-accent,#8ab4f8);
+    border-radius:7px;background:rgba(255,255,255,.12);box-shadow:0 0 0 3px rgba(0,0,0,.1);
+  }
+  #hummingProxyApp .customize-preview-caption {position:absolute;left:0;right:0;bottom:8px;text-align:center;color:rgba(255,255,255,.72);font-size:10px}
+  #hummingProxyApp .customize-site-colors {margin:0!important;padding:13px 0!important;border-top:1px solid rgba(255,255,255,.1)!important}
+  #hummingProxyApp .customize-site-colors input {accent-color:#8ab4f8!important}
+  #hummingProxyApp .customize-custom-controls {
+    min-width:0;margin:8px 0 0!important;padding:0!important;border:0!important;
+  }
+  #hummingProxyApp .customize-custom-controls[hidden] {display:none!important}
+  #hummingProxyApp .customize-custom-controls .field {margin:13px 0!important;color:#e5e8ee!important}
+  #hummingProxyApp .customize-custom-controls .field small {display:block;color:#aeb5c0;font-size:11px;line-height:1.45}
+  #hummingProxyApp .customize-custom-controls select,
+  #hummingProxyApp .customize-custom-controls input[type="url"] {
+    width:100%;min-width:0;min-height:36px;margin-top:5px;padding:8px 10px;
+    color:#edf0f5!important;background:#171b22!important;border:1px solid rgba(255,255,255,.16)!important;
+    border-radius:7px!important;font-size:12px!important;
+  }
+  #hummingProxyApp .customize-presets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+  #hummingProxyApp .customize-preset {
+    display:flex!important;flex-direction:column!important;gap:6px!important;align-items:stretch!important;
+    min-width:0!important;margin:0!important;padding:5px!important;color:#cfd4dd!important;
+    background:transparent!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:8px!important;
+    box-shadow:none!important;text-shadow:none!important;transform:none!important;
+  }
+  #hummingProxyApp .customize-preset>span {height:34px;border-radius:5px;background:linear-gradient(135deg,#293951,#07101e)}
+  #hummingProxyApp .customize-preset[data-newtab-preset="ocean"]>span {background:linear-gradient(135deg,#17516c,#071b35)}
+  #hummingProxyApp .customize-preset[data-newtab-preset="forest"]>span {background:linear-gradient(135deg,#2e604a,#091d18)}
+  #hummingProxyApp .customize-preset[data-newtab-preset="sunset"]>span {background:linear-gradient(135deg,#a5574c,#21172d)}
+  #hummingProxyApp .customize-preset[data-newtab-preset="slate"]>span {background:linear-gradient(135deg,#68758b,#171d29)}
+  #hummingProxyApp .customize-preset[data-newtab-preset="violet"]>span {background:linear-gradient(135deg,#604c91,#17122b)}
+  #hummingProxyApp .customize-preset small {font-size:10px;line-height:1.2;text-align:center;color:#c7ccd5}
+  #hummingProxyApp .customize-preset[aria-pressed="true"] {border-color:var(--newtab-accent,#8ab4f8)!important;background:rgba(255,255,255,.055)!important}
+  #hummingProxyApp .customize-color-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}
+  #hummingProxyApp .customize-color-row label {display:flex;flex-direction:column;gap:6px;color:#d7dbe3;font-size:11px}
+  #hummingProxyApp .customize-color-row input {width:100%;height:34px;padding:2px;border:1px solid rgba(255,255,255,.18);border-radius:7px;background:#171b22;cursor:pointer}
+  #hummingProxyApp .customize-dim-label output {float:right;color:#b8bfca;font-size:11px}
+  #hummingProxyApp .customize-dim-label input {width:100%;margin-top:7px;accent-color:#8ab4f8}
+  #hummingProxyApp.hummingproxy-custom-new-tab[data-new-tab-style="gradient"] .empty-tab {
+    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.62)),rgba(0,0,0,var(--newtab-dim,.62))),var(--tab-image),linear-gradient(135deg,var(--newtab-color-a),var(--newtab-color-b))!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab[data-new-tab-style="solid"] .empty-tab {
+    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.62)),rgba(0,0,0,var(--newtab-dim,.62))),var(--tab-image),linear-gradient(135deg,var(--newtab-color-a),var(--newtab-color-a))!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab[data-new-tab-style="image"] .empty-tab {
+    background-image:linear-gradient(rgba(0,0,0,var(--newtab-dim,.62)),rgba(0,0,0,var(--newtab-dim,.62))),var(--tab-image),linear-gradient(135deg,var(--newtab-color-b),var(--newtab-color-b))!important;
+  }
+  #hummingProxyApp.hummingproxy-custom-new-tab .empty-tab-form input:focus {border-color:var(--newtab-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--newtab-accent) 25%,transparent)!important}
+  #hummingProxyApp.hummingproxy-custom-new-tab .empty-tab-form button {border-color:var(--newtab-accent)!important}
+  #hummingProxyApp .customize-advanced {margin:0 20px 20px;border-top:1px solid rgba(255,255,255,.1)}
+  #hummingProxyApp .customize-advanced>summary {padding:15px 0;color:#e7eaf0;font-size:13px;font-weight:600;cursor:pointer;list-style-position:inside}
+  #hummingProxyApp .customize-advanced-content {padding:0 0 12px}
+  #hummingProxyApp .settings-panel.customize-panel .toggle {border-color:rgba(255,255,255,.1)!important;color:#e7eaf0!important}
+  #hummingProxyApp .settings-panel.customize-panel .toggle small,
+  #hummingProxyApp .settings-panel.customize-panel .settings-note,
+  #hummingProxyApp .settings-panel.customize-panel .custom-search-setting small {color:#aeb6c2!important}
+  #hummingProxyApp .settings-panel.customize-panel .field {color:#e8ebf1!important}
+  #hummingProxyApp .settings-panel.customize-panel .field select,
+  #hummingProxyApp .settings-panel.customize-panel .field input[type="text"],
+  #hummingProxyApp .settings-panel.customize-panel .field input[type="url"] {
+    color:#eef1f5!important;background:#171b22!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:7px!important;
+  }
+  #hummingProxyApp .settings-panel.customize-panel .storage-reset {border-color:rgba(255,255,255,.13)!important}
+  @media(max-width:600px) {
+    #hummingProxyApp .customize-hummingproxy-trigger {right:12px!important;bottom:12px!important}
+    #hummingProxyApp .settings-panel.customize-panel {top:72px!important;right:8px!important;bottom:8px!important;width:calc(100vw - 16px)!important}
+  }
+</style>
 </head>
 <body class="web-page">
   <div class="web-controls"><span>HummingWeb</span><button id="webFlurryToggle" class="site-control-btn" type="button" aria-pressed="false">Enable Flurry background</button></div>
@@ -1690,7 +1846,7 @@
         <div class="utility-controls-container">
           <span id="status" role="status">Starting proxy…</span>
           <button type="button" id="diagnosticsBtn">Diagnostics</button>
-          <button type="button" id="settingsBtn">Settings</button>
+          
         </div>
         <main>
           <section id="home" class="home">
@@ -1733,7 +1889,6 @@
             <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, press Ctrl + Shift + R to hard-refresh. If that does not help, in Chrome open Site settings → Usage → Clear data. Clearing site data removes saved proxy sign-in cookies and may sign you out of Google.</p>
             <p id="setupError" class="setup-error hidden" role="alert"></p>
             <button id="openTabs" class="site-control-btn" type="button">Open tabs</button>
-            <button id="repairProxy" class="site-control-btn" type="button" hidden>Repair proxy storage</button>
           </section>
           <section id="browser" class="browser hidden">
             <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window"><svg class="toolbar-close-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
@@ -1748,8 +1903,7 @@
                 <input id="browserAddress" type="text" autocomplete="off" spellcheck="false" aria-label="Browser address">
                 <button type="submit">Go</button>
               </form>
-              <button id="browserSettings" type="button" title="Settings" aria-label="Settings">Settings</button>
-              <button id="bookmarkToggle" type="button" title="Bookmark this page">☆</button>
+              <button id="bookmarkToggle" type="button" title="Bookmark this page" aria-label="Bookmark this page">☆</button>
             </nav>
             <div id="bookmarkBar" class="bookmark-bar hidden"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
             <div id="frameHost" class="iframe-sandbox-container">
@@ -1761,6 +1915,7 @@
                   <button type="submit">Search</button>
                 </form>
               </div>
+              <button id="customizeHummingProxy" class="customize-hummingproxy-trigger" type="button">Customize HummingProxy</button>
             </div>
             </div>
           </section>
@@ -1772,8 +1927,59 @@
           <button type="button" id="refreshDiagnostics">Refresh</button>
           <button type="button" id="copyDiagnostics">Copy diagnostics</button>
         </aside>
-        <aside id="settings" class="settings-panel hidden">
-          <div class="settings-head"><h2>Settings</h2><button id="closeSettings" type="button">×</button></div>
+                <aside id="settings" class="settings-panel customize-panel hidden" aria-label="Customize HummingProxy">
+          <div class="settings-head">
+            <div><h2>Customize HummingProxy</h2><small>Personalize your new tab and proxy options.</small></div>
+            <button id="closeSettings" type="button" aria-label="Close customization">×</button>
+          </div>
+          <section class="customize-appearance" aria-label="New-tab appearance">
+            <div class="customize-section-title">
+              <h3>Theme</h3>
+              <p>Customize the blank new-tab page. These choices do not change the rest of HummingWeb or the website.</p>
+            </div>
+            <div class="customize-preview" aria-hidden="true">
+              <div class="customize-preview-top"><span></span><span></span><span></span></div>
+              <div class="customize-preview-search"></div>
+              <div class="customize-preview-caption">New tab preview</div>
+            </div>
+            <label class="toggle customize-site-colors">
+              <span>Use website colors<small>On by default. The new tab follows the website's theme and accent.</small></span>
+              <input id="newTabUseSiteColors" type="checkbox" checked>
+            </label>
+            <fieldset id="newTabCustomAppearance" class="customize-custom-controls" hidden>
+              <label class="field">Background style
+                <select id="newTabStyle">
+                  <option value="gradient">Gradient</option>
+                  <option value="solid">Solid color</option>
+                  <option value="image">Image or GIF</option>
+                </select>
+              </label>
+              <div class="customize-presets" aria-label="Color themes">
+                <button class="customize-preset" type="button" data-newtab-preset="midnight" aria-label="Midnight theme" title="Midnight"><span></span><small>Midnight</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="ocean" aria-label="Ocean theme" title="Ocean"><span></span><small>Ocean</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="forest" aria-label="Forest theme" title="Forest"><span></span><small>Forest</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="sunset" aria-label="Sunset theme" title="Sunset"><span></span><small>Sunset</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="slate" aria-label="Slate theme" title="Slate"><span></span><small>Slate</small></button>
+                <button class="customize-preset" type="button" data-newtab-preset="violet" aria-label="Violet theme" title="Violet"><span></span><small>Violet</small></button>
+              </div>
+              <div class="customize-color-row">
+                <label>Color 1<input id="newTabColorA" type="color" value="#26384d"></label>
+                <label>Color 2<input id="newTabColorB" type="color" value="#0b121d"></label>
+                <label>Accent<input id="newTabAccent" type="color" value="#8ab4f8"></label>
+              </div>
+              <label class="field">Background image or GIF URL
+                <input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.gif" spellcheck="false">
+                <small>Paste a direct image URL. Animated GIFs are supported.</small>
+              </label>
+              <label class="field customize-dim-label">Darken background <output id="newTabDimValue">62%</output>
+                <input id="newTabDim" type="range" min="0" max="90" step="2" value="62">
+              </label>
+            </fieldset>
+          </section>
+          <details class="customize-advanced">
+            <summary>Scramjet &amp; proxy options</summary>
+            <div class="customize-advanced-content">
+
           <label class="toggle"><span>Use /search?q= in the browser address bar<small>Opt-in address-bar URL mode; off by default. Embedded pages also accept /search?q= on their current iframe entry path.</small></span><input id="pathSearch" type="checkbox"></label>
           <label class="toggle"><span>Proxy-only mode<small>Hide the home screen, tabs, browser controls, bookmarks and page background. Keep Settings and Diagnostics available. The proxy content fills the window.</small></span><input id="proxyOnly" type="checkbox"></label>
           <div class="custom-search-setting">
@@ -1795,11 +2001,12 @@
           <section class="browser-display-settings" aria-label="Browser display">
             <h3>Browser display</h3>
             <label class="field">Tab layout<select id="tabLayout"><option value="top">Tabs across the top</option><option value="left">Vertical tabs on the left</option><option value="right">Vertical tabs on the right</option><option value="bottom">Tabs across the bottom</option></select></label>
-            <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
-            <p class="settings-note">HummingWeb follows the main website's theme, accent color, page background, typography, and motion preferences. Only the blank new-tab image is customized here.</p>
           </section>
           <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Last resort only. Removes local tabs, bookmarks, customizations, cache, IndexedDB (including saved Google sign-in cookies), and proxy service workers. You will need to sign in to sites in HummingProxy again.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
           <p class="settings-note">Scramjet 2 saves proxied-site sign-in cookies, including Google sign-in, in this site's IndexedDB. Hard refreshes and normal deployments keep them. Clearing this site's data removes them and resets local proxy tabs, bookmarks, settings, and customizations. Because the proxy and site share this hostname, it may also reset the main site's stored preferences. Tor requires the Docker backend and may start slowly.</p>
+        
+            </div>
+          </details>
         </aside>
         <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
           <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
@@ -1809,7 +2016,7 @@
             <ol><li>Open HummingProxy directly in its own tab.</li><li>Click the icon to the left of the address bar, then <b>Site settings</b>.</li><li>Choose <b>Clear data</b> or <b>Delete data</b> for this site (wording varies), then reload HummingProxy.</li><li>If that option is missing, open Chrome Settings → Privacy and security → Site settings → View permissions and data stored across sites; find <b>hummingproxy-saj5.onrender.com</b> and delete its stored data.</li></ol>
             <p><b>Warning:</b> Clearing site data may remove saved tabs, bookmarks, settings and appearance customizations. Clearing only cached images/files may not repair IndexedDB.</p>
           </details>
-          <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button><a href="repair.html" target="_blank" rel="noopener">Storage diagnostics</a></div>
+          <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button></div>
         </aside>
         <div class="loader hidden" id="loader" role="status" aria-live="polite">
           <div class="loading-bird" aria-hidden="true"><img src="img/humming.png" alt=""></div>
@@ -1830,8 +2037,8 @@
       }
     })();
   </script>
-  <script src="global-utils.js?v=20261216-hummingweb-flurry-button-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-svg-centered-close-icons-v3"></script>
+  <script src="global-utils.js?v=20261216-hummingweb-flurry-real-v3"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-customize-v1"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {

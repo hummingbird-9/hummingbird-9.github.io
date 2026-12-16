@@ -29,52 +29,66 @@
       letter-spacing: -.035em;
     }
 
-    /* A smaller search field and sharper controls, scoped to this page. */
+    /* Match Games search sizing while keeping the field independent of accent color. */
     .applications-page .games-library-topbar {
-      width: min(1160px, calc(100% - 24px));
-      margin: 16px auto 0;
-      gap: 8px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:min(1160px,calc(100% - 24px));
+      margin:0 auto 16px;
+      gap:12px;
     }
     .applications-page .games-search-form {
-      flex: 1 1 auto;
-      min-width: 0;
+      flex:1 1 auto;
+      min-width:200px;
+      max-width:none;
+      margin:0;
     }
     .applications-page .games-search-controls {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) auto !important;
-      align-items: center !important;
-      gap: 7px;
-      height: 40px !important;
-      min-height: 40px !important;
-    }
-    .applications-page #applicationsSearch,
-    .applications-page #submitApplicationsSearch {
-      box-sizing: border-box !important;
-      height: 40px !important;
-      min-height: 40px !important;
-      max-height: 40px !important;
-      margin: 0 !important;
-      border-radius: 8px !important;
-      line-height: normal !important;
+      display:grid;
+      grid-template-columns:minmax(0,1fr) auto;
+      align-items:stretch;
+      gap:9px;
+      width:100%;
     }
     .applications-page #applicationsSearch {
-      width: 100% !important;
-      min-width: 0 !important;
-      padding: 0 11px !important;
-      font-size: .9rem;
+      box-sizing:border-box!important;
+      width:100%!important;
+      min-width:0!important;
+      min-height:50px!important;
+      height:50px!important;
+      margin:0!important;
+      padding:14px 20px!important;
+      border:1px solid var(--panel-border)!important;
+      border-radius:8px!important;
+      background:var(--panel)!important;
+      color:var(--page-text)!important;
+      font-size:1.02rem!important;
+    }
+    .applications-page #applicationsSearch:focus {
+      outline:none!important;
+      border-color:var(--panel-border)!important;
+      box-shadow:0 0 0 2px color-mix(in srgb,var(--page-muted) 22%,transparent)!important;
     }
     .applications-page #submitApplicationsSearch {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      width: auto !important;
-      min-width: 82px !important;
-      padding: 0 12px !important;
-      font-size: .85rem;
+      box-sizing:border-box!important;
+      display:flex!important;
+      align-items:center!important;
+      justify-content:center!important;
+      min-width:88px!important;
+      min-height:50px!important;
+      height:50px!important;
+      margin:0!important;
+      padding:10px 15px!important;
+      border:1px solid var(--panel-border)!important;
+      border-radius:8px!important;
+      background:var(--panel)!important;
+      color:var(--page-text)!important;
     }
-    .applications-page button,
-    .applications-page .utility-btn {
-      border-radius: 8px !important;
+    .applications-page #submitApplicationsSearch:hover {
+      transform:none!important;
+      border-color:var(--panel-border)!important;
+      background:var(--panel)!important;
     }
     .applications-page .application-repo-link {
       width: fit-content;
@@ -220,7 +234,7 @@
     <p id="applicationStatus" class="applications-total" role="status" aria-live="polite" hidden></p>
   </main>
 
-  <script src="global-utils.js?v=20261215-home-flurry-toggle-v1"></script>
+  <script src="global-utils.js?v=20261216-gallery-search-neutral-v1"></script>
   <script>
   (() => {
     'use strict';

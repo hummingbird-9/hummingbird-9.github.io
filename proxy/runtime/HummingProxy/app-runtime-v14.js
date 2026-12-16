@@ -1,3 +1,4 @@
+// HummingProxy runtime v15: new-tab customization and stable tab widths during repeated closes.
 // HummingProxy runtime v14: keep in-session history when persistent-history saving is disabled.
 // HummingProxy runtime v13: session navigation history works independently of persistent-history opt-in.
 // HummingProxy runtime v12. Kept outside /HummingEngine because the Pages sync workflow replaces that generated directory.
@@ -6,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:62,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -15,6 +16,13 @@ if(!['top','left','right','bottom'].includes(settings.tabLayout))settings.tabLay
 if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
+if (typeof settings.newTabUseSiteColors !== 'boolean') settings.newTabUseSiteColors=true;
+if (!['gradient','solid','image'].includes(settings.newTabStyle)) settings.newTabStyle='gradient';
+const validHex = value => typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
+if (!validHex(settings.newTabColorA)) settings.newTabColorA='#26384d';
+if (!validHex(settings.newTabColorB)) settings.newTabColorB='#0b121d';
+if (!validHex(settings.newTabAccent)) settings.newTabAccent='#8ab4f8';
+settings.newTabDim=Math.max(0,Math.min(90,Number.isFinite(Number(settings.newTabDim))?Number(settings.newTabDim):62));
 const persist = () => {try {localStorage.setItem('hummingproxy-settings',JSON.stringify(settings));} catch {}};
 const adblockDefaultMigrationKey='hummingproxy-adblock-default-v1';
 if(!read(adblockDefaultMigrationKey,false)){
@@ -88,6 +96,7 @@ const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
 const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, activeServiceWorker=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
+let tabWidthHoldTimer=0;
 let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
@@ -163,12 +172,40 @@ function applyAppearance(){
     if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
     favicon.href=searchPresentation?'https://www.google.com/favicon.ico':appPath('/favicon.ico');
   }
-  root.style.setProperty('--tab-image',safeImage(settings.newTabBackground)?`url("${safeImage(settings.newTabBackground).replaceAll('"','%22')}")`:'none');
+  const useSiteColors=settings.newTabUseSiteColors!==false;
+  const backgroundUrl=!useSiteColors?safeImage(settings.newTabBackground):'';
+  root.style.setProperty('--tab-image',backgroundUrl?`url("${backgroundUrl.replaceAll('"','%22')}")`:'none');
+  root.style.setProperty('--newtab-color-a',settings.newTabColorA);
+  root.style.setProperty('--newtab-color-b',settings.newTabColorB);
+  root.style.setProperty('--newtab-accent',settings.newTabAccent);
+  root.style.setProperty('--newtab-dim',String(settings.newTabDim/100));
+  root.dataset.newTabStyle=settings.newTabStyle;
+  root.classList.toggle('hummingproxy-custom-new-tab',!useSiteColors);
   root.classList.toggle('no-motion',document.body?.classList.contains('reduced-motion')===true);
   applyTabLayout();
   syncDirectSiteAppearance();
 }
-function syncAppearanceControls(){for(const id of ['newTabBackground','tabLayout'])if($(id))$(id).value=settings[id];}
+function syncAppearanceControls(){
+  const values={
+    newTabBackground:settings.newTabBackground,
+    newTabStyle:settings.newTabStyle,
+    newTabColorA:settings.newTabColorA,
+    newTabColorB:settings.newTabColorB,
+    newTabAccent:settings.newTabAccent,
+    newTabDim:settings.newTabDim,
+    tabLayout:settings.tabLayout
+  };
+  Object.entries(values).forEach(([id,value])=>{const control=$(id);if(control)control.value=String(value);});
+  const siteColors=$('newTabUseSiteColors');
+  if(siteColors)siteColors.checked=settings.newTabUseSiteColors!==false;
+  const customControls=$('newTabCustomAppearance');
+  if(customControls)customControls.hidden=settings.newTabUseSiteColors!==false;
+  const dimValue=$('newTabDimValue');
+  if(dimValue)dimValue.textContent=`${settings.newTabDim}%`;
+  document.querySelectorAll('[data-newtab-preset]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.newtabPreset===settings.newTabPreset));
+  });
+}
 
 function installChromeLiteBrowserSkin(){
   if(document.getElementById('hummingproxyChromeLiteSkin'))return;
@@ -713,7 +750,11 @@ function drawTabs(){
   const newTabButton=$('newTab');
   host.replaceChildren();
   tabs.forEach(tab=>{
-    const item=document.createElement('div');item.className='tab'+(tab.id===current?' active':'');
+    const item=document.createElement('div');item.className='tab'+(tab.id===current?' active':'');item.dataset.tabId=String(tab.id);
+    if(Number.isFinite(tab.heldWidth)){
+      const width=Math.max(48,Math.round(tab.heldWidth));
+      item.style.flex=`0 0 ${width}px`;item.style.width=`${width}px`;item.style.minWidth=`${width}px`;item.style.maxWidth=`${width}px`;
+    }
     const pick=document.createElement('button');pick.type='button';pick.className='tab-pick';const icon=document.createElement('span');icon.className='tab-site-icon';
     const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
     const staleProxyIcon=tab.icon&&(['/service/','/v2/p/','/v2-stable/p/'].some(path=>tab.icon.includes(path)));
@@ -777,9 +818,28 @@ function createTab(url=''){
 }
 function closeTab(id){
   const idx=tabs.findIndex(t=>t.id===id);if(idx<0)return;
+  // Hold every remaining tab at its current pixel width briefly. This keeps
+  // close buttons from jumping outward while someone rapidly closes tabs.
+  const host=$('tabStrip');
+  if(host){
+    [...host.querySelectorAll(':scope > .tab')].forEach(element=>{
+      const tab=tabs.find(item=>item.id===Number(element.dataset.tabId));
+      if(tab)tab.heldWidth=element.getBoundingClientRect().width;
+    });
+  }
+  if(tabWidthHoldTimer)clearTimeout(tabWidthHoldTimer);
   const [tab]=tabs.splice(idx,1);
   if(tab.frame)dropFrame(tab);
-  if(tabs.length===0){current=null;home();updateUI();saveData();return;}
+  if(tabs.length===0){
+    current=null;home();updateUI();saveData();
+    tabWidthHoldTimer=0;
+    return;
+  }
+  tabWidthHoldTimer=setTimeout(()=>{
+    tabs.forEach(item=>{delete item.heldWidth;});
+    tabWidthHoldTimer=0;
+    drawTabs();
+  },950);
   if(id===current){current=tabs[Math.min(idx,tabs.length-1)].id;activate(current);}
   else updateUI();
   saveData();
@@ -1430,7 +1490,6 @@ if($('diagnosticsBtn'))$('diagnosticsBtn').onclick=()=>{$('diagnosticsPanel').cl
 if($('closeDiagnostics'))$('closeDiagnostics').onclick=()=>$('diagnosticsPanel').classList.add('hidden');
 if($('refreshDiagnostics'))$('refreshDiagnostics').onclick=()=>void refreshDiagnostics();
 if($('copyDiagnostics'))$('copyDiagnostics').onclick=async()=>{const content=await diagnosticsText();try{await navigator.clipboard.writeText(content);status('Diagnostics copied');}catch{const area=document.createElement('textarea');area.value=content;document.body.append(area);area.select();document.execCommand('copy');area.remove();status('Diagnostics copy attempted');}};
-if($('repairProxy'))$('repairProxy').onclick=()=>{location.assign(appPath('/repair.html'));};
 if($('recoveryDismiss'))$('recoveryDismiss').onclick=hideRecovery;
 if($('recoveryRetry'))$('recoveryRetry').onclick=()=>location.reload();
 function submitHomeSearch(){
@@ -1466,7 +1525,7 @@ function setSettingsVisible(visible){
   panel.classList.toggle('hidden',!open);
   panel.setAttribute('role','dialog');
   panel.setAttribute('aria-modal','true');
-  panel.setAttribute('aria-label','HummingProxy settings');
+  panel.setAttribute('aria-label','Customize HummingProxy');
   for(const id of ['settingsBtn','browserSettings']){
     const button=$(id);
     if(button)button.setAttribute('aria-expanded',String(open));
@@ -1482,6 +1541,7 @@ function setSettingsVisible(visible){
   }
 }
 function toggleSettings(){setSettingsVisible($('settings')?.classList.contains('hidden'));}
+if($('customizeHummingProxy'))$('customizeHummingProxy').onclick=()=>setSettingsVisible(true);
 if($('settingsBtn'))$('settingsBtn').onclick=toggleSettings;
 if($('copySearchUrl'))$('copySearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('customSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Custom search URL copied');}catch{const field=$('customSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Custom search URL copied');}catch{status('Select and copy the search URL manually');}}};
 if($('copyIframeSearchUrl'))$('copyIframeSearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('iframeSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Iframe search URL copied');}catch{const field=$('iframeSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Iframe search URL copied');}catch{status('Select and copy the iframe search URL manually');}}};
@@ -1555,7 +1615,44 @@ if($('autoFallback'))$('autoFallback').onchange=e=>{settings.autoFallback=e.targ
 if($('adblock'))$('adblock').onchange=e=>{settings.adblock=e.target.checked;persist();tabs.forEach(ads);syncAdblockWithServiceWorker();};
 if($('showBookmarks'))$('showBookmarks').onchange=e=>{settings.bookmarksVisible=e.target.checked;persist();drawBookmarks();};
 if($('tabLayout'))$('tabLayout').onchange=e=>{settings.tabLayout=['top','left','right','bottom'].includes(e.target.value)?e.target.value:'top';persist();applyTabLayout();};
-if($('newTabBackground'))$('newTabBackground').onchange=e=>{settings.newTabBackground=safeImage(e.target.value);e.target.value=settings.newTabBackground;persist();applyAppearance();};
+const newTabAppearanceBindings={
+  newTabUseSiteColors:'newTabUseSiteColors',
+  newTabStyle:'newTabStyle',
+  newTabColorA:'newTabColorA',
+  newTabColorB:'newTabColorB',
+  newTabAccent:'newTabAccent',
+  newTabDim:'newTabDim',
+  newTabBackground:'newTabBackground'
+};
+Object.entries(newTabAppearanceBindings).forEach(([id,key])=>{
+  const control=$(id);if(!control)return;
+  const update=()=>{
+    let value=control.type==='checkbox'?control.checked:control.value;
+    if(key==='newTabBackground')value=safeImage(value);
+    if(key==='newTabDim')value=Math.max(0,Math.min(90,Number(value)||0));
+    if(['newTabColorA','newTabColorB','newTabAccent'].includes(key)&&!validHex(value))return;
+    settings[key]=value;persist();applyAppearance();
+    if(key==='newTabDim'&&$('newTabDimValue'))$('newTabDimValue').textContent=`${value}%`;
+    document.querySelectorAll('[data-newtab-preset]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  };
+  control.addEventListener(control.type==='range'?'input':'change',update);
+});
+const NEW_TAB_PRESETS={
+  midnight:{a:'#293951',b:'#07101e',accent:'#8ab4f8'},
+  ocean:{a:'#17516c',b:'#071b35',accent:'#69c8e7'},
+  forest:{a:'#2e604a',b:'#091d18',accent:'#8bd6a5'},
+  sunset:{a:'#a5574c',b:'#21172d',accent:'#f0b38b'},
+  slate:{a:'#68758b',b:'#171d29',accent:'#b4c1d5'},
+  violet:{a:'#604c91',b:'#17122b',accent:'#c3a5ff'}
+};
+document.querySelectorAll('[data-newtab-preset]').forEach(button=>{
+  button.onclick=()=>{
+    const preset=NEW_TAB_PRESETS[button.dataset.newtabPreset];if(!preset)return;
+    settings.newTabUseSiteColors=false;settings.newTabStyle='gradient';
+    settings.newTabColorA=preset.a;settings.newTabColorB=preset.b;settings.newTabAccent=preset.accent;
+    persist();syncAppearanceControls();applyAppearance();
+  };
+});
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{

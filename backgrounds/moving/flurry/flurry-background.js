@@ -777,7 +777,7 @@ return function stopFlurry() {
     if (!currentSettings || currentSettings.backgroundStyle !== 'moving'
       || currentSettings.movingBackground !== 'flurry'
       || document.body.classList.contains('game-viewer-open')
-      || document.body.classList.contains('web-page')) {
+      ) {
       stop();
       return;
     }

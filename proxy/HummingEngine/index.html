@@ -35,7 +35,6 @@
         <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
         <p id="setupError" class="setup-error hidden" role="alert"></p>
         <button id="openTabs" type="button">Open tabs</button>
-        <button id="repairProxy" type="button" class="hidden">Repair proxy storage</button>
       </section>
       <section id="browser" class="browser hidden">
         <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window">×</button></div>
@@ -126,7 +125,7 @@
         <ol><li>Open HummingProxy directly in its own tab.</li><li>Click the icon to the left of the address bar, then <b>Site settings</b>.</li><li>Choose <b>Clear data</b> or <b>Delete data</b> for this site (wording varies), then reload HummingProxy.</li><li>If that option is missing, open Chrome Settings → Privacy and security → Site settings → View permissions and data stored across sites; find <b>hummingproxy-saj5.onrender.com</b> and delete its stored data.</li></ol>
         <p><b>Warning:</b> Clearing site data may remove saved tabs, bookmarks, settings and appearance customizations. Clearing only cached images/files may not repair IndexedDB.</p>
       </details>
-      <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button><a href="repair.html" target="_blank" rel="noopener">Storage diagnostics</a></div>
+      <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button></div>
     </aside>
     <div class="loader hidden" id="loader" role="status" aria-live="polite">
       <div class="loading-bird" aria-hidden="true"><img src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%285%29.png" alt=""></div>

@@ -727,7 +727,7 @@ async function init(){
   }catch(e){
     setupFailed=String(e.message||e);pendingSearch=null;
     logDiagnostic('setup error',e.message||e);console.error('HummingProxy setup',e);status('Setup failed — open Diagnostics or try Scramjet 1');
-    showRecovery(e.message||String(e));$('setupError').textContent='Proxy setup failed: '+(e.message||String(e))+(String(e.message||'').includes('object stores')?' Scramjet 1 database has missing stores. Scramjet 2 may work on this device.':'');$('setupError').classList.remove('hidden');$('repairProxy').classList.remove('hidden');$('go').disabled=false;
+    showRecovery(e.message||String(e));$('setupError').textContent='Proxy setup failed: '+(e.message||String(e))+(String(e.message||'').includes('object stores')?' Scramjet 1 database has missing stores. Scramjet 2 may work on this device.':'');$('setupError').classList.remove('hidden');$('go').disabled=false;
   }
 }
 function isMissingStore(error){return /object store|NotFoundError|transaction.*IDBDatabase/i.test(String(error?.message||error));}
@@ -953,7 +953,6 @@ if($('diagnosticsBtn'))$('diagnosticsBtn').onclick=()=>{$('diagnosticsPanel').cl
 if($('closeDiagnostics'))$('closeDiagnostics').onclick=()=>$('diagnosticsPanel').classList.add('hidden');
 if($('refreshDiagnostics'))$('refreshDiagnostics').onclick=()=>void refreshDiagnostics();
 if($('copyDiagnostics'))$('copyDiagnostics').onclick=async()=>{const content=await diagnosticsText();try{await navigator.clipboard.writeText(content);status('Diagnostics copied');}catch{const area=document.createElement('textarea');area.value=content;document.body.append(area);area.select();document.execCommand('copy');area.remove();status('Diagnostics copy attempted');}};
-if($('repairProxy'))$('repairProxy').onclick=()=>{location.assign(appPath('/repair.html'));};
 if($('recoveryDismiss'))$('recoveryDismiss').onclick=hideRecovery;
 if($('recoveryRetry'))$('recoveryRetry').onclick=()=>location.reload();
 function submitHomeSearch(){
