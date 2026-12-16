@@ -1862,9 +1862,9 @@
   #hummingProxyApp main { display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;align-items:stretch!important;justify-content:stretch!important; }
   #hummingProxyApp .home { flex:1 1 auto!important;min-height:0!important; }
   #hummingProxyApp .browser { display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important; }
-  #hummingProxyApp .tabs-header { display:flex!important;align-items:stretch!important;gap:7px!important;flex:0 0 42px!important;min-height:42px!important;padding:4px 7px 0!important;overflow:hidden!important;background:rgba(20,25,32,.88)!important;border-bottom:1px solid rgba(255,255,255,.11)!important; }
-  #hummingProxyApp .tab-strip { display:flex!important;align-items:stretch!important;flex:1 1 auto!important;min-width:0!important;min-height:37px!important;gap:2px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important; }
-  #hummingProxyApp .tab-strip::-webkit-scrollbar { display:none!important; }
+  #hummingProxyApp .tabs-header { display:flex!important;align-items:stretch!important;gap:7px!important;flex:0 0 50px!important;min-height:50px!important;padding:4px 7px 0!important;overflow:hidden!important;background:rgba(20,25,32,.88)!important;border-bottom:1px solid rgba(255,255,255,.11)!important; }
+  #hummingProxyApp .tab-strip { display:flex!important;align-items:stretch!important;flex:1 1 auto!important;min-width:0!important;min-height:43px!important;gap:2px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important; }
+  #hummingProxyApp .tab-strip::-webkit-scrollbar { height:8px!important;display:block!important; }
   #hummingProxyApp .tab { position:relative!important;display:flex!important;align-items:stretch!important;flex:1 1 168px!important;min-width:48px!important;max-width:220px!important;overflow:hidden!important;margin:0!important;border-radius:7px 7px 0 0!important;border-bottom:0!important;transition:background-color .16s ease,border-color .16s ease,flex-basis .18s ease!important; }
   #hummingProxyApp .tab:hover { background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.28)!important; }
   #hummingProxyApp .tab.active { background:rgba(255,255,255,.12)!important; }
@@ -1904,8 +1904,8 @@
     #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
   }
 
-  /* Tabs target 205px, shrink to fit when space is tight, and only grow
-     back toward 205px after a tab is closed. */
+  /* Tabs target 205px and stop shrinking at 145px. Beyond that, the strip
+     scrolls sideways; closing tabs lets the survivors expand into free space. */
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip {
     flex:1 1 0!important;
     width:0!important;
@@ -1913,23 +1913,35 @@
     justify-content:flex-start!important;
     overflow-x:auto!important;
     overflow-y:hidden!important;
-    scrollbar-width:none!important;
-    -ms-overflow-style:none!important;
+    scrollbar-width:thin!important;
+    -ms-overflow-style:auto!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip::-webkit-scrollbar {
-    display:none!important;
+    display:block!important;
+    height:8px!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip::-webkit-scrollbar-track {
+    background:rgba(255,255,255,.07)!important;
+    border-radius:8px!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip::-webkit-scrollbar-thumb {
+    background:rgba(190,205,226,.48)!important;
+    border-radius:8px!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip::-webkit-scrollbar-thumb:hover {
+    background:rgba(210,224,242,.72)!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab {
     flex:0 1 205px!important;
     width:205px!important;
-    min-width:110px!important;
+    min-width:145px!important;
     max-width:205px!important;
     transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),min-width .28s cubic-bezier(.2,.8,.2,1),max-width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-expanded-after-close="true"] > .tab:not([data-width-held="true"]) {
     flex:1 1 205px!important;
     width:205px!important;
-    min-width:110px!important;
+    min-width:145px!important;
     max-width:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab[data-width-held="true"] {
@@ -2178,7 +2190,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-collapse-v24"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-scroll-v25"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
