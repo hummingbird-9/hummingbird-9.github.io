@@ -1649,9 +1649,9 @@
     background:transparent !important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab {
-    flex:1 1 150px !important;
-    min-width:64px !important;
-    max-width:190px !important;
+    flex:1 1 205px !important;
+    min-width:0 !important;
+    max-width:205px !important;
     overflow:hidden !important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > #newTab {
@@ -1904,27 +1904,112 @@
     #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
   }
 
-  /* Tabs keep their preferred width while space is available, then shrink
-     continuously with no minimum. Closing tabs lets survivors fill the strip. */
+  /* Tabs shrink continuously. At high tab counts, labels and close buttons
+     collapse away so the favicon remains visible instead of forcing overflow. */
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip {
+    display:flex!important;
     flex:1 1 0!important;
     width:0!important;
     min-width:0!important;
-    justify-content:flex-start!important;
+    overflow:hidden!important;
     overflow-x:hidden!important;
     overflow-y:hidden!important;
     scrollbar-width:none!important;
     -ms-overflow-style:none!important;
+    justify-content:flex-start!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip::-webkit-scrollbar {
     display:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab {
-    flex:0 1 205px!important;
-    width:205px!important;
+    display:flex!important;
+    flex:1 1 205px!important;
+    width:auto!important;
     min-width:0!important;
     max-width:205px!important;
-    transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),min-width .28s cubic-bezier(.2,.8,.2,1),max-width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
+    overflow:hidden!important;
+    padding:0 1px!important;
+    position:relative!important;
+    transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab .tab-pick {
+    display:flex!important;
+    flex:1 1 0!important;
+    width:100%!important;
+    min-width:0!important;
+    overflow:hidden!important;
+    gap:5px!important;
+    padding:0 5px!important;
+    justify-content:flex-start!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab .tab-site-icon {
+    flex:0 1 15px!important;
+    width:15px!important;
+    min-width:0!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab .tab-site-icon img {
+    display:block!important;
+    width:100%!important;
+    height:15px!important;
+    min-width:0!important;
+    object-fit:contain!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab .tab-caption {
+    display:block!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab .tab-caption {
+    display:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab .tab-close {
+    display:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab .tab-pick {
+    justify-content:center!important;
+    gap:0!important;
+    padding:0!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab .tab-caption,
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab .tab-close {
+    display:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab .tab-site-icon {
+    flex:0 1 15px!important;
+    width:15px!important;
+    min-width:0!important;
+    height:15px!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:hover .tab-caption,
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:focus-within .tab-caption {
+    display:block!important;
+    position:absolute!important;
+    left:20px!important;
+    right:22px!important;
+    top:0!important;
+    z-index:4!important;
+    padding:0 3px!important;
+    background:rgba(28,35,46,.96)!important;
+    pointer-events:none!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:hover .tab-close,
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="compact"] > .tab:focus-within .tab-close,
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab:hover .tab-close,
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-density="icons"] > .tab:focus-within .tab-close {
+    display:grid!important;
+    position:absolute!important;
+    right:0!important;
+    top:0!important;
+    z-index:5!important;
+    width:21px!important;
+    min-width:21px!important;
+    height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    background:rgba(28,35,46,.94)!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-expanded-after-close="true"] > .tab:not([data-width-held="true"]) {
     flex:1 1 205px!important;
@@ -2178,7 +2263,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-unlimited-shrink-v26"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-density-v27"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
