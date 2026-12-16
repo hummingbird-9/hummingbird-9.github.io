@@ -1904,13 +1904,13 @@
     #hummingProxyApp .tab,#hummingProxyApp .tabs-window-controls button,#hummingProxyApp #settings.customize-panel:not(.hidden) { animation:none!important;transition:none!important; }
   }
 
-  /* Top tabs share only the tab strip's available space: toolbar controls remain separate.
-     When one closes, the remaining tabs hold their old widths briefly so the next close
-     button stays under the pointer; then they expand to fill the strip. */
+  /* Top tabs grow only when there are three or more. One or two keep a normal
+     190px browser-tab width; extra tabs share the free strip space. */
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip {
     flex:1 1 0!important;
     width:0!important;
     min-width:0!important;
+    justify-content:flex-start!important;
     overflow-x:auto!important;
     overflow-y:hidden!important;
     scrollbar-width:none!important;
@@ -1920,16 +1920,37 @@
     display:none!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip > .tab {
-    flex:1 1 0px!important;
+    flex:1 1 170px!important;
+    width:auto!important;
     min-width:64px!important;
     max-width:none!important;
-    transition:flex-basis .2s ease,width .2s ease,background-color .16s ease,border-color .16s ease!important;
+    transition:flex .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),max-width .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease,background-color .16s ease,border-color .16s ease!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="1"] > .tab,
+  #hummingProxyApp.hummingproxy-embedded #browser[data-tab-layout="top"] #tabStrip[data-tab-count="2"] > .tab {
+    flex:0 1 190px!important;
+    width:190px!important;
+    max-width:190px!important;
   }
   #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab[data-width-held="true"] {
     flex:0 0 var(--held-tab-width)!important;
     width:var(--held-tab-width)!important;
     min-width:var(--held-tab-width)!important;
     max-width:var(--held-tab-width)!important;
+  }
+  #hummingProxyApp.hummingproxy-embedded #browser #tabStrip > .tab.is-closing {
+    flex:0 0 0!important;
+    width:0!important;
+    min-width:0!important;
+    max-width:0!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    padding-left:0!important;
+    padding-right:0!important;
+    border-width:0!important;
+    opacity:0!important;
+    overflow:hidden!important;
+    pointer-events:none!important;
   }
 
   /* Without Flurry, keep the proxy page and its empty workspace near-black. */
@@ -2157,7 +2178,7 @@
     })();
   </script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
-  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-width-hold-v15"></script>
+  <script src="/proxy/runtime/HummingProxy/app-runtime-v14.js?v=20261216-hummingproxy-tab-collapse-v16"></script>
 
 <script id="hummingWebFlurryToggle">
   (() => {
