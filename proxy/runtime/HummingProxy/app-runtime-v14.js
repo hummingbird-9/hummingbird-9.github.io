@@ -1091,7 +1091,8 @@ function drawTabs(){
   const host=$('tabStrip');
   const newTabButton=$('newTab');
   if(!host)return;
-  const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]')].map(node=>[Number(node.dataset.tabId),node]));
+  host.dataset.tabCount=String(tabs.length);
+  const existing=new Map([...host.querySelectorAll(':scope > .tab[data-tab-id]:not(.is-closing)')].map(node=>[Number(node.dataset.tabId),node]));
   const lowPowerIcons=Boolean(appRoot?.classList.contains('hb-low-power-ui'));
   tabs.forEach((tab,index)=>{
     let item=existing.get(tab.id);
@@ -1139,7 +1140,14 @@ function drawTabs(){
     const target=host.children[index];
     if(target!==item)host.insertBefore(item,target||newTabButton||null);
   });
-  for(const stale of existing.values())stale.remove();
+  for(const stale of existing.values()){
+    if(stale.classList.contains('is-closing'))continue;
+    stale.classList.add('is-closing');
+    stale._closeRemovalTimer=setTimeout(()=>{
+      stale.remove();
+      delete stale._closeRemovalTimer;
+    },240);
+  }
   if(newTabButton){host.append(newTabButton);newTabButton.disabled=false;}
 }
 function drawBookmarks(){
