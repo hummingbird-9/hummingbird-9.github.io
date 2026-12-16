@@ -1,2 +1,2 @@
-WISP server URL. HummingProxy uses the configured relay directly to avoid startup WebSocket probes.
+WISP relay hint. HummingProxy measures the available public relays at startup and selects the quickest working endpoint.
 WISP URL: wss://anura.pro/
