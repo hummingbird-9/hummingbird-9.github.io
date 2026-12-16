@@ -548,6 +548,7 @@ function ensureFrame(tab){
     monitorTabMetadata(tab);
     if(!tab.busy){logDiagnostic('iframe bootstrap load','Initial frame document; no proxied navigation was in progress');return;}
     tab.busy=false;
+    tab.pendingNavigationUrl='';
     clearTimeout(tab.firstDocumentFallback);
     const frameLoadMs=tab.navigationStartedAt?Math.round(performance.now()-tab.navigationStartedAt):null;
     const responseWaitMs=tab.requestSentAt?Math.round(performance.now()-tab.requestSentAt):null;
@@ -579,6 +580,10 @@ async function navigate(input,push=true){
   }
   if(proxyOnlyMode()){$('home').classList.add('hidden');$('browser').classList.remove('hidden');}
   let tab=currentTab();if(!tab||(isHomeVisible()&&!proxyOnlyMode())){tab=makeTab();current=tab.id;}
+  const requestNow=performance.now();
+  if(tab.busy&&tab.url===url)return;
+  if(tab.pendingNavigationUrl===url&&requestNow-tab.pendingNavigationAt<1800)return;
+  tab.pendingNavigationUrl=url;tab.pendingNavigationAt=requestNow;
   hideRecovery();loading(true,'Resolving address…');setLoadPhase(12,'Resolving address…');
   try{
     setLoadPhase(27,'Connecting proxy transport…');await switchTransport();setLoadPhase(43,'Preparing browser frame…');ensureFrame(tab);
@@ -597,7 +602,7 @@ async function navigate(input,push=true){
     tab.requestSentAt=performance.now();
     await tab.frame.go(url);
     trimFrames();
-  }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
+  }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;tab.pendingNavigationUrl='';status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
 }
 async function refreshTor(){
   // GitHub Pages is static and has no /api/config endpoint; avoid a noisy 404.
@@ -975,16 +980,8 @@ if($('go'))$('go').onclick=submitHomeSearch;
 if($('browserForm'))$('browserForm').onsubmit=e=>{e.preventDefault();void navigate($('browserAddress').value);};
 
 if($('emptyTabForm'))$('emptyTabForm').onsubmit=e=>{e.preventDefault();void navigate($('emptyTabAddress').value);};
-// Submit each search/address field immediately when Enter is pressed.
-for (const inputId of ['address','browserAddress','emptyTabAddress']) {
-  const input=$(inputId);
-  if(input) input.addEventListener('keydown',event=>{
-    if(event.key!=='Enter'||event.isComposing)return;
-    event.preventDefault();
-    if(inputId==='address'){submitHomeSearch();return;}
-    input.form?.requestSubmit();
-  });
-}
+// Native form submission is handled once by the submit listeners above. Avoid
+// synthesizing a second request from keydown when Enter also submits the form.
 if($('settingsBtn'))$('settingsBtn').onclick=()=>{$('settings').classList.toggle('hidden');updateCustomSearchUrl();refreshTor();};
 if($('copySearchUrl'))$('copySearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('customSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Custom search URL copied');}catch{const field=$('customSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Custom search URL copied');}catch{status('Select and copy the search URL manually');}}};
 if($('copyIframeSearchUrl'))$('copyIframeSearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('iframeSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Iframe search URL copied');}catch{const field=$('iframeSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Iframe search URL copied');}catch{status('Select and copy the iframe search URL manually');}}};
