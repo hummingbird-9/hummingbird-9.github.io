@@ -74,7 +74,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261217-epoxy-mercury-first-retry-v1');
+  url.searchParams.set('humming-runtime', '20261217-epoxy-wisp-v1-compat-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -122,6 +122,7 @@ let seq=0;
 let tabWidthReleaseTimer=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
 let staticWisp='wss://anura.pro/';
+let staticWispProtocol=2;
 let staticWispLoadPromise=null;
 function syncAdblockWithServiceWorker(){
   try{
@@ -923,7 +924,14 @@ async function createV2Transport(name,url,stable){
     ?(name==='libcurl'?'/v2-stable-libcurl':'/v2-stable-epoxy')
     :(name==='libcurl'?'/v2-libcurl':'/v2-epoxy');
   const {default:Transport}=await import(runtimeAsset(appPath(root+'/index.mjs')));
-  return initializeTransportInstance(new Transport({wisp:url}),name);
+  const transportOptions={wisp:url};
+  // The Cloudflare Wisp-RS pool implements Wisp v1.2, not the Wisp v2
+  // handshake Epoxy enables by default. Its own Epoxy E2E test uses false.
+  if(name==='epoxy'&&isPagesHost&&url===staticWisp&&staticWispProtocol===1){
+    transportOptions.wisp_v2=false;
+    logDiagnostic('Epoxy Wisp compatibility','Using Wisp v1.2 for the HummingProxy Worker pool');
+  }
+  return initializeTransportInstance(new Transport(transportOptions),name);
 }
 async function selectV2Transport(name,url,stable){
   try{
@@ -1977,6 +1985,7 @@ async function loadStaticWisp(){
   if(staticWispLoadPromise)return staticWispLoadPromise;
   staticWispLoadPromise=(async()=>{
     let configured='wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/';
+    let configuredProtocol=1;
     let poolEnabled=true;
     try{
       const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
@@ -1984,6 +1993,8 @@ async function loadStaticWisp(){
         const configText=await response.text();
         const matches=[...configText.matchAll(/^WISP URL:\s*(wss:\/\/\S+)/gim)];
         if(matches.length)configured=matches[0][1];
+        const protocol=configText.match(/^WISP PROTOCOL:\s*([12])\s*$/im);
+        if(protocol)configuredProtocol=Number(protocol[1]);
         const enabled=configText.match(/^WISP POOL ENABLED:\s*(true|false)\s*$/im);
         if(enabled)poolEnabled=enabled[1].toLowerCase()==='true';
       }
@@ -1996,7 +2007,8 @@ async function loadStaticWisp(){
 
     if(settings.relayMode==='auto'&&poolEnabled&&await checkWispPoolHealth(configured)){
       staticWisp=configured;
-      logDiagnostic('Wisp relay pool ready',configured);
+      staticWispProtocol=configuredProtocol;
+      logDiagnostic('Wisp relay pool ready',configured+' (Wisp v'+configuredProtocol+')');
       return;
     }
     if(settings.relayMode==='auto'){
@@ -2015,9 +2027,11 @@ async function loadStaticWisp(){
     const selected=await probeStaticWispRelays(candidates,2200);
     if(selected){
       staticWisp=selected;
-      logDiagnostic('Wisp relay selected',selected);
+      staticWispProtocol=2;
+      logDiagnostic('Wisp relay selected',selected+' (Wisp v2 profile)');
     }else{
       staticWisp=candidates[0]||anura;
+      staticWispProtocol=2;
       logDiagnostic('Wisp relay check inconclusive','No direct Wisp fallback completed a WebSocket handshake; proceeding with '+staticWisp);
     }
   })();
