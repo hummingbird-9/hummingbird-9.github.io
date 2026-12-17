@@ -24,7 +24,7 @@ export default {
 
     // Isolates do not share mutable globals, so choose independently per connection.
     const start = chooseRelayStart();
-    let lastFailure = "No relay accepted the WebSocket upgrade.";
+    const handshakeTimeoutMs = 2500;
 
     // Each new Wisp session is assigned to the next backend. If a backend cannot
     // complete its upgrade, try the remaining workers before returning an error.
@@ -32,19 +32,22 @@ export default {
       const bindingName = RELAY_BINDINGS[(start + offset) % RELAY_BINDINGS.length];
       const backend = env[bindingName];
       if (!backend || typeof backend.fetch !== "function") {
-        lastFailure = `${bindingName} service binding is unavailable.`;
         continue;
       }
 
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), handshakeTimeoutMs);
       try {
-        const response = await backend.fetch(request.clone());
+        const backendRequest = new Request(request, { signal: controller.signal });
+        const response = await backend.fetch(backendRequest);
+        clearTimeout(timeout);
         if (response.status === 101 && response.webSocket) {
-          // Returning the original upgrade response preserves the WebSocket tunnel.
+          // Clear the handshake timer before returning so it cannot kill the live tunnel.
           return response;
         }
-        lastFailure = `${bindingName} returned HTTP ${response.status}.`;
       } catch {
-        lastFailure = `${bindingName} could not accept the connection.`;
+        clearTimeout(timeout);
+        // Try the next Worker when this backend errors or its handshake times out.
       }
     }
 
