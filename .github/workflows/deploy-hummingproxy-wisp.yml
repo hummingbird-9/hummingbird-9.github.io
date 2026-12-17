@@ -63,8 +63,8 @@ jobs:
       - name: Deploy the three backends and public router
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-            echo "::notice::Build completed, but deployment was skipped. Add the repository Actions secret CLOUDFLARE_API_TOKEN and re-run this workflow."
-            exit 0
+            echo "::error::CLOUDFLARE_API_TOKEN is missing. Add it under Settings > Secrets and variables > Actions, then re-run this workflow. No Workers were deployed."
+            exit 1
           fi
 
           cd "$RUNNER_TEMP/wisp-build"
