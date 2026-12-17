@@ -925,11 +925,10 @@ async function createV2Transport(name,url,stable){
     :(name==='libcurl'?'/v2-libcurl':'/v2-epoxy');
   const {default:Transport}=await import(runtimeAsset(appPath(root+'/index.mjs')));
   const transportOptions={wisp:url};
-  // The Cloudflare Wisp-RS pool implements Wisp v1.2, not the Wisp v2
-  // handshake Epoxy enables by default. Its own Epoxy E2E test uses false.
-  if(name==='epoxy'&&isPagesHost&&url===staticWisp&&staticWispProtocol===1){
-    transportOptions.wisp_v2=false;
-    logDiagnostic('Epoxy Wisp compatibility','Using Wisp v1.2 for the HummingProxy Worker pool');
+  // Set the Wisp protocol explicitly for the configured HummingProxy relay.
+  if(name==='epoxy'&&isPagesHost&&url===staticWisp){
+    transportOptions.wisp_v2=staticWispProtocol===2;
+    logDiagnostic('Epoxy Wisp protocol','Using Wisp v'+staticWispProtocol+' for the selected relay');
   }
   return initializeTransportInstance(new Transport(transportOptions),name);
 }
