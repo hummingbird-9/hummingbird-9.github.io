@@ -1,4 +1,4 @@
-// HummingProxy runtime v17: add a 3-worker Cloudflare Wisp relay pool with direct fallbacks.
+// HummingProxy runtime v18: initialize V2 transports before activation; make Epoxy the Pages default.
 // HummingProxy runtime v14: keep in-session history when persistent-history saving is disabled.
 // HummingProxy runtime v13: session navigation history works independently of persistent-history opt-in.
 // HummingProxy runtime v12. Kept outside /HummingEngine because the Pages sync workflow replaces that generated directory.
@@ -7,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',relayMode:'auto',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'epoxy',relayMode:'auto',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -74,7 +74,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261216-google-goto-tab-labels-v1');
+  url.searchParams.set('humming-runtime', '20261217-epoxy-init-default-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -90,11 +90,11 @@ if(isPagesHost&&!read(pagesGoogleDefaultMigrationKey,false)){
   try{localStorage.setItem(pagesGoogleDefaultMigrationKey,'true');}catch{}
   persist();
 }
-// Use libcurl for Pages by default because the current Epoxy path is failing
-// YouTube TLS handshakes for some visitors. Migrate an old saved Epoxy choice once.
-if(isPagesHost&&!read('hummingproxy-pages-libcurl-youtube-default-v1',false)){
-  if(settings.transport==='epoxy')settings.transport='libcurl';
-  try{localStorage.setItem('hummingproxy-pages-libcurl-youtube-default-v1','true');}catch{}
+// Move existing Pages installs to Epoxy once; later manual transport choices remain saved.
+const pagesEpoxyDefaultMigrationKey='hummingproxy-pages-epoxy-default-v1';
+if(isPagesHost&&!read(pagesEpoxyDefaultMigrationKey,false)){
+  settings.transport='epoxy';
+  try{localStorage.setItem(pagesEpoxyDefaultMigrationKey,'true');}catch{}
   persist();
 }
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
@@ -903,6 +903,43 @@ function selectedStaticWisp(){
   return staticWisp;
 }
 function route(){const url=settings.tor?torEndpoint:(isPagesHost?selectedStaticWisp():`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}${appPath('/wisp/')}`);return {name:settings.transport,url};}
+async function initializeTransportInstance(transport,label,timeout=15000){
+  if(typeof transport.init==='function'){
+    let timer=0;
+    try{
+      await Promise.race([
+        Promise.resolve().then(()=>transport.init()),
+        new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error(label+' transport initialization timed out after '+Math.round(timeout/1000)+' seconds')),timeout);
+        })
+      ]);
+    }finally{clearTimeout(timer);}
+  }
+  if(typeof transport.ready==='boolean'&&!transport.ready)throw Error(label+' transport did not become ready');
+  return transport;
+}
+async function createV2Transport(name,url,stable){
+  const root=stable
+    ?(name==='libcurl'?'/v2-stable-libcurl':'/v2-stable-epoxy')
+    :(name==='libcurl'?'/v2-libcurl':'/v2-epoxy');
+  const {default:Transport}=await import(runtimeAsset(appPath(root+'/index.mjs')));
+  return initializeTransportInstance(new Transport({wisp:url}),name);
+}
+async function selectV2Transport(name,url,stable){
+  try{
+    return {transport:await createV2Transport(name,url,stable),name};
+  }catch(error){
+    if(name!=='epoxy')throw error;
+    const reason=String(error?.message||error);
+    logDiagnostic('Epoxy transport initialization failed',reason+'; switching to libcurl');
+    const transport=await createV2Transport('libcurl',url,stable);
+    settings.transport='libcurl';
+    persist();
+    if($('transport'))$('transport').value='libcurl';
+    status('Epoxy unavailable · libcurl fallback ready');
+    return {transport,name:'libcurl'};
+  }
+}
 async function switchTransport(){
   if(settings.tor&&!torEndpoint)throw Error('Tor is not available on this server');
   const {name,url}=runtimeEngine==='static'&&!settings.tor?{name:settings.transport,url:staticWisp}:route();
@@ -912,12 +949,10 @@ async function switchTransport(){
   if(runtimeEngine==='2'||runtimeEngine==='2-stable'){
     if(!v2Controller)throw Error('Scramjet 2 is not initialized');
     const stable=runtimeEngine==='2-stable';
-    const root=stable?'/v2-stable-libcurl/index.mjs':'/v2-libcurl/index.mjs';
-    const alternative=stable?'/v2-stable-epoxy/index.mjs':'/v2-epoxy/index.mjs';
-    const {default:Transport}=await import(runtimeAsset(appPath(name==='libcurl'?root:alternative)));
-    v2Controller.setTransport(new Transport({wisp:url}));
-    activeTransport=key;
-    status(settings.tor?'Tor route selected':name+' ready');
+    const selected=await selectV2Transport(name,url,stable);
+    v2Controller.setTransport(selected.transport);
+    activeTransport=selected.name+'|'+url;
+    status(settings.tor?'Tor route selected':selected.name+' ready');
     return;
   }
   if(runtimeEngine==='static'){
@@ -1866,9 +1901,10 @@ async function initializeV2(variant='2'){
   ));
   const initialRoute=route();
   if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
+  const initialTransport=await selectV2Transport(initialRoute.name,initialRoute.url,stable);
   v2Controller=new window.$scramjetController.Controller({
     serviceworker:activatedWorker,
-    transport:new Transport({wisp:initialRoute.url}),
+    transport:initialTransport.transport,
     config:{
       prefix:appPath(roots.prefix),
       scramjetPath:runtimeAsset(appPath(roots.scram+'/scramjet.js')),
@@ -1878,48 +1914,38 @@ async function initializeV2(variant='2'){
     scramjetConfig:{files:{wasm:runtimeAsset(appPath(roots.scram+'/scramjet.wasm'))}}
   });
   await v2Controller.wait();
-  activeTransport=initialRoute.name+'|'+initialRoute.url;
+  activeTransport=initialTransport.name+'|'+initialRoute.url;
   runtimeEngine=variant;
   const keepV2WorkerAlive=()=>{try{registration.active?.postMessage('keepalive');}catch{}};
   setInterval(keepV2WorkerAlive,15000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
 }
 
-function probeStaticWispRelays(candidates,timeout=2200){
-  const urls=[...new Set(candidates.filter(Boolean))];
+function probeStaticWispRelay(url,timeout=2200){
   return new Promise(resolve=>{
-    let finished=false,remaining=urls.length;
-    const sockets=[];
-    const finish=selected=>{
-      if(finished)return;
-      finished=true;
+    let settled=false,socket=null,timer=0;
+    const finish=opened=>{
+      if(settled)return;
+      settled=true;
       clearTimeout(timer);
-      for(const entry of sockets){try{entry.socket.close();}catch{}}
-      resolve(selected||'');
+      if(opened&&socket){try{socket.close(1000,'Wisp relay probe complete');}catch{}}
+      resolve(opened?url:'');
     };
-    const timer=setTimeout(()=>finish(''),timeout);
-    if(!urls.length){finish('');return;}
-    urls.forEach(url=>{
-      let socket,settled=false;
-      const failed=()=>{
-        if(settled||finished)return;
-        settled=true;
-        remaining--;
-        if(remaining<=0)finish('');
-      };
-      try{
-        socket=new WebSocket(url);
-        sockets.push({url,socket});
-        socket.addEventListener('open',()=>{
-          if(settled||finished)return;
-          settled=true;
-          finish(url);
-        },{once:true});
-        socket.addEventListener('error',failed,{once:true});
-        socket.addEventListener('close',failed,{once:true});
-      }catch{failed();}
-    });
+    timer=setTimeout(()=>finish(false),timeout);
+    try{
+      socket=new WebSocket(url);
+      socket.addEventListener('open',()=>finish(true),{once:true});
+      socket.addEventListener('error',()=>finish(false),{once:true});
+      socket.addEventListener('close',()=>finish(false),{once:true});
+    }catch{finish(false);}
   });
+}
+async function probeStaticWispRelays(candidates,timeout=2200){
+  for(const url of [...new Set(candidates.filter(Boolean))]){
+    const selected=await probeStaticWispRelay(url,timeout);
+    if(selected)return selected;
+  }
+  return '';
 }
 async function checkWispPoolHealth(endpoint,timeout=1800){
   let healthUrl;
@@ -1945,30 +1971,35 @@ async function loadStaticWisp(){
   if(staticWispLoadPromise)return staticWispLoadPromise;
   staticWispLoadPromise=(async()=>{
     let configured='wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/';
+    let poolEnabled=true;
     try{
       const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
       if(response.ok){
-        const matches=[...(await response.text()).matchAll(/^WISP URL:\s*(wss:\/\/\S+)/gim)];
+        const configText=await response.text();
+        const matches=[...configText.matchAll(/^WISP URL:\s*(wss:\/\/\S+)/gim)];
         if(matches.length)configured=matches[0][1];
+        const enabled=configText.match(/^WISP POOL ENABLED:\s*(true|false)\s*$/im);
+        if(enabled)poolEnabled=enabled[1].toLowerCase()==='true';
       }
     }catch(error){
       logDiagnostic('Wisp relay config unavailable',error?.message||error);
     }
     const anura='wss://anura.pro/';
     const mercury='wss://wisp.mercurywork.shop/';
-    status(settings.relayMode==='auto'?'Checking Wisp relay pool…':'Checking selected Wisp relay…');
+    status(settings.relayMode==='auto'&&poolEnabled?'Checking Wisp relay pool…':'Checking selected Wisp relay…');
 
-    // Check the ordinary HTTPS health endpoint before opening a Wisp WebSocket.
-    // This avoids noisy failed WebSocket attempts while the new pool is not deployed.
-    if(settings.relayMode==='auto'&&await checkWispPoolHealth(configured)){
+    if(settings.relayMode==='auto'&&poolEnabled&&await checkWispPoolHealth(configured)){
       staticWisp=configured;
       logDiagnostic('Wisp relay pool ready',configured);
       return;
     }
     if(settings.relayMode==='auto'){
-      logDiagnostic('Wisp relay pool unavailable','Using direct Wisp fallback until all three Workers are online');
+      logDiagnostic(poolEnabled?'Wisp relay pool unavailable':'Wisp relay pool disabled',
+        poolEnabled?'Using direct Wisp fallback until all three Workers are online':'Using direct Wisp fallback until the Cloudflare router is deployed');
     }
 
+    // Probe one relay at a time so a successful connection is not accompanied
+    // by errors from a second socket that was opened only to race it.
     const candidates=settings.relayMode==='anura'?[anura]:
       settings.relayMode==='mercury'?[mercury]:[anura,mercury];
     const selected=await probeStaticWispRelays(candidates,2200);
@@ -2438,8 +2469,13 @@ async function changeRoute(key,value){
         await loadStaticWisp();
       }
       await switchTransport();
-      for(const t of tabs){if(t.frame)dropFrame(t);}
-      const t=currentTab();if(t?.url&&!isHomeVisible())await navigate(t.url,false);
+      const t=currentTab();
+      if(t?.url&&!isHomeVisible()){
+        if(t.frame)dropFrame(t);
+        t.busy=false;
+        t.pendingNavigationUrl='';
+        await navigate(t.url,false);
+      }
     }
   }catch(e){
     settings[key]=old;persist();
