@@ -1,0 +1,40 @@
+name: Site quality checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "games.html"
+      - "games-data-store.js"
+      - "global-utils.js"
+      - "index.html"
+      - "logo-games/index.js"
+      - "package.json"
+      - "tests/**"
+      - ".github/workflows/site-quality.yml"
+  pull_request:
+    paths:
+      - "games.html"
+      - "games-data-store.js"
+      - "global-utils.js"
+      - "index.html"
+      - "logo-games/index.js"
+      - "package.json"
+      - "tests/**"
+      - ".github/workflows/site-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node --check global-utils.js
+      - run: node --check games-data-store.js
