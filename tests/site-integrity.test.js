@@ -11,7 +11,7 @@ function readProjectFile(path) {
 }
 
 test('shared browser scripts parse without syntax errors', () => {
-  const scripts = ['global-utils.js', 'games-data-store.js', 'logo-games/index.js'];
+  const scripts = ['global-utils.js', 'games-data-store.js', 'games-page.js', 'logo-games/index.js'];
 
   for (const path of scripts) {
     assert.doesNotThrow(
@@ -21,28 +21,16 @@ test('shared browser scripts parse without syntax errors', () => {
   }
 });
 
-test('inline game page scripts parse without syntax errors', () => {
-  const html = readProjectFile('games.html');
-  const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(([, attributes, source]) => !/\bsrc\s*=/.test(attributes) && source.trim());
-
-  assert.ok(inlineScripts.length > 0, 'games.html should contain an inline application script');
-
-  inlineScripts.forEach(([, , source], index) => {
-    assert.doesNotThrow(
-      () => new vm.Script(source, { filename: `games.html:inline-${index + 1}` }),
-      `games.html inline script ${index + 1} should parse`
-    );
-  });
-});
-
-test('game storage loads before the game page application', () => {
+test('game page loads storage and shared utilities before its controller', () => {
   const html = readProjectFile('games.html');
   const storageScriptIndex = html.indexOf('games-data-store.js');
-  const applicationScriptIndex = html.indexOf('<script>');
+  const sharedUtilitiesIndex = html.indexOf('global-utils.js');
+  const applicationScriptIndex = html.indexOf('games-page.js');
 
   assert.ok(storageScriptIndex >= 0, 'games.html should load the storage module');
-  assert.ok(applicationScriptIndex > storageScriptIndex, 'the storage module must load before the inline game application');
+  assert.ok(sharedUtilitiesIndex > storageScriptIndex, 'shared utilities should load after the storage module');
+  assert.ok(applicationScriptIndex > sharedUtilitiesIndex, 'the game controller should load after its dependencies');
+  assert.equal(html.includes('<script>'), false, 'the game controller should not be embedded in the page markup');
 });
 
 test('release history has balanced list markup', () => {
