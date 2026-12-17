@@ -74,7 +74,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261217-epoxy-wisp-v1-compat-v1');
+  url.searchParams.set('humming-runtime', '20261217-epoxy-wisp-v1-compat-v2');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -2018,12 +2018,8 @@ async function loadStaticWisp(){
 
     // Probe one relay at a time so a successful connection is not accompanied
     // by errors from a second socket that was opened only to race it.
-    const autoOrder=settings.transport==='epoxy'?[mercury,anura]:[anura,mercury];
     const candidates=settings.relayMode==='anura'?[anura]:
-      settings.relayMode==='mercury'?[mercury]:autoOrder;
-    logDiagnostic('Wisp relay order',settings.relayMode==='auto'
-      ?settings.transport+': '+autoOrder.join(' then ')
-      :'manual: '+candidates[0]);
+      settings.relayMode==='mercury'?[mercury]:[anura,mercury];
     const selected=await probeStaticWispRelays(candidates,2200);
     if(selected){
       staticWisp=selected;
