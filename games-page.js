@@ -595,6 +595,17 @@
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
 
+      // Krillion is hosted on its official site, so launch its Part 5 entry page in a new tab.
+      // The Part 5 route then forwards to the official game without using the legacy root CDN.
+      if (game.externalLaunch === true) {
+        openGameTarget(
+          gameAssetUrl(game, requestedHtml),
+          game,
+          'Opened ' + game.title + ' from the Part 5 CDN.'
+        );
+        return;
+      }
+
       // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
       if (game.folder === 'Morrowind') {
         const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
