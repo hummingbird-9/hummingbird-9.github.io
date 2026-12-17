@@ -74,7 +74,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261217-epoxy-wisp-v1-compat-v2');
+  url.searchParams.set('humming-runtime', '20261217-epoxy-post-body-buffer-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
