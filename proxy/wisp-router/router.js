@@ -2,7 +2,11 @@
 // Service bindings forward the WebSocket upgrade directly; the router never reads
 // or modifies tunneled Wisp packets.
 const RELAY_BINDINGS = Object.freeze(["RELAY_ONE", "RELAY_TWO", "RELAY_THREE"]);
-let nextRelayIndex = Math.floor(Math.random() * RELAY_BINDINGS.length);
+function chooseRelayStart() {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return values[0] % RELAY_BINDINGS.length;
+}
 
 export default {
   async fetch(request, env) {
@@ -18,8 +22,8 @@ export default {
       });
     }
 
-    const start = nextRelayIndex;
-    nextRelayIndex = (nextRelayIndex + 1) % RELAY_BINDINGS.length;
+    // Isolates do not share mutable globals, so choose independently per connection.
+    const start = chooseRelayStart();
     let lastFailure = "No relay accepted the WebSocket upgrade.";
 
     // Each new Wisp session is assigned to the next backend. If a backend cannot

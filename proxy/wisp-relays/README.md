@@ -5,10 +5,10 @@ This deploys three private Wisp-RS backend Workers and one small public router.
 ## Layout
 
 - `hummingproxy-wisp-1`, `hummingproxy-wisp-2`, and `hummingproxy-wisp-3` run the same pinned Wisp-RS build.
-- `hummingproxy-wisp-router` is the only public relay URL. Its service bindings distribute new WebSocket sessions round-robin across the three backends and try another backend if the selected one cannot complete the WebSocket upgrade.
+- `hummingproxy-wisp-router` is the only public relay URL. Its service bindings distribute new WebSocket sessions across the three backends using a per-connection random starting backend, then try the remaining backends if an upgrade fails. This avoids depending on an isolate-local counter, which Cloudflare does not share globally.
 - The HummingProxy Settings panel keeps direct Anura and Mercury WebSocket choices for troubleshooting.
 
-The router returns a backend's WebSocket upgrade response unchanged. It does not inspect or buffer Wisp traffic. When a Wisp-RS session drains and closes (for example, with close code 1013 at its free-plan subrequest budget), a later Wisp connection is routed to the next backend. A live TCP stream is not migrated in place; requests using that stream can fail while the client opens a new connection.
+The router returns a backend's WebSocket upgrade response unchanged. It does not inspect or buffer Wisp traffic. A later Wisp connection gets a fresh backend choice and handshake failures are retried against the other backends. A live TCP stream is not migrated in place. Also, one HummingProxy client currently uses one multiplexed Wisp WebSocket at a time, so this pool spreads separate client sessions across backends; it does not split one client's individual TCP streams across all three Workers or detect a merely slow-but-open backend.
 
 ## Free-plan configuration
 

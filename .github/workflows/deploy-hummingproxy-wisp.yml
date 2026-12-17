@@ -52,6 +52,11 @@ jobs:
           cd "$RUNNER_TEMP/wisp-build"
           worker-build --release
 
+      - name: Check JavaScript syntax
+        run: |
+          node --check proxy/runtime/HummingProxy/app-runtime-v14.js
+          node --check proxy/wisp-router/router.js
+
       - name: Install Wrangler
         run: npm install --global wrangler@4
 

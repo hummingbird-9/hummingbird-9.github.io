@@ -1928,7 +1928,7 @@ async function loadStaticWisp(){
     try{
       const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
       if(response.ok){
-        const matches=[...(await response.text()).matchAll(/^WISP URL:\\s*(wss:\\/\\/\\S+)/gim)];
+        const matches=[...(await response.text()).matchAll(/^WISP URL:\s*(wss:\/\/\S+)/gim)];
         if(matches.length)configured=matches[0][1];
       }
     }catch(error){
