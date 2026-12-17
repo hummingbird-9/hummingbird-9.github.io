@@ -1,3 +1,5 @@
 # HummingProxy Wisp-RS pool entry point.
 # The router distributes new WebSocket sessions across three private Workers.
 WISP URL: wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/
+# Keep the router health check off until its Cloudflare Workers have been deployed.
+WISP POOL ENABLED: false
