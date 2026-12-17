@@ -1,0 +1,12 @@
+{
+  "name": "hummingproxy-wisp-relays",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "check": "node --check index.js"
+  },
+  "dependencies": {
+    "@cryosleep/wisp": "0.5.4"
+  }
+}

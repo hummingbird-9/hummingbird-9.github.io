@@ -1,4 +1,4 @@
-name: Deploy HummingProxy Wisp relay pool
+name: Deploy HummingProxy Wisp v2 relay pool
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   deploy:
-    name: Build and deploy the Wisp relay pool
+    name: Deploy the Wisp v2 relay pool
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -29,33 +29,15 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Rust and the WebAssembly target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
+      - name: Install the pinned Wisp v2 server
+        working-directory: proxy/wisp-relays
+        run: npm install --no-audit --no-fund
 
-      - name: Fetch the pinned Wisp-RS source
-        env:
-          WISP_RS_COMMIT: "c89125763cf789e743dd40c0008a3bb605dee5c2"
+      - name: Check Worker source
         run: |
-          git clone https://github.com/sriail/wisp-rs.git "$RUNNER_TEMP/wisp-rs"
-          git -C "$RUNNER_TEMP/wisp-rs" checkout "$WISP_RS_COMMIT"
-          mkdir -p "$RUNNER_TEMP/wisp-build"
-          cp -a "$RUNNER_TEMP/wisp-rs/." "$RUNNER_TEMP/wisp-build/"
-          cp proxy/wisp-relays/wrangler-1.toml "$RUNNER_TEMP/wisp-build/"
-          cp proxy/wisp-relays/wrangler-2.toml "$RUNNER_TEMP/wisp-build/"
-          cp proxy/wisp-relays/wrangler-3.toml "$RUNNER_TEMP/wisp-build/"
-
-      - name: Build Wisp-RS once
-        run: |
-          cargo install worker-build
-          cd "$RUNNER_TEMP/wisp-build"
-          worker-build --release
-
-      - name: Check JavaScript syntax
-        run: |
-          node --check proxy/runtime/HummingProxy/app-runtime-v14.js
+          node --check proxy/wisp-relays/index.js
           node --check proxy/wisp-router/router.js
+          node --check proxy/runtime/HummingProxy/app-runtime-v14.js
 
       - name: Install Wrangler
         run: npm install --global wrangler@4
@@ -67,7 +49,7 @@ jobs:
             exit 1
           fi
 
-          cd "$RUNNER_TEMP/wisp-build"
+          cd proxy/wisp-relays
           wrangler deploy --config wrangler-1.toml
           wrangler deploy --config wrangler-2.toml
           wrangler deploy --config wrangler-3.toml
