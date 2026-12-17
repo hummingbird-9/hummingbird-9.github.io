@@ -1,0 +1,783 @@
+  (() => {
+    'use strict';
+
+    const gameStore = window.HummingbirdGameStore;
+    const SITE_SETTINGS_KEY = gameStore.keys.sitePreferences;
+
+    // The catalog stays on the existing CDN control plane during migration.
+    // Game folders tagged with cdnPart are fetched directly from their matching static-asset Worker.
+    const LEGACY_GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
+    const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
+      'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
+    ));
+    // Covers use the game's assigned CDN partition first, then the legacy CDN's
+    // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
+    const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
+    const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
+    const PAGE_SIZE = 100;
+
+    // Do not show repository infrastructure as a playable game, even from an old saved catalog.
+    const HIDDEN_GAME_FOLDERS = new Set(['cloudflare', 'PolyTrack  0.6.3 Ranked']);
+    function isDisplayableGame(game) {
+      return !!game && typeof game.folder === 'string' && !!game.folder &&
+        !HIDDEN_GAME_FOLDERS.has(game.folder);
+    }
+
+    const container = document.getElementById('container');
+    const searchBar = document.getElementById('searchBar');
+    const statusElement = document.getElementById('gamesStatus');
+    const totalElement = document.getElementById('gamesTotal');
+    const htmlSelector = document.getElementById('htmlSelector');
+    const viewer = document.getElementById('gameViewer');
+    const viewerTitle = document.getElementById('gameViewerTitle');
+    const gameFrameContainer = document.getElementById('gameFrameWrap');
+    const sortSelect = document.getElementById('gamesSort');
+    const searchForm = document.getElementById('gameSearchForm');
+    const pagination = document.getElementById('gamesPagination');
+    const loadMoreButton = document.getElementById('loadMoreGames');
+    const paginationStatus = document.getElementById('gamesPaginationStatus');
+    const gameAccessModeSelect = document.getElementById('gameAccessMode');
+
+    let gameAccessMode = gameStore.readAccessMode();
+    if (gameAccessModeSelect) gameAccessModeSelect.value = gameAccessMode;
+
+    let games = [];
+    let visibleGames = [];
+    let currentLimit = PAGE_SIZE;
+    let bookmarks = loadBookmarks();
+    let recentlyPlayed = loadRecentlyPlayed();
+    let showRecentlyPlayedGames = loadShowRecentlyPlayedSetting();
+    let activeSearchQuery = '';
+    let restoredGameFromAddress = false;
+    let sortMode = 'az';
+    let activeGame = null;
+    let activeHtml = 'index.html';
+    let activeLoadToken = 0;
+    let isLoading = false;
+
+    function encodePath(path) {
+      return String(path).split('/').map(part => encodeURIComponent(part)).join('/');
+    }
+
+    function gameFilesRoot(game) {
+      const rawPart = game && (game.cdnPart ?? game.cdn_part);
+      const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
+      const partReady = game && (
+        game.cdnPartReady === true || game.cdn_part_ready === true ||
+        // Keep compatibility with older catalogs that only listed already-deployed parts.
+        (game.cdnPartReady == null && game.cdn_part_ready == null && rawPart != null)
+      );
+      if (partReady && Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length) {
+        return CDN_PART_ROOTS[part - 1];
+      }
+      // Keep using the legacy CDN until the assigned Worker has all files and verified routes.
+      return LEGACY_GAME_FILES_ROOT;
+    }
+
+    function gameAssetUrl(game, relativePath) {
+      const filePath = String(relativePath || '').split('/').filter(Boolean).join('/');
+      return gameFilesRoot(game) + encodePath(game.folder + '/' + filePath);
+    }
+
+    const GAME_PROXY_LAUNCH_PREFIX = 'hummingbird-gameproxy-launch-v1:';
+
+    function saveGameProxyLaunch(game, file) {
+      try {
+        localStorage.setItem(GAME_PROXY_LAUNCH_PREFIX + game.folder, JSON.stringify({
+          folder: game.folder,
+          title: game.title,
+          root: gameFilesRoot(game)
+        }));
+      } catch (error) {
+        console.warn('Could not save the local game-proxy launch address:', error);
+      }
+    }
+
+    function gameProxyPageUrl(game, file) {
+      const page = new URL('proxy/GameProxy/', window.location.href);
+      const selectedFile = file || 'index.html';
+      saveGameProxyLaunch(game, selectedFile);
+      page.search = '?' + encodeURIComponent(game.folder) +
+        (selectedFile !== 'index.html' ? '&file=' + encodeURIComponent(selectedFile) : '');
+      return page.href;
+    }
+
+    function openGameTarget(target, game, successMessage) {
+      const popup = window.open(target, '_blank');
+      if (!popup) {
+        setStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
+        return false;
+      }
+      try { popup.opener = null; } catch (_) {}
+      if (game) recordRecentlyPlayed(game);
+      if (successMessage) setStatus(successMessage);
+      return true;
+    }
+
+    function gameUrl(game, htmlFile) {
+      const file = htmlFile || 'index.html';
+      const url = gameAssetUrl(game, file);
+
+      if (file === 'index.html') {
+        const entryVersions = {
+          'Among Us': 'amongus-direct-2',
+          'Kindergarten 1': 'kindergarten-1-progress-1',
+          'Kindergarten 2': 'kindergarten-2-progress-1',
+          'Kindergarten 3': 'kindergarten-3-progress-1'
+        };
+        if (entryVersions[game.folder]) return url + '?v=' + entryVersions[game.folder];
+      }
+      return url;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function humanizeFolder(folder) {
+      return folder
+        .replace(/[-_]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b([a-z])/g, letter => letter.toUpperCase());
+    }
+
+    function updateSearchUrl() {
+      const url = new URL(window.location.href);
+      const query = activeSearchQuery;
+      if (query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+      window.history.replaceState({ ...(window.history.state || {}), activeGame: activeGame ? activeGame.folder : null }, '', url.pathname + url.search + url.hash);
+    }
+
+    function loadBookmarks() {
+      return gameStore.readBookmarks();
+    }
+
+    function saveBookmarks() {
+      if (!gameStore.writeBookmarks(bookmarks)) {
+        console.warn('Could not save game bookmarks.');
+        setStatus('Bookmarks could not be saved. Check your browser storage settings.');
+      }
+    }
+
+    function loadRecentlyPlayed() {
+      return gameStore.readRecentlyPlayed();
+    }
+
+    function loadShowRecentlyPlayedSetting() {
+      return gameStore.shouldShowRecentlyPlayed();
+    }
+
+    function recordRecentlyPlayed(game) {
+      recentlyPlayed = gameStore.recordRecentlyPlayed(game.folder);
+    }
+
+    function updateBookmarkButton(button, game) {
+      const saved = bookmarks.has(game.folder);
+      button.classList.toggle('is-bookmarked', saved);
+      button.setAttribute('aria-pressed', saved ? 'true' : 'false');
+      button.setAttribute('aria-label', (saved ? 'Remove bookmark for ' : 'Bookmark ') + game.title);
+      button.title = saved ? 'Remove bookmark' : 'Bookmark game';
+      button.textContent = saved ? '★' : '☆';
+    }
+
+    function toggleBookmark(game, button) {
+      if (bookmarks.has(game.folder)) bookmarks.delete(game.folder);
+      else bookmarks.add(game.folder);
+      saveBookmarks();
+      updateBookmarkButton(button, game);
+      applySearch();
+    }
+
+
+    function updateTotals() {
+      const shown = Math.min(currentLimit, visibleGames.length);
+      totalElement.textContent = `${visibleGames.length} matching games`;
+      pagination.hidden = visibleGames.length <= shown;
+      paginationStatus.textContent = `Showing ${shown} of ${visibleGames.length}. Only ${PAGE_SIZE} cards are added at a time.`;
+      loadMoreButton.textContent = `Load ${Math.min(PAGE_SIZE, visibleGames.length - shown)} more`;
+    }
+
+    function applySearch() {
+      currentLimit = PAGE_SIZE;
+      const query = activeSearchQuery;
+      visibleGames = games.filter(game =>
+        !query || game.searchText.includes(query)
+      );
+      visibleGames.sort((a, b) => {
+        if (sortMode === 'za') return b.title.localeCompare(a.title, undefined, { numeric: true, sensitivity: 'base' });
+        if (sortMode === 'recent') {
+          const aIndex = recentlyPlayed.indexOf(a.folder);
+          const bIndex = recentlyPlayed.indexOf(b.folder);
+          return (aIndex < 0 ? Infinity : aIndex) - (bIndex < 0 ? Infinity : bIndex) ||
+            a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+      });
+      renderGames();
+      updateSearchUrl();
+    }
+
+    function makeCard(game) {
+      const card = document.createElement('article');
+      card.className = 'game-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', 'Play ' + game.title);
+
+      const thumbnail = document.createElement('div');
+      thumbnail.className = 'game-thumbnail-wrap';
+      const addCoverPlaceholder = () => {
+        if (thumbnail.querySelector('.game-thumbnail-placeholder')) return;
+        const fallback = document.createElement('div');
+        fallback.className = 'game-thumbnail-placeholder';
+        fallback.textContent = game.title.slice(0, 1).toUpperCase();
+        thumbnail.prepend(fallback);
+      };
+
+      // An empty path in a complete manifest means this game has no cover.
+      // Show the letter placeholder directly instead of requesting a known-missing cover.png.
+      const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
+      const coverKnownMissing = game.coverManifestKnown === true && !declaredCoverPath;
+      if (coverKnownMissing) {
+        addCoverPlaceholder();
+      } else {
+        // Use the exact cover filename recorded in the CDN catalog (for example, cover.webp).
+        const img = document.createElement('img');
+        img.className = 'game-thumbnail';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = game.title + ' cover';
+        const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
+        const legacyCoverPart = game.cdnPart ?? game.cdn_part;
+        const rawCoverPart = game.coverPart ?? game.cover_part ?? legacyCoverPart ?? '';
+        const configuredCoverPart = Number(String(rawCoverPart).replace(/^pt/i, ''));
+        const coverPartReady = game.coverPartReady === true || game.cover_part_ready === true ||
+          (game.coverPart == null && game.cover_part == null && legacyCoverPart != null);
+        const coverCandidates = [];
+        // Never request a partitioned cover until its Worker has been fully deployed and verified.
+        if (coverPartReady && Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
+          coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
+        }
+        // The legacy CDN resolves unmigrated files from their configured Pages project
+        // or from hummingbird-9/games on GitHub.
+        coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
+        // Last-resort direct source for covers that are still in the public Games repo.
+        coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
+
+        let nextCoverCandidate = 0;
+        img.onerror = () => {
+          if (nextCoverCandidate < coverCandidates.length) {
+            img.src = coverCandidates[nextCoverCandidate++];
+            return;
+          }
+          img.remove();
+          addCoverPlaceholder();
+        };
+        thumbnail.appendChild(img);
+        img.src = coverCandidates[nextCoverCandidate++];
+      }
+
+      const bookmarkButton = document.createElement('button');
+      bookmarkButton.type = 'button';
+      bookmarkButton.className = 'game-bookmark-btn';
+      bookmarkButton.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleBookmark(game, bookmarkButton);
+      });
+      updateBookmarkButton(bookmarkButton, game);
+      card.appendChild(bookmarkButton);
+      card.appendChild(thumbnail);
+
+      const heading = document.createElement('h3');
+      heading.textContent = game.title;
+      card.appendChild(heading);
+
+      if (game.htmlFiles.length > 1) {
+        const description = document.createElement('p');
+        description.textContent = game.htmlFiles.length + ' HTML files';
+        card.appendChild(description);
+      }
+
+      const folder = document.createElement('span');
+      folder.className = 'game-folder-name';
+      folder.textContent = game.folder + '/';
+      card.appendChild(folder);
+
+      card.addEventListener('click', event => {
+        if (event.target.closest('.game-bookmark-btn')) return;
+        openGame(game);
+      });
+      card.addEventListener('keydown', event => {
+        if (event.target !== card) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openGame(game);
+        }
+      });
+      return card;
+    }
+
+    function renderGames() {
+      container.replaceChildren();
+      const fragment = document.createDocumentFragment();
+      const bookmarked = visibleGames.filter(game => bookmarks.has(game.folder));
+      const pageGames = visibleGames.slice(0, currentLimit);
+
+      if (bookmarked.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'games-group-heading';
+        heading.textContent = 'Bookmarked games';
+        fragment.appendChild(heading);
+        bookmarked.slice(0, currentLimit).forEach(game => fragment.appendChild(makeCard(game)));
+      }
+      const recentGames = showRecentlyPlayedGames
+        ? visibleGames.filter(game => recentlyPlayed.includes(game.folder)).slice(0, 8)
+        : [];
+      if (recentGames.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'games-group-heading';
+        heading.textContent = 'Recently played';
+        fragment.appendChild(heading);
+        recentGames.forEach(game => fragment.appendChild(makeCard(game)));
+      }
+      if (pageGames.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'games-group-heading';
+        heading.textContent = 'All games';
+        fragment.appendChild(heading);
+        pageGames.forEach(game => fragment.appendChild(makeCard(game)));
+      }
+      if (!visibleGames.length) {
+        const empty = document.createElement('p');
+        empty.id = 'gamesEmpty';
+        empty.textContent = games.length
+          ? 'No games match that search.'
+          : 'No game folders containing an index.html were found.';
+        fragment.appendChild(empty);
+      }
+      container.appendChild(fragment);
+      updateTotals();
+      if (!games.length) totalElement.textContent = '';
+    }
+
+    function setStatus(message) {
+      statusElement.textContent = message;
+      statusElement.hidden = !message;
+    }
+
+
+    let zipLibraryPromise = null;
+    function loadZipLibrary() {
+      if (window.JSZip) return Promise.resolve(window.JSZip);
+      if (!zipLibraryPromise) {
+        zipLibraryPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+          script.onload = () => window.JSZip ? resolve(window.JSZip) : reject(new Error('ZIP library did not initialize.'));
+          script.onerror = () => reject(new Error('Could not load the ZIP library. Check your connection and try again.'));
+          document.head.appendChild(script);
+        });
+      }
+      return zipLibraryPromise;
+    }
+
+    async function fetchGameFileList(game) {
+      const response = await fetch(gameFilesRoot(game) + '.cdn/file-list/' + encodeURIComponent(game.folder), {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!response.ok) {
+        throw new Error('Could not load ' + game.title + ' file list from the Cloudflare CDN (HTTP ' + response.status + ').');
+      }
+      const data = await response.json();
+      if (!data || !Array.isArray(data.files)) {
+        throw new Error('The Cloudflare CDN returned an unexpected file list.');
+      }
+      return data.files;
+    }
+
+    async function downloadGame(game, button) {
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      try {
+        if (!Array.isArray(game.files) || !game.files.length) game.files = await fetchGameFileList(game);
+        if (!game.files.length) throw new Error('No files were found in this game folder.');
+        const JSZip = await loadZipLibrary();
+        const zip = new JSZip();
+        const files = game.files.slice();
+        let completed = 0;
+        let next = 0;
+        let failed = [];
+        button.textContent = 'Preparing 0/' + files.length;
+        async function worker() {
+          while (next < files.length) {
+            const index = next++;
+            const item = files[index];
+            try {
+              const response = await fetch(gameAssetUrl(game, item.path));
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              const data = await response.arrayBuffer();
+              zip.file(item.path, data);
+            } catch (error) {
+              failed.push(item.path + ' (' + error.message + ')');
+            }
+            completed++;
+            button.textContent = 'Files ' + completed + '/' + files.length;
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(5, files.length) }, () => worker()));
+        if (failed.length) throw new Error(failed.length + ' file(s) could not be downloaded. First: ' + failed[0]);
+        button.textContent = 'Building ZIP…';
+        const blob = await zip.generateAsync(
+          { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } },
+          progress => { button.textContent = 'Zipping ' + Math.round(progress.percent) + '%'; }
+        );
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = game.folder.replace(/[^a-z0-9._-]+/gi, '-') + '.zip';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        setStatus('Downloaded ' + game.title + ' (' + files.length + ' files).');
+      } catch (error) {
+        console.error('Game download failed:', error);
+        alert('Could not download ' + game.title + ': ' + error.message);
+      } finally {
+        // Do not retain this game's full file tree after the one-shot ZIP operation.
+        delete game.files;
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    }
+
+    async function loadGames(forceRefresh = false) {
+      if (isLoading) return;
+      isLoading = true;
+      const cached = gameStore.readCatalogCache();
+
+      if (cached && Array.isArray(cached.games) && cached.games.length) {
+        games = cached.games.filter(isDisplayableGame);
+        applySearch();
+      }
+
+      setStatus('Loading the game catalog from the Cloudflare CDN…');
+      if (!cached || !Array.isArray(cached.games)) totalElement.textContent = 'Loading…';
+      try {
+        const response = await fetch(CATALOG_URL, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('Cloudflare CDN returned HTTP ' + response.status + '.');
+        const data = await response.json();
+        if (!data || !Array.isArray(data.games)) {
+          throw new Error('The Cloudflare CDN returned an invalid game catalog.');
+        }
+
+        games = data.games
+          .filter(isDisplayableGame)
+          .map(game => {
+            const title = typeof game.title === 'string' && game.title
+              ? game.title : humanizeFolder(game.folder);
+            return {
+              ...game,
+              title,
+              htmlFiles: Array.isArray(game.htmlFiles) && game.htmlFiles.length
+                ? game.htmlFiles : ['index.html'],
+              coverPath: typeof game.coverPath === 'string' ? game.coverPath : '',
+              coverManifestKnown: game.coverManifestKnown === true,
+              searchText: typeof game.searchText === 'string'
+                ? game.searchText.toLowerCase()
+                : (game.folder + ' ' + title).toLowerCase()
+            };
+          });
+
+        const compactGames = games.map(({ files, ...game }) => game);
+        if (!gameStore.writeCatalogCache({ savedAt: Date.now(), games: compactGames })) {
+          console.warn('Game list loaded, but could not cache it.');
+        }
+
+        applySearch();
+        setStatus('');
+        openGameFromAddress();
+      } catch (error) {
+        console.error('Game catalog load failed:', error);
+        if (cached && Array.isArray(cached.games) && cached.games.length) {
+          games = cached.games.filter(isDisplayableGame);
+          applySearch();
+          setStatus('Could not refresh the CDN catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN.');
+          openGameFromAddress();
+        } else {
+          games = [];
+          visibleGames = [];
+          renderGames();
+          setStatus('Could not load the game catalog from the Cloudflare CDN: ' + error.message);
+        }
+      } finally {
+        isLoading = false;
+      }
+    }
+
+    function setHtmlChoices(game) {
+      htmlSelector.replaceChildren();
+      game.htmlFiles.forEach(file => {
+        const option = document.createElement('option');
+        option.value = file;
+        option.textContent = file;
+        htmlSelector.appendChild(option);
+      });
+      htmlSelector.disabled = false;
+      htmlSelector.title = game.htmlFiles.length > 1
+        ? 'Choose which HTML file to play for this game'
+        : 'This game has one entry point: index.html';
+      htmlSelector.value = game.htmlFiles[0] || 'index.html';
+    }
+
+    function createGameFrame() {
+      const oldFrame = document.getElementById('gameFrame');
+      if (oldFrame) oldFrame.remove();
+      const frame = document.createElement('iframe');
+      frame.id = 'gameFrame';
+      frame.title = activeGame ? activeGame.title : 'Selected game';
+      frame.allow = 'autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
+      gameFrameContainer.appendChild(frame);
+      return frame;
+    }
+
+    function loadActiveHtml() {
+      if (!activeGame) return;
+      const game = activeGame;
+      activeHtml = htmlSelector.value || 'index.html';
+      updateGameAddress(game, activeHtml);
+      const frame = createGameFrame();
+
+      // Anura mode uses a dedicated, game-only player page with Scramjet handling
+      // every game request over wss://anura.pro/. It keeps this same player surface.
+      // Direct mode loads the game's real URL, preserving relative assets and workers.
+      frame.src = gameAccessMode === 'anura'
+        ? gameProxyPageUrl(game, activeHtml)
+        : gameUrl(game, activeHtml);
+    }
+
+    function updateGameAddress(game, htmlFile) {
+      const url = new URL(window.location.href);
+      if (game) {
+        url.searchParams.set('game', game.folder);
+        if (htmlFile && htmlFile !== 'index.html') url.searchParams.set('file', htmlFile);
+        else url.searchParams.delete('file');
+      } else {
+        url.searchParams.delete('game');
+        url.searchParams.delete('file');
+      }
+      // Keep one history entry for the page instead of pushing every game launch.
+      window.history.replaceState({ ...(window.history.state || {}), activeGame: game ? game.folder : null }, '', url.pathname + url.search + url.hash);
+    }
+
+    function openGameFromAddress() {
+      if (restoredGameFromAddress) return;
+      const params = new URLSearchParams(window.location.search);
+      const folder = params.get('game');
+      if (!folder) return;
+      const game = games.find(item => item.folder === folder);
+      if (!game) return;
+      restoredGameFromAddress = true;
+      openGame(game, params.get('file'));
+    }
+
+    function openGame(game, requestedFile) {
+      const requestedHtml = requestedFile && game.htmlFiles.includes(requestedFile)
+        ? requestedFile
+        : (game.htmlFiles[0] || 'index.html');
+
+      // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
+      if (game.folder === 'Morrowind') {
+        const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
+        openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from the Cloudflare CDN.');
+        return;
+      }
+
+      // Both access modes use the same in-page game player; only the source frame changes.
+      recordRecentlyPlayed(game);
+      activeGame = game;
+      activeHtml = requestedHtml;
+      viewerTitle.textContent = game.title;
+      setHtmlChoices(game);
+      if (requestedFile && game.htmlFiles.includes(requestedFile)) {
+        htmlSelector.value = requestedFile;
+        activeHtml = requestedFile;
+      }
+      updateGameAddress(game, activeHtml);
+      applySearch();
+      document.body.classList.add('game-viewer-open');
+      window.HBMovingBackgrounds?.pause?.();
+      viewer.classList.add('is-open');
+      viewer.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      loadActiveHtml();
+      document.getElementById('closeGame').focus();
+    }
+
+    function openGameInAboutBlank() {
+      if (!activeGame) return;
+      const file = htmlSelector.value || activeHtml || 'index.html';
+      // A new Anura tab uses the dedicated game-only proxy player, never the HummingProxy browser UI.
+      const target = gameAccessMode === 'anura'
+        ? gameProxyPageUrl(activeGame, file)
+        : gameUrl(activeGame, file);
+      openGameTarget(
+        target,
+        null,
+        gameAccessMode === 'anura'
+          ? 'Opened ' + activeGame.title + ' in the Anura game proxy.'
+          : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.'
+      );
+    }
+
+    function closeGame() {
+      updateGameAddress(null);
+      viewer.classList.remove('is-open');
+      viewer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('game-viewer-open');
+      document.body.style.overflow = '';
+      activeGame = null;
+      activeLoadToken++;
+      const frame = document.getElementById('gameFrame');
+      if (frame) {
+        frame.src = 'about:blank';
+        frame.remove();
+      }
+      htmlSelector.replaceChildren();
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'HTML file — open a game first';
+      htmlSelector.appendChild(option);
+      htmlSelector.disabled = true;
+      htmlSelector.title = 'Choose a game first';
+      window.HBMovingBackgrounds?.resume?.();
+    }
+
+
+    if (gameAccessModeSelect) {
+      gameAccessModeSelect.addEventListener('change', () => {
+        gameAccessMode = gameAccessModeSelect.value === 'anura' ? 'anura' : 'direct';
+        gameStore.writeAccessMode(gameAccessMode);
+        if (activeGame) loadActiveHtml();
+      });
+    }
+
+    document.getElementById('refreshGames').addEventListener('click', () => loadGames(true));
+    let searchDebounceTimer = null;
+
+    function runGameSearch() {
+      activeSearchQuery = searchBar.value.trim().toLowerCase();
+      applySearch();
+    }
+
+    // Search automatically half a second after the user stops typing.
+    searchBar.addEventListener('input', () => {
+      if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDebounceTimer = null;
+        runGameSearch();
+      }, 500);
+    });
+
+    // Keep Enter and the Search button as immediate-submit shortcuts.
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (searchDebounceTimer !== null) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+      }
+      runGameSearch();
+    });
+    sortSelect.addEventListener('change', () => {
+      sortMode = sortSelect.value;
+      applySearch();
+    });
+    function syncRecentGamesPreference() {
+      const nextValue = loadShowRecentlyPlayedSetting();
+      if (nextValue === showRecentlyPlayedGames) return;
+      showRecentlyPlayedGames = nextValue;
+      renderGames();
+    }
+    window.addEventListener('hummingbird-settings-updated', event => {
+      showRecentlyPlayedGames = event.detail?.showRecentlyPlayed === true;
+      renderGames();
+    });
+    window.addEventListener('storage', event => {
+      if (event.key === SITE_SETTINGS_KEY) syncRecentGamesPreference();
+    });
+    searchBar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && searchBar.value) {
+        searchBar.value = '';
+        if (searchDebounceTimer !== null) {
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = null;
+        }
+        activeSearchQuery = '';
+        applySearch();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const editing = target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (event.key === '/' && !editing && !viewer.classList.contains('is-open')) {
+        event.preventDefault();
+        searchBar.focus();
+      }
+    });
+    let autoLoadBusy = false;
+    let scrollCheckFrame = 0;
+
+    function loadNextGamesPage() {
+      if (autoLoadBusy || currentLimit >= visibleGames.length) return;
+      autoLoadBusy = true;
+      currentLimit = Math.min(currentLimit + PAGE_SIZE, visibleGames.length);
+      renderGames();
+      requestAnimationFrame(() => {
+        autoLoadBusy = false;
+        checkGamesBottom();
+      });
+    }
+
+    function checkGamesBottom() {
+      if (scrollCheckFrame) return;
+      scrollCheckFrame = requestAnimationFrame(() => {
+        scrollCheckFrame = 0;
+        if (autoLoadBusy || pagination.hidden || currentLimit >= visibleGames.length) return;
+        const documentHeight = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight
+        );
+        const distanceToBottom = documentHeight - (window.scrollY + window.innerHeight);
+        if (distanceToBottom <= 100) loadNextGamesPage();
+      });
+    }
+
+    loadMoreButton.addEventListener('click', loadNextGamesPage);
+    window.addEventListener('scroll', checkGamesBottom, { passive: true });
+    window.addEventListener('resize', checkGamesBottom);
+    htmlSelector.addEventListener('change', loadActiveHtml);
+    document.getElementById('closeGame').addEventListener('click', closeGame);
+    document.getElementById('aboutBlankGame').addEventListener('click', openGameInAboutBlank);
+    document.getElementById('downloadActiveGame').addEventListener('click', event => {
+      if (activeGame) downloadGame(activeGame, event.currentTarget);
+    });
+    viewer.addEventListener('click', event => { if (event.target === viewer) closeGame(); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && viewer.classList.contains('is-open')) closeGame();
+    });
+
+    const initialQuery = new URLSearchParams(window.location.search).get('q') || '';
+    searchBar.value = initialQuery;
+    activeSearchQuery = initialQuery.trim().toLowerCase();
+    loadGames(false);
+  })();
