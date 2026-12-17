@@ -160,12 +160,12 @@
 
     const container = document.getElementById('container');
     const searchBar = document.getElementById('searchBar');
-    const statusEl = document.getElementById('gamesStatus');
-    const totalEl = document.getElementById('gamesTotal');
+    const statusElement = document.getElementById('gamesStatus');
+    const totalElement = document.getElementById('gamesTotal');
     const htmlSelector = document.getElementById('htmlSelector');
     const viewer = document.getElementById('gameViewer');
     const viewerTitle = document.getElementById('gameViewerTitle');
-    const frameWrap = document.getElementById('gameFrameWrap');
+    const gameFrameContainer = document.getElementById('gameFrameWrap');
     const sortSelect = document.getElementById('gamesSort');
     const searchForm = document.getElementById('gameSearchForm');
     const pagination = document.getElementById('gamesPagination');
@@ -330,7 +330,7 @@
 
     function updateTotals() {
       const shown = Math.min(currentLimit, visibleGames.length);
-      totalEl.textContent = `${visibleGames.length} matching games`;
+      totalElement.textContent = `${visibleGames.length} matching games`;
       pagination.hidden = visibleGames.length <= shown;
       paginationStatus.textContent = `Showing ${shown} of ${visibleGames.length}. Only ${PAGE_SIZE} cards are added at a time.`;
       loadMoreButton.textContent = `Load ${Math.min(PAGE_SIZE, visibleGames.length - shown)} more`;
@@ -497,12 +497,12 @@
       }
       container.appendChild(fragment);
       updateTotals();
-      if (!games.length) totalEl.textContent = '';
+      if (!games.length) totalElement.textContent = '';
     }
 
     function setStatus(message) {
-      statusEl.textContent = message;
-      statusEl.hidden = !message;
+      statusElement.textContent = message;
+      statusElement.hidden = !message;
     }
 
 
@@ -603,7 +603,7 @@
       }
 
       setStatus('Loading the game catalog from the Cloudflare CDN…');
-      if (!cached || !Array.isArray(cached.games)) totalEl.textContent = 'Loading…';
+      if (!cached || !Array.isArray(cached.games)) totalElement.textContent = 'Loading…';
       try {
         const response = await fetch(CATALOG_URL, {
           headers: { Accept: 'application/json' },
@@ -681,7 +681,7 @@
       frame.id = 'gameFrame';
       frame.title = activeGame ? activeGame.title : 'Selected game';
       frame.allow = 'autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
-      frameWrap.appendChild(frame);
+      gameFrameContainer.appendChild(frame);
       return frame;
     }
 
