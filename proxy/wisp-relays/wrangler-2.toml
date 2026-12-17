@@ -1,0 +1,17 @@
+name = "hummingproxy-wisp-2"
+main = "build/index.js"
+account_id = "0d9d4d7ac23ec7333433fccc741c91d9"
+compatibility_date = "2026-11-25"
+# Backend workers are only reachable through the router's service bindings.
+workers_dev = false
+
+[observability]
+enabled = true
+
+[vars]
+FETCH_HEADS = "4"
+CONNECT_HEADS = "3"
+STREAM_BUFFER_PACKETS = "128"
+SUBREQUEST_SOFT_LIMIT = "47"
+CPU_UNITS_SOFT = "16000"
+PATH_PREFIX = "/"

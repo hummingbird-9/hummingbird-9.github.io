@@ -1,4 +1,4 @@
-// HummingProxy runtime v16: default Pages to the bundled stable Scramjet 2.1.0 build.
+// HummingProxy runtime v17: add a 3-worker Cloudflare Wisp relay pool with direct fallbacks.
 // HummingProxy runtime v14: keep in-session history when persistent-history saving is disabled.
 // HummingProxy runtime v13: session navigation history works independently of persistent-history opt-in.
 // HummingProxy runtime v12. Kept outside /HummingEngine because the Pages sync workflow replaces that generated directory.
@@ -7,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',relayMode:'auto',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -16,6 +16,7 @@ if(!['top','left','right','bottom'].includes(settings.tabLayout))settings.tabLay
 if (!['google','duckduckgo','firefox'].includes(settings.engine)) settings.engine='google';
 if (!['1','2','2-stable','static'].includes(settings.scramjetVersion)) settings.scramjetVersion='2';
 if (!['libcurl','epoxy'].includes(settings.transport)) settings.transport='libcurl';
+if (!['auto','anura','mercury'].includes(settings.relayMode)) settings.relayMode='auto';
 if (typeof settings.newTabUseSiteColors !== 'boolean') settings.newTabUseSiteColors=true;
 if (!['gradient','solid','image'].includes(settings.newTabStyle)) settings.newTabStyle='gradient';
 if (!['midnight','ocean','forest','sunset','slate','violet'].includes(settings.newTabPreset)) settings.newTabPreset='';
@@ -896,7 +897,12 @@ function resolveUrl(input) {
   if(/^[^\s/]+\.[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/i.test(v))return new URL('https://'+v).href;
   return searchUrls[settings.engine](v);
 }
-function route(){const url=settings.tor?torEndpoint:(isPagesHost?staticWisp:`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}${appPath('/wisp/')}`);return {name:settings.transport,url};}
+function selectedStaticWisp(){
+  if(settings.relayMode==='anura')return 'wss://anura.pro/';
+  if(settings.relayMode==='mercury')return 'wss://wisp.mercurywork.shop/';
+  return staticWisp;
+}
+function route(){const url=settings.tor?torEndpoint:(isPagesHost?selectedStaticWisp():`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}${appPath('/wisp/')}`);return {name:settings.transport,url};}
 async function switchTransport(){
   if(settings.tor&&!torEndpoint)throw Error('Tor is not available on this server');
   const {name,url}=runtimeEngine==='static'&&!settings.tor?{name:settings.transport,url:staticWisp}:route();
@@ -1702,7 +1708,7 @@ function waitForWorker(registration,timeout=18000){
 }
 async function init(){
   if(booting)return;booting=true;
-  $('engine').value=settings.engine;$('transport').value=settings.transport;$('adblock').checked=settings.adblock;syncAppearanceControls();
+  $('engine').value=settings.engine;$('transport').value=settings.transport;if($('relayMode'))$('relayMode').value=settings.relayMode;$('adblock').checked=settings.adblock;syncAppearanceControls();
   $('pathSearch').checked=settings.pathSearch===true;$('proxyOnly').checked=settings.proxyOnly===true;$('historyEnabled').checked=settings.historyEnabled===true;updateCustomSearchUrl();
   drawBookmarks();
   if(isPagesHost){
@@ -1918,25 +1924,33 @@ function probeStaticWispRelays(candidates,timeout=2200){
 async function loadStaticWisp(){
   if(staticWispLoadPromise)return staticWispLoadPromise;
   staticWispLoadPromise=(async()=>{
-    let configured='';
+    let configured='wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/';
     try{
-      const response=await fetch(appPath('/static/wisp.txt'),{cache:'force-cache'});
+      const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
       if(response.ok){
-        const match=(await response.text()).match(/WISP URL:\s*(\S+)/i);
-        if(match&&/^wss:\/\//i.test(match[1]))configured=match[1];
+        const matches=[...(await response.text()).matchAll(/^WISP URL:\\s*(wss:\\/\\/\\S+)/gim)];
+        if(matches.length)configured=matches[0][1];
       }
     }catch(error){
       logDiagnostic('Wisp relay config unavailable',error?.message||error);
     }
-    const candidates=[...new Set([configured,'wss://anura.pro/','wss://wisp.mercurywork.shop/'].filter(Boolean))];
-    status('Checking proxy relay…');
-    const selected=await probeStaticWispRelays(candidates,2200);
+    const anura='wss://anura.pro/';
+    const mercury='wss://wisp.mercurywork.shop/';
+    const candidates=settings.relayMode==='anura'?[anura]:
+      settings.relayMode==='mercury'?[mercury]:[configured,anura,mercury];
+    status(settings.relayMode==='auto'?'Checking 3-worker Wisp relay…':'Checking selected Wisp relay…');
+    let selected='';
+    for(const candidate of [...new Set(candidates)]){
+      selected=await probeStaticWispRelays([candidate],2200);
+      if(selected)break;
+      logDiagnostic('Wisp relay unavailable',candidate);
+    }
     if(selected){
       staticWisp=selected;
       logDiagnostic('Wisp relay selected',selected);
     }else{
-      staticWisp=configured||'wss://anura.pro/';
-      logDiagnostic('Wisp relay check inconclusive','No candidate completed a WebSocket handshake within 2.2 seconds; proceeding with '+staticWisp);
+      staticWisp=candidates[0]||configured;
+      logDiagnostic('Wisp relay check inconclusive','No configured Wisp endpoint completed a WebSocket handshake; proceeding with '+staticWisp);
     }
   })();
   return staticWispLoadPromise;
@@ -2391,8 +2405,22 @@ document.querySelectorAll('[data-newtab-preset]').forEach(button=>{
 async function changeRoute(key,value){
   const old=settings[key];settings[key]=value;persist();
   try{
-    if(ready){await switchTransport();for(const t of tabs){if(t.frame)dropFrame(t); }const t=currentTab();if(t?.url&&!isHomeVisible())await navigate(t.url,false);}
-  }catch(e){settings[key]=old;persist();$('transport').value=settings.transport;$('tor').checked=settings.tor;activeTransport='';alert(e.message);}
+    if(ready){
+      if(key==='relayMode'&&value==='auto'&&isPagesHost&&!settings.tor){
+        staticWispLoadPromise=null;
+        await loadStaticWisp();
+      }
+      await switchTransport();
+      for(const t of tabs){if(t.frame)dropFrame(t);}
+      const t=currentTab();if(t?.url&&!isHomeVisible())await navigate(t.url,false);
+    }
+  }catch(e){
+    settings[key]=old;persist();
+    $('transport').value=settings.transport;
+    if($('relayMode'))$('relayMode').value=settings.relayMode;
+    $('tor').checked=settings.tor;
+    activeTransport='';alert(e.message);
+  }
 }
 if($('scramjetVersion'))$('scramjetVersion').onchange=e=>{
   const next=e.target.value;
@@ -2401,6 +2429,7 @@ if($('scramjetVersion'))$('scramjetVersion').onchange=e=>{
   settings.scramjetVersion=next;persist();location.reload();
 };
 if($('transport'))$('transport').onchange=e=>changeRoute('transport',e.target.value);
+if($('relayMode'))$('relayMode').onchange=e=>changeRoute('relayMode',e.target.value);
 if($('tor'))$('tor').onchange=e=>changeRoute('tor',e.target.checked);
 function home(){
   loading(false);

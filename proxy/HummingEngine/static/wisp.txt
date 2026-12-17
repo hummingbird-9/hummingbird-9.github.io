@@ -1,2 +1,3 @@
-WISP relay configuration. HummingProxy uses this configured endpoint directly without startup WebSocket probes.
-WISP URL: wss://anura.pro/
+# HummingProxy Wisp-RS pool entry point.
+# The router distributes new WebSocket sessions across three private Workers.
+WISP URL: wss://hummingproxy-wisp-router.humming6ird-9.workers.dev/

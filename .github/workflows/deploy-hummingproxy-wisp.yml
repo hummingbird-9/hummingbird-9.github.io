@@ -1,0 +1,71 @@
+name: Deploy HummingProxy Wisp relay pool
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "proxy/wisp-relays/**"
+      - "proxy/wisp-router/**"
+      - ".github/workflows/deploy-hummingproxy-wisp.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy the Wisp relay pool
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: "0d9d4d7ac23ec7333433fccc741c91d9"
+    steps:
+      - name: Check out HummingProxy
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Rust and the WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Fetch the pinned Wisp-RS source
+        env:
+          WISP_RS_COMMIT: "c89125763cf789e743dd40c0008a3bb605dee5c2"
+        run: |
+          git clone https://github.com/sriail/wisp-rs.git "$RUNNER_TEMP/wisp-rs"
+          git -C "$RUNNER_TEMP/wisp-rs" checkout "$WISP_RS_COMMIT"
+          mkdir -p "$RUNNER_TEMP/wisp-build"
+          cp -a "$RUNNER_TEMP/wisp-rs/." "$RUNNER_TEMP/wisp-build/"
+          cp proxy/wisp-relays/wrangler-1.toml "$RUNNER_TEMP/wisp-build/"
+          cp proxy/wisp-relays/wrangler-2.toml "$RUNNER_TEMP/wisp-build/"
+          cp proxy/wisp-relays/wrangler-3.toml "$RUNNER_TEMP/wisp-build/"
+
+      - name: Build Wisp-RS once
+        run: |
+          cargo install worker-build
+          cd "$RUNNER_TEMP/wisp-build"
+          worker-build --release
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Deploy the three backends and public router
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::notice::Build completed, but deployment was skipped. Add the repository Actions secret CLOUDFLARE_API_TOKEN and re-run this workflow."
+            exit 0
+          fi
+
+          cd "$RUNNER_TEMP/wisp-build"
+          wrangler deploy --config wrangler-1.toml
+          wrangler deploy --config wrangler-2.toml
+          wrangler deploy --config wrangler-3.toml
+
+          cd "$GITHUB_WORKSPACE"
+          wrangler deploy --config proxy/wisp-router/wrangler.toml
