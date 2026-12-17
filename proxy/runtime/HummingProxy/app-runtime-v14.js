@@ -1896,9 +1896,6 @@ async function initializeV2(variant='2'){
   const activatedWorker=await waitForWorker(registration);
   activeServiceWorker=activatedWorker;
   syncAdblockWithServiceWorker();
-  const {default:Transport}=await import(runtimeAsset(
-    appPath((settings.transport==='libcurl'?roots.libcurl:roots.epoxy)+'/index.mjs')
-  ));
   const initialRoute=route();
   if(settings.tor&&!torEndpoint)throw Error('Tor is unavailable');
   const initialTransport=await selectV2Transport(initialRoute.name,initialRoute.url,stable);
@@ -1928,7 +1925,9 @@ function probeStaticWispRelay(url,timeout=2200){
       if(settled)return;
       settled=true;
       clearTimeout(timer);
-      if(opened&&socket){try{socket.close(1000,'Wisp relay probe complete');}catch{}}
+      if(socket&&socket.readyState!==WebSocket.CLOSED){
+        try{socket.close(opened?1000:1001,opened?'Wisp relay probe complete':'Wisp relay probe failed');}catch{}
+      }
       resolve(opened?url:'');
     };
     timer=setTimeout(()=>finish(false),timeout);
