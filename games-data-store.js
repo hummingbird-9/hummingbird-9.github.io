@@ -2,7 +2,7 @@
   'use strict';
 
   const storageKeys = Object.freeze({
-    catalogCache: 'hummingbird-games-catalog-v13-krillion-part5',
+    catalogCache: 'hummingbird-games-catalog-v14-openkrillion-offline-part5',
     accessMode: 'hummingbird-games-access-mode-v1',
     bookmarks: 'hummingbird-games-bookmarks-v1',
     recentlyPlayed: 'hummingbird-games-recent-v1',
