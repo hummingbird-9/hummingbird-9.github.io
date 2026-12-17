@@ -14,6 +14,9 @@ on:
       - "package.json"
       - "tests/**"
       - ".github/workflows/site-quality.yml"
+      - "proxy/HummingEngine/sw-v2-stable-runtime.js"
+      - "proxy/HummingEngine/sw-v2-runtime.js"
+      - "proxy/runtime/HummingProxy/app-runtime-v14.js"
   pull_request:
     paths:
       - "games.html"
@@ -40,3 +43,6 @@ jobs:
       - run: npm test
       - run: node --check global-utils.js
       - run: node --check games-data-store.js
+      - run: node --check proxy/HummingEngine/sw-v2-stable-runtime.js
+      - run: node --check proxy/HummingEngine/sw-v2-runtime.js
+      - run: node --check proxy/runtime/HummingProxy/app-runtime-v14.js
