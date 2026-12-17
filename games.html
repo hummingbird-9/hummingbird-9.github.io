@@ -130,10 +130,14 @@
     <div id="gameFrameWrap" class="game-frame-wrap"></div>
   </section>
 
+  <script src="games-data-store.js?v=20261216-game-storage-v1"></script>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
   <script>
   (() => {
     'use strict';
+
+    const gameStore = window.HummingbirdGameStore;
+    const SITE_SETTINGS_KEY = gameStore.keys.sitePreferences;
 
     // The catalog stays on the existing CDN control plane during migration.
     // Game folders tagged with cdnPart are fetched directly from their matching static-asset Worker.
@@ -145,12 +149,7 @@
     // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
     const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
     const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
-    const CACHE_KEY = 'hummingbird-games-catalog-v12-worker-routing';
-    const GAME_ACCESS_MODE_KEY = 'hummingbird-games-access-mode-v1';
     const PAGE_SIZE = 100;
-    const BOOKMARKS_KEY = 'hummingbird-games-bookmarks-v1';
-    const RECENT_KEY = 'hummingbird-games-recent-v1';
-    const SITE_SETTINGS_KEY = 'hummingbird_site_preferences_v1';
 
     // Do not show repository infrastructure as a playable game, even from an old saved catalog.
     const HIDDEN_GAME_FOLDERS = new Set(['cloudflare', 'PolyTrack  0.6.3 Ranked']);
@@ -174,13 +173,7 @@
     const paginationStatus = document.getElementById('gamesPaginationStatus');
     const gameAccessModeSelect = document.getElementById('gameAccessMode');
 
-    let gameAccessMode = (() => {
-      try {
-        return localStorage.getItem(GAME_ACCESS_MODE_KEY) === 'anura' ? 'anura' : 'direct';
-      } catch (_) {
-        return 'direct';
-      }
-    })();
+    let gameAccessMode = gameStore.readAccessMode();
     if (gameAccessModeSelect) gameAccessModeSelect.value = gameAccessMode;
 
     let games = [];
@@ -295,48 +288,26 @@
     }
 
     function loadBookmarks() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || '[]');
-        return new Set(Array.isArray(saved) ? saved.filter(item => typeof item === 'string') : []);
-      } catch (_) {
-        return new Set();
-      }
+      return gameStore.readBookmarks();
     }
 
     function saveBookmarks() {
-      try {
-        localStorage.setItem(BOOKMARKS_KEY, JSON.stringify([...bookmarks]));
-      } catch (error) {
-        console.warn('Could not save game bookmarks:', error);
+      if (!gameStore.writeBookmarks(bookmarks)) {
+        console.warn('Could not save game bookmarks.');
         setStatus('Bookmarks could not be saved. Check your browser storage settings.');
       }
     }
 
     function loadRecentlyPlayed() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-        return Array.isArray(saved) ? saved.filter(item => typeof item === 'string').slice(0, 20) : [];
-      } catch (_) {
-        return [];
-      }
+      return gameStore.readRecentlyPlayed();
     }
 
     function loadShowRecentlyPlayedSetting() {
-      try {
-        const preferences = JSON.parse(localStorage.getItem(SITE_SETTINGS_KEY) || '{}');
-        return preferences.showRecentlyPlayed === true;
-      } catch (_) {
-        return false;
-      }
+      return gameStore.shouldShowRecentlyPlayed();
     }
 
     function recordRecentlyPlayed(game) {
-      recentlyPlayed = [game.folder, ...recentlyPlayed.filter(folder => folder !== game.folder)].slice(0, 20);
-      try {
-        localStorage.setItem(RECENT_KEY, JSON.stringify(recentlyPlayed));
-      } catch (error) {
-        console.warn('Could not save recent games:', error);
-      }
+      recentlyPlayed = gameStore.recordRecentlyPlayed(game.folder);
     }
 
     function updateBookmarkButton(button, game) {
@@ -624,10 +595,7 @@
     async function loadGames(forceRefresh = false) {
       if (isLoading) return;
       isLoading = true;
-      const cached = (() => {
-        try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); }
-        catch (_) { return null; }
-      })();
+      const cached = gameStore.readCatalogCache();
 
       if (cached && Array.isArray(cached.games) && cached.games.length) {
         games = cached.games.filter(isDisplayableGame);
@@ -666,8 +634,9 @@
           });
 
         const compactGames = games.map(({ files, ...game }) => game);
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), games: compactGames })); }
-        catch (cacheError) { console.warn('Game list loaded, but could not cache it:', cacheError); }
+        if (!gameStore.writeCatalogCache({ savedAt: Date.now(), games: compactGames })) {
+          console.warn('Game list loaded, but could not cache it.');
+        }
 
         applySearch();
         setStatus('');
@@ -832,7 +801,7 @@
     if (gameAccessModeSelect) {
       gameAccessModeSelect.addEventListener('change', () => {
         gameAccessMode = gameAccessModeSelect.value === 'anura' ? 'anura' : 'direct';
-        try { localStorage.setItem(GAME_ACCESS_MODE_KEY, gameAccessMode); } catch (_) {}
+        gameStore.writeAccessMode(gameAccessMode);
         if (activeGame) loadActiveHtml();
       });
     }
