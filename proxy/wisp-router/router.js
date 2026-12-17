@@ -10,6 +10,33 @@ function chooseRelayStart() {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS" && url.pathname === "/health") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, OPTIONS",
+          "access-control-allow-headers": "content-type",
+          "access-control-max-age": "86400",
+          "cache-control": "no-store"
+        }
+      });
+    }
+    if (request.method === "GET" && url.pathname === "/health") {
+      const ready = RELAY_BINDINGS.every(name => env[name] && typeof env[name].fetch === "function");
+      return Response.json(
+        { ready, relays: ready ? 3 : 0 },
+        {
+          status: ready ? 200 : 503,
+          headers: {
+            "access-control-allow-origin": "*",
+            "cache-control": "no-store"
+          }
+        }
+      );
+    }
+
     const upgrade = request.headers.get("Upgrade") || "";
     if (request.method !== "GET" || upgrade.toLowerCase() !== "websocket") {
       return new Response("HummingProxy Wisp relay pool. WebSocket upgrade required.", {

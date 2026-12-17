@@ -1921,6 +1921,26 @@ function probeStaticWispRelays(candidates,timeout=2200){
     });
   });
 }
+async function checkWispPoolHealth(endpoint,timeout=1800){
+  let healthUrl;
+  try{
+    healthUrl=new URL(endpoint);
+    healthUrl.protocol=healthUrl.protocol==='wss:'?'https:':'http:';
+    healthUrl.pathname='/health';
+    healthUrl.search='';
+    healthUrl.hash='';
+  }catch{return false;}
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeout);
+  try{
+    const response=await fetch(healthUrl.href,{method:'GET',cache:'no-store',mode:'cors',signal:controller.signal});
+    if(!response.ok)return false;
+    const data=await response.json();
+    return data?.ready===true&&data?.relays===3;
+  }catch{return false;}
+  finally{clearTimeout(timer);}
+}
+
 async function loadStaticWisp(){
   if(staticWispLoadPromise)return staticWispLoadPromise;
   staticWispLoadPromise=(async()=>{
@@ -1936,21 +1956,28 @@ async function loadStaticWisp(){
     }
     const anura='wss://anura.pro/';
     const mercury='wss://wisp.mercurywork.shop/';
-    const candidates=settings.relayMode==='anura'?[anura]:
-      settings.relayMode==='mercury'?[mercury]:[configured,anura,mercury];
-    status(settings.relayMode==='auto'?'Checking 3-worker Wisp relay…':'Checking selected Wisp relay…');
-    let selected='';
-    for(const candidate of [...new Set(candidates)]){
-      selected=await probeStaticWispRelays([candidate],2200);
-      if(selected)break;
-      logDiagnostic('Wisp relay unavailable',candidate);
+    status(settings.relayMode==='auto'?'Checking Wisp relay pool…':'Checking selected Wisp relay…');
+
+    // Check the ordinary HTTPS health endpoint before opening a Wisp WebSocket.
+    // This avoids noisy failed WebSocket attempts while the new pool is not deployed.
+    if(settings.relayMode==='auto'&&await checkWispPoolHealth(configured)){
+      staticWisp=configured;
+      logDiagnostic('Wisp relay pool ready',configured);
+      return;
     }
+    if(settings.relayMode==='auto'){
+      logDiagnostic('Wisp relay pool unavailable','Using direct Wisp fallback until all three Workers are online');
+    }
+
+    const candidates=settings.relayMode==='anura'?[anura]:
+      settings.relayMode==='mercury'?[mercury]:[anura,mercury];
+    const selected=await probeStaticWispRelays(candidates,2200);
     if(selected){
       staticWisp=selected;
       logDiagnostic('Wisp relay selected',selected);
     }else{
-      staticWisp=candidates[0]||configured;
-      logDiagnostic('Wisp relay check inconclusive','No configured Wisp endpoint completed a WebSocket handshake; proceeding with '+staticWisp);
+      staticWisp=candidates[0]||anura;
+      logDiagnostic('Wisp relay check inconclusive','No direct Wisp fallback completed a WebSocket handshake; proceeding with '+staticWisp);
     }
   })();
   return staticWispLoadPromise;
