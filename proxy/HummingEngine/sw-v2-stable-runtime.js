@@ -96,6 +96,26 @@ function hummingIsBlockedAdOrTracker(target){
   return false;
 }
 
+// Buffer POST bodies before handing them to Epoxy. Service Workers expose
+// request bodies as streams, but Epoxy needs the byte length to frame the
+// outgoing request correctly (Content-Length rather than unknown-length data).
+async function hummingRouteWithBodyBytes(event){
+  const request=event.request;
+  if(!request.body)return $scramjetController.route(event);
+  const requestBody=await request.arrayBuffer();
+  const bufferedRequest=new Proxy(request,{
+    get(target,property){
+      if(property==='body')return requestBody;
+      return Reflect.get(target,property,target);
+    }
+  });
+  return $scramjetController.route({
+    request:bufferedRequest,
+    clientId:event.clientId,
+    resultingClientId:event.resultingClientId
+  });
+}
+
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(proxyPrefix))return;
@@ -105,7 +125,7 @@ self.addEventListener('fetch',event=>{
       if(destination&&await hummingGetAdblockEnabled()&&hummingIsBlockedAdOrTracker(destination)){
         return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
       }
-      const response=await $scramjetController.route(event);
+      const response=await hummingRouteWithBodyBytes(event);
       // Some Google /goto tokens expose the real target in Location but return
       // a non-3xx status. Browsers ignore Location on those responses, so turn
       // only this Google redirect endpoint into a normal HTTP redirect.
