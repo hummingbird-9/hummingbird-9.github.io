@@ -87,7 +87,7 @@ test('access mode defaults to direct and stores only supported modes', () => {
 
 test('catalog cache handles corrupted data and round-trips valid data', () => {
   const malformed = createStore({
-    'hummingbird-games-catalog-v12-worker-routing': '{not-json'
+    'hummingbird-games-catalog-v14-openkrillion-offline-part5': '{not-json'
   });
   assert.equal(malformed.store.readCatalogCache(), null);
 
@@ -96,7 +96,7 @@ test('catalog cache handles corrupted data and round-trips valid data', () => {
 
   assert.equal(store.writeCatalogCache(catalog), true);
   assert.deepEqual(
-    JSON.parse(values.get('hummingbird-games-catalog-v12-worker-routing')),
+    JSON.parse(values.get('hummingbird-games-catalog-v14-openkrillion-offline-part5')),
     catalog
   );
 });
