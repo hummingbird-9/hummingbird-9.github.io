@@ -24,16 +24,24 @@
     <header class="release-history-header">
       <div>
         <p class="release-history-kicker">Release history</p>
-        <h2 id="releaseHistoryTitle">Beta 0.4</h2>
+        <h2 id="releaseHistoryTitle">Beta 0.5</h2>
         <p class="release-history-subtitle">Current beta · Updated December 16, 2026</p>
       </div>
       <span class="release-history-current">Current version</span>
     </header>
     <details class="release-note" open>
-      <summary><time datetime="2026-12-16">December 16, 2026</time><span>Beta 0.4 - Added search suggestions and fixed issues for hummingproxy</span></summary>
+      <summary><time datetime="2026-12-16">December 16, 2026</time><span>Beta 0.5 - Game storage architecture and regression tests</span></summary>
+      <ul>
+        <li>Separated the game catalog cache, bookmarks, recent-play history, and access-mode preferences into a dedicated storage layer.</li>
+        <li>Validated saved game data and made storage failures fall back safely instead of breaking the game library.</li>
+        <li>Added automated tests for corrupted data, bookmark normalization, recent-game limits, access modes, and unavailable browser storage.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-16">December 16, 2026</time><span>Beta 0.4 - Added search suggestions and fixed issues for HummingProxy</span></summary>
       <ul>
         <li>Added live search suggestions to the home search, browser address bar, and new-tab search, with keyboard navigation</li>
-        <li>Improved Wisp startup relay selection so HummingProxy can choose an available relay instead of always waiting on Anura.pros webscoket</li>
+        <li>Improved Wisp startup relay selection so HummingProxy can choose an available relay instead of always waiting on Anura.pro WebSocket</li>
         <li>Fixed a new iframe's initial blank-document load being mistaken for the proxied site's completed load, which could hide the loading state and leave a white frame</li>
         <li>Made the embedded browser workspace transparent so the selected HummingWeb site background remains visible behind it</li>
         <li>Fixed the home search screen remaining visible after opening the proxy window</li>
@@ -74,7 +82,7 @@
         <li>moved HummingProxy runtime outside the generated HummingEngine directory</li>
         <li>added per tab Back/Forward history with session only navigation support</li>
         <li>added a Padlet open in new tab control</li>
-      </ul> </ul>
+      </ul>
     </details>
     <details class="release-note">
       <summary><time datetime="2026-11-29">November 29, 2026</time><span>Alpha 0.26 - Local use build distribution</span></summary>
@@ -82,7 +90,7 @@
         <li>expanded the previous license to permit offline and local application builds under specified conditions.</li>
         <li>offline/local use desktop and mobile builds, installers, executables, and binaries may be distributed with the license and prominent credit when they cannot be deployed as websites or public services as distributed.</li>
         
-        <li>3rd party games etc retain their own licenses.</li>
+        <li>Third-party games and other assets retain their own licenses.</li>
       </ul>
     </details>
     <details class="release-note">
@@ -106,10 +114,10 @@
       <summary><time datetime="2026-11-28">November 28, 2026</time><span>Alpha 0.22 - Classroom overlay and appearance</span></summary>
       <ul>
         <li>Set the default green accent to <code>#A1FCA7</code> (RGB 161, 252, 167).</li>
-        <li>Fixed accent settings so built in colors and custom colors apply correctly in the norrmal theme.</li>
+        <li>Fixed accent settings so built in colors and custom colors apply correctly in the normal theme.</li>
         <li>Switched the Google Classroom emergency disguise to the static <code>google-classroom.png</code> image.</li>
-        <li>Updated the classroom overlay image with dummy teacehr names.</li>
-        <li>Removed the old HTML Classroom overlay, its unused styles, and OBSOLETE SVGs.</li>
+        <li>Updated the classroom overlay image with dummy teacher names.</li>
+        <li>Removed the old HTML Classroom overlay, its unused styles, and obsolete SVGs.</li>
       </ul>
     </details>
     <details class="release-note">
