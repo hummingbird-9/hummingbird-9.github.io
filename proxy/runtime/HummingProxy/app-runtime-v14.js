@@ -81,6 +81,7 @@ const launchParams = new URLSearchParams(location.search);
 const launchQuery = launchParams.get('q');
 const launchOpen = launchParams.get('open');
 const searchPresentation = Boolean((launchQuery&&launchQuery.trim())||(launchOpen&&launchOpen.trim())||launchParams.has('popup'));
+const hummingOSHostMode=launchParams.has('hummingos-host');
 const isPagesHost = document.querySelector('meta[name="app-host"]')?.content === 'github-pages';
 // Keep Google as the default; visitors can still choose another search provider.
 // Restore installations affected by the temporary DuckDuckGo-default migration once.
@@ -114,7 +115,7 @@ if(isPagesHost&&!read('hummingproxy-pages-scramjet21-stable-default-v1',false)){
 }
 const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
 (appRoot||document.documentElement).classList.toggle('proxy-only',proxyOnlyMode());
-const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
+const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));if(!hummingOSHostMode)localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, activeServiceWorker=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
 let storedTabs=read('hummingproxy-tabs',[]);
@@ -1202,7 +1203,7 @@ function closeTab(id){
     saveData();
   }
 }
-function saveRecentlyClosedTabs(){try{localStorage.setItem('hummingproxy-recently-closed-tabs-v1',JSON.stringify(recentlyClosedTabs.slice(-20)));}catch{}}
+function saveRecentlyClosedTabs(){if(hummingOSHostMode)return;try{localStorage.setItem('hummingproxy-recently-closed-tabs-v1',JSON.stringify(recentlyClosedTabs.slice(-20)));}catch{}}
 function rememberClosedTab(tab){
   if(!tab)return;
   recentlyClosedTabs.push({url:tab.url||'',title:tab.title||'New tab',icon:tab.icon||'',history:settings.historyEnabled?tab.history.slice(-25):[],index:settings.historyEnabled?tab.index:-1});
