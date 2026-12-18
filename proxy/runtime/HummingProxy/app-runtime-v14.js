@@ -118,6 +118,7 @@ const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, activeServiceWorker=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
 let storedTabs=read('hummingproxy-tabs',[]);
+let recentlyClosedTabs=read('hummingproxy-recently-closed-tabs-v1',[]).filter(tab=>tab&&typeof tab.url==='string').slice(-20);
 let seq=0;
 let tabWidthReleaseTimer=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
@@ -1283,6 +1284,7 @@ function createTab(url=''){
 function closeTab(id){
   const idx=tabs.findIndex(tab=>tab.id===id);
   if(idx<0)return;
+  rememberClosedTab(tabs[idx]);
   if(settings.tabLayout==='top')$('tabStrip')?.setAttribute('data-expanded-after-close','true');
   holdTabWidthsAfterClose(id);
   const [tab]=tabs.splice(idx,1);
@@ -1303,6 +1305,47 @@ function closeTab(id){
     updateUI();
     saveData();
   }
+}
+function saveRecentlyClosedTabs(){try{localStorage.setItem('hummingproxy-recently-closed-tabs-v1',JSON.stringify(recentlyClosedTabs.slice(-20)));}catch{}}
+function rememberClosedTab(tab){
+  if(!tab)return;
+  recentlyClosedTabs.push({url:tab.url||'',title:tab.title||'New tab',icon:tab.icon||'',history:settings.historyEnabled?tab.history.slice(-25):[],index:settings.historyEnabled?tab.index:-1});
+  if(recentlyClosedTabs.length>20)recentlyClosedTabs.shift();
+  saveRecentlyClosedTabs();
+}
+function restoreRecentlyClosedTab(){
+  const saved=recentlyClosedTabs.pop();
+  if(!saved){status('No recently closed tab to restore.');return false;}
+  saveRecentlyClosedTabs();
+  const tab=makeTab(saved);current=tab.id;activate(tab.id);
+  status('Restored '+(tab.title||shortTitle(tab.url)));
+  return true;
+}
+function handleHummingProxyShortcut(event){
+  if(event.defaultPrevented||event.isComposing||!(event.ctrlKey||event.metaKey))return;
+  const key=String(event.key||'').toLowerCase();
+  if(key==='t'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    if(event.shiftKey)restoreRecentlyClosedTab();else createTab();
+    return;
+  }
+  if(key==='w'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    const tab=currentTab();if(tab)closeTab(tab.id);return;
+  }
+  if(key==='l'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    const field=$('browserAddress');field?.focus({preventScroll:true});field?.select();
+  }
+}
+if(appRoot)appRoot.addEventListener('keydown',handleHummingProxyShortcut,true);
+function installProxyFrameShortcuts(tab){
+  try{
+    const doc=tab?.frame?.frame?.contentDocument;
+    if(!doc||doc.__hummingProxyShortcuts)return;
+    doc.__hummingProxyShortcuts=true;
+    doc.addEventListener('keydown',handleHummingProxyShortcut,true);
+  }catch{}
 }
 function ads(tab){
   if(!settings.adblock||!tab?.frame)return;
@@ -1608,7 +1651,7 @@ function ensureFrame(tab){
             clearTimeout(tab.firstDocumentFallback);
             logDiagnostic('first document ready',documentWaitMs===null?tab.url:`${tab.url} — ${(documentWaitMs/1000).toFixed(2)}s after request dispatch`);
             tab.frame?.frame.classList.remove('frame-pending');
-            try{installPopupHandling(tab);monitorTabMetadata(tab);}catch(error){logDiagnostic('early frame setup',error?.message||error);}
+            try{installProxyFrameShortcuts(tab);installPopupHandling(tab);monitorTabMetadata(tab);}catch(error){logDiagnostic('early frame setup',error?.message||error);}
             if(current===tab.id){
               loading(false);
               status('Page is visible; remaining resources may still be loading.');
@@ -1640,6 +1683,7 @@ function ensureFrame(tab){
   },300);
   tab.frame.bootstrapReady=bootstrapReady;
   tab.frame.frame.addEventListener('load',()=>{
+    installProxyFrameShortcuts(tab);
     installPopupHandling(tab);
     monitorTabMetadata(tab);
     if(!bootstrapLoadSettled){
@@ -1670,7 +1714,19 @@ function ensureFrame(tab){
   tab.frame.addEventListener?.('urlchange',e=>handleFrameUrlChange(tab,e.url||tab.frame.url));
   return bootstrapReady;
 }
-async function navigate(input,push=true){
+async function recoverWispRelayAfterDisconnect(previousUrl){
+  if(!isPagesHost||settings.tor)return false;
+  const alternatives=['wss://anura.pro/','wss://wisp.mercurywork.shop/'].filter(url=>url!==previousUrl);
+  if(!alternatives.length)return false;
+  status('Proxy relay disconnected — trying the alternate relay…');
+  const selected=await probeStaticWispRelays(alternatives,2600);
+  if(!selected)return false;
+  staticWisp=selected;staticWispProtocol=2;staticWispLoadPromise=Promise.resolve(selected);
+  activeTransport='';await switchTransport();
+  logDiagnostic('Wisp relay failover',previousUrl+' → '+selected);
+  return true;
+}
+async function navigate(input,push=true,relayRetry=0){
   let url;
   try{url=resolveUrl(input);if(!url)return;}catch(e){status(e.message);showRecovery(e.message);return;}
   if(!ready){
@@ -1712,7 +1768,21 @@ async function navigate(input,push=true){
     tab.requestSentAt=performance.now();
     await tab.frame.go(url);
     trimFrames();
-  }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;tab.pendingNavigationUrl='';status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
+  }catch(e){
+    const message=String(e?.message||e);logDiagnostic('navigation error',message);
+    if(relayRetry===0&&/MuxTaskEnded|Wisp.*(?:ended|closed|connect)|WebSocket/i.test(message)){
+      try{
+        if(await recoverWispRelayAfterDisconnect(staticWisp)){
+          tab.busy=false;tab.pendingNavigationUrl='';clearTimeout(tab.firstDocumentFallback);
+          logDiagnostic('retrying interrupted navigation',url);
+          await navigate(url,false,1);return;
+        }
+      }catch(recoveryError){logDiagnostic('Wisp relay failover failed',recoveryError?.message||recoveryError);}
+    }
+    loading(false);tab.busy=false;tab.pendingNavigationUrl='';
+    status('Navigation failed: '+message.slice(0,130));
+    showRecovery('Navigation failed: '+message+' Try reloading the proxy or switching engines.');
+  }
 }
 window.HummingProxyNavigate = value => {
   const query=String(value||'').trim();
@@ -1863,7 +1933,7 @@ async function init(){
       $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
     }
     logDiagnostic('setup error',e.message||e);console.error('HummingProxy setup',e);status('Setup failed — open Diagnostics or try Scramjet 1');
-    showRecovery(e.message||String(e));$('setupError').textContent='Proxy setup failed: '+(e.message||String(e))+(String(e.message||'').includes('object stores')?' Scramjet 1 database has missing stores. Scramjet 2 may work on this device.':'');$('setupError').classList.remove('hidden');$('repairProxy').classList.remove('hidden');$('go').disabled=false;
+    showRecovery(e.message||String(e));$('setupError').textContent='Proxy setup failed: '+(e.message||String(e))+(String(e.message||'').includes('object stores')?' Scramjet 1 database has missing stores. Scramjet 2 may work on this device.':'');$('setupError').classList.remove('hidden');$('repairProxy')?.classList.remove('hidden');$('go').disabled=false;
   }
 }
 function isMissingStore(error){return /object store|NotFoundError|transaction.*IDBDatabase/i.test(String(error?.message||error));}
@@ -2371,7 +2441,7 @@ if($('copySearchUrl'))$('copySearchUrl').onclick=async()=>{updateCustomSearchUrl
 if($('copyIframeSearchUrl'))$('copyIframeSearchUrl').onclick=async()=>{updateCustomSearchUrl();const value=$('iframeSearchUrl').value;try{await navigator.clipboard.writeText(value);status('Iframe search URL copied');}catch{const field=$('iframeSearchUrl');field.focus();field.select();try{document.execCommand('copy');status('Iframe search URL copied');}catch{status('Select and copy the iframe search URL manually');}}};
 if($('browserSettings'))$('browserSettings').onclick=toggleSettings;
 if($('closeSettings'))$('closeSettings').onclick=()=>setSettingsVisible(false);
-document.addEventListener('keydown',event=>{
+(appRoot||document).addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!$('settings')?.classList.contains('hidden')){
     event.preventDefault();
     setSettingsVisible(false);
