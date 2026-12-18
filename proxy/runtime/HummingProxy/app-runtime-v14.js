@@ -1164,9 +1164,7 @@ function activate(id){
   current=id;
   if(tab.frame?.frame&&!tab.frame.frame.isConnected)$('frameHost').append(tab.frame.frame);
   tabs.forEach(t=>{if(t.frame){t.frame.frame.classList.toggle('hidden',t.id!==id);t.frame.frame.style.pointerEvents=t.id===id?'auto':'none';}});
-  $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
-  $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');
-  $('frameHost').classList.remove('hidden');
+  $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');
   $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
   $('emptyTab').classList.toggle('hidden',!!(tab.url||tab.frame));
   updateUI();saveData();
@@ -1651,20 +1649,14 @@ async function navigate(input,push=true,relayRetry=0){
   try{url=resolveUrl(input);if(!url)return;}catch(e){status(e.message);showRecovery(e.message);return;}
   if(!ready){
     pendingSearch={input:url,push};$('address').value=input;
-    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
-    $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');$('frameHost').classList.remove('hidden');$('emptyTab').classList.add('hidden');
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
     $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
     updateUI();
     if(setupFailed){status('Proxy not ready: '+setupFailed);showRecovery('The selected engine failed to start: '+setupFailed+' Try another Scramjet version in Settings or reload.');return;}
     status('Preparing '+(runtimeEngine==='static'?'Static Scramjet':'Scramjet '+(runtimeEngine||settings.scramjetVersion))+' — your search will open when ready…');return;
   }
-  if(proxyOnlyMode()){
-    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
-    $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');
-    $('frameHost').classList.remove('hidden');
-  }
-  let tab=currentTab();
-  if(!tab||(!proxyOnlyMode()&&isHomeVisible()&&tab.url)){tab=makeTab();current=tab.id;}
+  if(proxyOnlyMode()){$('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');}
+  let tab=currentTab();if(!tab||(isHomeVisible()&&!proxyOnlyMode())){tab=makeTab();current=tab.id;}
   const requestNow=performance.now();
   if(tab.busy&&tab.url===url){
     const busyFor=requestNow-(tab.navigationStartedAt||tab.pendingNavigationAt||requestNow);
@@ -1689,8 +1681,7 @@ async function navigate(input,push=true,relayRetry=0){
     },8000);
     if(push)recordTabHistory(tab,url);
     if(settings.pathSearch){history.replaceState(null,'',searchRoutePath()+'?q='+encodeURIComponent(input.trim()));}
-    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
-    $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');$('frameHost').classList.remove('hidden');$('emptyTab').classList.add('hidden');updateUI();saveData();
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');updateUI();saveData();
     logDiagnostic('navigate',url);setLoadPhase(68,'Request sent to '+new URL(url).hostname+'; waiting for response…');
     tab.requestSentAt=performance.now();
     await tab.frame.go(url);
@@ -2521,21 +2512,16 @@ function home(){
   hideRecovery();
   $('homeBtnTop')?.closest('.top-button-container')?.classList.toggle('hidden',proxyOnlyMode());
   for(const tab of tabs)if(tab.frame?.frame){tab.frame.frame.classList.add('hidden');tab.frame.frame.style.pointerEvents='none';}
-  const browser=$('browser'),homePage=$('home'),frameHost=$('frameHost');
-  browser.classList.remove('hidden');
   if(proxyOnlyMode()){
-    browser.classList.remove('home-mode');
-    homePage.classList.add('hidden');
-    homePage.style.setProperty('display','none','important');
-    frameHost.classList.remove('hidden');
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
+    $('home').style.setProperty('display','none','important');
+    $('browser').classList.remove('hidden');
     $('emptyTab').classList.add('hidden');
   }else{
-    browser.classList.add('home-mode');
-    homePage.classList.remove('hidden');
-    homePage.style.removeProperty('display');
-    homePage.style.pointerEvents='auto';
-    frameHost.classList.add('hidden');
-    $('emptyTab').classList.add('hidden');
+    $('browser').classList.add('hidden');
+    $('home').classList.remove('hidden');
+    $('home').style.removeProperty('display');
+    $('home').style.pointerEvents='auto';
   }
   $('address').disabled=false;
   $('go').disabled=false;
