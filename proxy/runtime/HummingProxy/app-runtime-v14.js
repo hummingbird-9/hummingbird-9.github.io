@@ -74,7 +74,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261217-libcurl-default-v1');
+  url.searchParams.set('humming-runtime', '20261218-chrome-tab-preview-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -1520,6 +1520,7 @@ function handleFrameUrlChange(tab,value){
 }
 function ensureFrame(tab){
   if(tab.frame){
+    tab.frame.frame.dataset.hummingProxyTabId=String(tab.id);
     if(!tab.frame.frame.isConnected)$('frameHost').append(tab.frame.frame);
     tab.frame.frame.classList.toggle('hidden',tab.id!==current);
     return Promise.resolve();
@@ -1584,6 +1585,7 @@ function ensureFrame(tab){
     tab.frame={frame:raw.element,go:url=>raw.go(url)};
   }else tab.frame=scramjet.createFrame();
   tab.frame.frame.title='HummingProxy: '+tab.title;
+  tab.frame.frame.dataset.hummingProxyTabId=String(tab.id);
   tab.frame.frame.setAttribute('allow','fullscreen; autoplay; clipboard-read; clipboard-write');
   tab.frame.frame.classList.toggle('hidden',tab.id!==current);
   tab.frame.frame.classList.add('frame-pending');
