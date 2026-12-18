@@ -8,7 +8,7 @@
   <meta name="app-host" content="github-pages">
   <title>HummingProxy</title>
   <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
-  <script src="app-runtime-v8.js?v=20261216-navfix-v3" defer></script>
+  <script src="app-runtime-v8.js?v=20261217-libcurl-default-v1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -91,7 +91,7 @@
       <label class="field">Search engine<select id="engine"><option value="google" selected>Google</option><option value="duckduckgo">DuckDuckGo</option><option value="firefox">Firefox (Google results)</option></select><small>Google is the default search provider. You can choose another provider here.</small></label>
       <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (default)</option><option value="2-stable">Scramjet 2.1.0 (stable fallback)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
       <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
-      <label class="field">Transport<select id="transport"><option value="epoxy">Epoxy (default)</option><option value="libcurl">libcurl (alternative)</option></select><small>Epoxy is the default transport. Switch to libcurl if a connection fails.</small></label>
+      <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (default)</option><option value="epoxy">Epoxy (alternative)</option></select><small>libcurl is the default transport. Epoxy remains available as an alternative.</small></label>
       <label class="toggle"><span>Block ads and trackers<small>Lightweight proxy-side filter for common ad and tracking networks. This is built in; it does not install a browser extension.</small></span><input id="adblock" type="checkbox"></label>
       <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
       <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
