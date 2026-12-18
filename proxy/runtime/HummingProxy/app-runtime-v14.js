@@ -1322,8 +1322,14 @@ function restoreRecentlyClosedTab(){
   return true;
 }
 function handleHummingProxyShortcut(event){
-  if(event.defaultPrevented||event.isComposing||!(event.ctrlKey||event.metaKey))return;
+  if(event.defaultPrevented||event.isComposing)return;
   const key=String(event.key||'').toLowerCase();
+  const modified=event.ctrlKey||event.metaKey;
+  if(event.altKey&&(key==='arrowleft'||key==='arrowright')){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    const button=$(key==='arrowleft'?'back':'forward');button?.click();return;
+  }
+  if(!modified&&key!=='f5'&&key!=='f12')return;
   if(key==='t'){
     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
     if(event.shiftKey)restoreRecentlyClosedTab();else createTab();
@@ -1335,9 +1341,25 @@ function handleHummingProxyShortcut(event){
   }
   if(key==='l'){
     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-    const field=$('browserAddress');field?.focus({preventScroll:true});field?.select();
+    const field=$('browserAddress');field?.focus({preventScroll:true});field?.select();return;
+  }
+  if(key==='r'||key==='f5'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    $('reload')?.click();return;
+  }
+  if(key==='tab'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    const picks=[...document.querySelectorAll('#tabStrip .tab .tab-pick')];
+    if(picks.length){const currentIndex=picks.findIndex(button=>button.closest('.tab')?.classList.contains('active'));const step=event.shiftKey?-1:1;picks[(currentIndex+step+picks.length)%picks.length].click();}
+    return;
+  }
+  if(!modified&&key!=='f12')return;
+  const blocked=new Set(['n','p','s','h','j','d','o','u','f','g','e','i','+','=','-','0']);
+  if(blocked.has(key)||key==='f12'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();return;
   }
 }
+
 if(appRoot)appRoot.addEventListener('keydown',handleHummingProxyShortcut,true);
 function installProxyFrameShortcuts(tab){
   try{
