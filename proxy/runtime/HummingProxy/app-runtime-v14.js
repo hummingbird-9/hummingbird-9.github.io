@@ -1,4 +1,4 @@
-// HummingProxy runtime v18: initialize V2 transports before activation; make Epoxy the Pages default.
+// HummingProxy runtime v18: initialize V2 transports before activation; make libcurl the Pages default.
 // HummingProxy runtime v14: keep in-session history when persistent-history saving is disabled.
 // HummingProxy runtime v13: session navigation history works independently of persistent-history opt-in.
 // HummingProxy runtime v12. Kept outside /HummingEngine because the Pages sync workflow replaces that generated directory.
@@ -7,7 +7,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'epoxy',relayMode:'auto',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
+const defaults = {engine:'google',transport:'libcurl',relayMode:'auto',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2-stable',autoFallback:true,newTabBackground:'',newTabUseSiteColors:true,newTabStyle:'gradient',newTabPreset:'',newTabColorA:'#26384d',newTabColorB:'#0b121d',newTabAccent:'#8ab4f8',newTabDim:16,tabLayout:'top',pathSearch:false,proxyOnly:false,historyEnabled:false};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 // Remove legacy appearance overrides: the parent website now owns the shared theme.
@@ -74,7 +74,7 @@ const runtimeAsset = path => {
     '/proxy/HummingEngine/scram/scramjet.wasm.wasm':'/proxy/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261217-epoxy-post-body-buffer-v1');
+  url.searchParams.set('humming-runtime', '20261217-libcurl-default-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -90,11 +90,11 @@ if(isPagesHost&&!read(pagesGoogleDefaultMigrationKey,false)){
   try{localStorage.setItem(pagesGoogleDefaultMigrationKey,'true');}catch{}
   persist();
 }
-// Move existing Pages installs to Epoxy once; later manual transport choices remain saved.
-const pagesEpoxyDefaultMigrationKey='hummingproxy-pages-epoxy-default-v1';
-if(isPagesHost&&!read(pagesEpoxyDefaultMigrationKey,false)){
-  settings.transport='epoxy';
-  try{localStorage.setItem(pagesEpoxyDefaultMigrationKey,'true');}catch{}
+// Move existing Pages installs to libcurl once; later manual transport choices remain saved.
+const pagesLibcurlDefaultMigrationKey='hummingproxy-pages-libcurl-default-v1';
+if(isPagesHost&&!read(pagesLibcurlDefaultMigrationKey,false)){
+  settings.transport='libcurl';
+  try{localStorage.setItem(pagesLibcurlDefaultMigrationKey,'true');}catch{}
   persist();
 }
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
@@ -936,15 +936,19 @@ async function selectV2Transport(name,url,stable){
   try{
     return {transport:await createV2Transport(name,url,stable),name};
   }catch(error){
-    if(name!=='epoxy')throw error;
+    const alternative=name==='libcurl'?'epoxy':'libcurl';
     const reason=String(error?.message||error);
-    logDiagnostic('Epoxy transport initialization failed',reason+'; switching to libcurl');
-    const transport=await createV2Transport('libcurl',url,stable);
-    settings.transport='libcurl';
-    persist();
-    if($('transport'))$('transport').value='libcurl';
-    status('Epoxy unavailable · libcurl fallback ready');
-    return {transport,name:'libcurl'};
+    logDiagnostic(name+' transport initialization failed',reason+'; trying '+alternative);
+    try{
+      const transport=await createV2Transport(alternative,url,stable);
+      settings.transport=alternative;
+      persist();
+      if($('transport'))$('transport').value=alternative;
+      status(name+' unavailable · '+alternative+' fallback ready');
+      return {transport,name:alternative};
+    }catch(fallbackError){
+      throw new Error(name+' transport failed: '+reason+'. '+alternative+' fallback failed: '+String(fallbackError?.message||fallbackError));
+    }
   }
 }
 async function switchTransport(){
