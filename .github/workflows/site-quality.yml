@@ -17,6 +17,9 @@ on:
       - "proxy/HummingEngine/sw-v2-stable-runtime.js"
       - "proxy/HummingEngine/sw-v2-runtime.js"
       - "proxy/runtime/HummingProxy/app-runtime-v14.js"
+      - "proxy/HummingEngine/app-runtime-v8.js"
+      - "proxy/HummingEngine/index.html"
+      - "web.html"
   pull_request:
     paths:
       - "games.html"
@@ -28,6 +31,9 @@ on:
       - "package.json"
       - "tests/**"
       - ".github/workflows/site-quality.yml"
+      - "proxy/HummingEngine/app-runtime-v8.js"
+      - "proxy/HummingEngine/index.html"
+      - "web.html"
 
 permissions:
   contents: read
@@ -46,3 +52,4 @@ jobs:
       - run: node --check proxy/HummingEngine/sw-v2-stable-runtime.js
       - run: node --check proxy/HummingEngine/sw-v2-runtime.js
       - run: node --check proxy/runtime/HummingProxy/app-runtime-v14.js
+      - run: node --check proxy/HummingEngine/app-runtime-v8.js
