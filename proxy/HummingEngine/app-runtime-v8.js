@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const appRoot=document.getElementById('hummingProxyApp');
 const directIntegrated=Boolean(appRoot);
-const defaults = {engine:'google',transport:'epoxy',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
+const defaults = {engine:'google',transport:'libcurl',adblock:true,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
 delete settings.chromeMode; // Chrome mode has been retired.
@@ -53,7 +53,7 @@ const runtimeAsset = path => {
     '/HummingEngine/scram/scramjet.wasm.wasm':'/scramjet-runtime/v1/scramjet.wasm.wasm'
   };
   const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261213-lowmem-adblock-cookiefix-v2');
+  url.searchParams.set('humming-runtime', '20261217-libcurl-default-v1');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -70,11 +70,11 @@ if(isPagesHost&&!read(pagesGoogleDefaultMigrationKey,false)){
   persist();
 }
 // A one-time Pages migration repairs older builds that could leave Epoxy selected.
-// One-time migration: Epoxy is the selected default for Pages visitors.
-const forcePagesEpoxyDefault = isPagesHost && !read('hummingproxy-pages-epoxy-default-v2',false);
-if(forcePagesEpoxyDefault){
-  settings.transport='epoxy';
-  try{localStorage.setItem('hummingproxy-pages-epoxy-default-v2','true');}catch{}
+// Move existing Pages installs to libcurl once; later manual transport choices remain saved.
+const pagesLibcurlDefaultMigrationKey='hummingproxy-pages-libcurl-default-v1';
+if(isPagesHost&&!read(pagesLibcurlDefaultMigrationKey,false)){
+  settings.transport='libcurl';
+  try{localStorage.setItem(pagesLibcurlDefaultMigrationKey,'true');}catch{}
   persist();
 }
 if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default',false)){
