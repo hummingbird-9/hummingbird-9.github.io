@@ -3,13 +3,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a2e0a">
+  <meta name="theme-color" content="#000000">
   <meta name="app-base" content="/proxy/HummingEngine/">
   <meta name="app-host" content="github-pages">
   <title>HummingProxy · HummingOS</title>
   <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
-  <script src="../runtime/HummingProxy/app-runtime-v14.js?v=hummingos-browser-v1" defer></script>
-<style>.hummingproxy-shell-root{position:relative;min-height:100vh;width:100%;background:transparent}html,body{min-height:100%;}body{margin:0}</style>
+  <script src="../runtime/HummingProxy/app-runtime-v14.js?v=galaxy-tab-ui-20261217-1" defer></script>
+<style>.hummingproxy-shell-root{position:relative;min-height:100vh;width:100%;background:#000}html,body{min-height:100%;}body{margin:0}
+:root,:root[data-theme]{
+  --color-bg:#000;--color-surface:#0c0c0c;--color-surface-2:#151515;--color-surface-3:#1e1e1e;
+  --color-chrome:#2c2c2c;--color-text:#ededed;--color-text-muted:#a6a6a6;--color-text-subtle:#6e6e6e;
+  --color-border:rgba(255,255,255,.08);--color-border-strong:rgba(255,255,255,.26);--color-border-hover:#3a3a3a;
+  --overlay-hover:rgba(255,255,255,.06);--overlay-hover-strong:rgba(255,255,255,.12);--color-danger:#e5534b;
+}
+html,body{width:100%;height:100%;min-height:0;margin:0;padding:0;overflow:hidden;background:#000!important;color:#ededed!important;animation:none!important;background-image:none!important}
+body::before{display:none!important}
+#hummingProxyApp{position:relative;width:100%;height:100%;min-height:100%;background:#000!important;color:#ededed!important}
+.shell{width:100%!important;height:100dvh!important;min-height:100dvh!important;justify-content:flex-start!important;padding:0!important;background:#000!important}
+main{width:100%!important;min-height:0!important;flex:1 1 auto!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important}
+.top-button-container{display:none!important}
+.utility-controls-container{position:absolute!important;top:7px!important;right:8px!important;z-index:50!important;display:flex!important;align-items:center!important;gap:3px!important}
+.utility-controls-container #status,.utility-controls-container #customizeHummingProxy,.utility-controls-container #minimizeBrowserWindow{display:none!important}
+.utility-controls-container #diagnosticsBtn,.utility-controls-container #webFullscreenBtn,.utility-controls-container #settingsBtn{height:28px!important;min-width:28px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;font-size:12px!important;backdrop-filter:none!important}
+.utility-controls-container #diagnosticsBtn:hover,.utility-controls-container #webFullscreenBtn:hover,.utility-controls-container #settingsBtn:hover{background:var(--overlay-hover-strong)!important;color:var(--color-text)!important;transform:none!important}
+.home{position:relative!important;width:100%!important;height:100%!important;min-height:0!important;justify-content:center!important;padding:50px 20px 20px!important;background:#000!important;color:#ededed!important;animation:none!important}
+.home #logo,.home h1{display:none!important}
+.search-container{width:min(570px,95%)!important;margin:0 0 12px!important;gap:0!important}
+.search-bar{width:100%!important;height:36px!important;padding:0 12px!important;border:1px solid #3a3a3a!important;border-radius:8px!important;background:#0c0c0c!important;color:#ededed!important;box-shadow:none!important;font-size:13px!important;backdrop-filter:none!important}
+.search-bar::placeholder{color:#777!important}
+.search-bar:focus{border-color:#888!important;box-shadow:none!important;background:#111!important}
+#go,#openTabs{min-width:0!important;min-height:30px!important;margin:5px 0 0!important;padding:0 12px!important;border:1px solid #3a3a3a!important;border-radius:6px!important;background:#111!important;color:#eee!important;box-shadow:none!important;font-size:12px!important;backdrop-filter:none!important}
+#go:hover,#openTabs:hover{background:#202020!important;transform:none!important}
+.setup-error{border:1px solid #555!important;border-radius:0!important;background:#111!important;color:#ddd!important}
+.browser{width:100%!important;height:100%!important;min-height:0!important;flex:1 1 auto!important;display:flex!important;flex-direction:column!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:var(--color-bg)!important;contain:layout style}
+.browser:fullscreen{width:100vw!important;height:100vh!important;border:0!important;border-radius:0!important}
+.tabs-header{height:46px!important;min-height:46px!important;display:flex!important;align-items:center!important;gap:0!important;padding:0 140px 0 3px!important;overflow:hidden!important;flex:0 0 46px!important;border:0!important;border-bottom:1px solid var(--color-border)!important;border-radius:0!important;background:var(--color-bg)!important}
+.tab-strip{height:46px!important;min-height:46px!important;display:flex!important;align-items:flex-end!important;gap:0!important;padding:0 3px!important;overflow-x:auto!important;overflow-y:hidden!important;flex:1 1 auto!important;scrollbar-width:thin!important}
+.tab{position:relative!important;flex:0 1 190px!important;width:190px!important;min-width:0!important;max-width:190px!important;height:32px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;margin:0!important;margin-top:auto!important;padding:0 3px!important;box-sizing:border-box!important;border:0!important;border-radius:8px 8px 0 0!important;background:transparent!important;overflow:visible!important;animation:galaxy-tab-expand .2s ease both!important;transition:margin-left .3s ease,margin-right .3s ease,background-color .2s ease!important;cursor:default!important;touch-action:pan-y;user-select:none}
+.tab:hover{background:transparent!important}
+.tab.active{border:0!important;border-radius:8px 8px 0 0!important;background:var(--color-surface-2)!important}
+.tab.is-dragging{z-index:20!important;opacity:.88!important;box-shadow:0 4px 14px #0009!important;cursor:grabbing!important}
+.galaxy-pill{width:100%!important;height:24px!important;display:flex!important;align-items:center!important;gap:0!important;box-sizing:border-box!important;padding:0 7px!important;border-radius:8px!important;background:transparent!important}
+.tab:not(.active):hover .galaxy-pill{background:var(--overlay-hover)!important}
+.tab.active .galaxy-pill{background:transparent!important}
+.tab .tab-pick{min-width:0!important;flex:1 1 auto!important;width:100%!important;height:24px!important;max-height:24px!important;display:flex!important;align-items:center!important;gap:6px!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;text-align:left!important;text-shadow:none!important;transform:none!important;font-size:12px!important}
+.tab .tab-pick:hover,.tab.active .tab-pick,.tab.active .tab-pick:hover{background:transparent!important;color:var(--color-text)!important}
+.tab-site-icon,.tab-site-icon img{display:inline-flex!important;flex:0 0 15px!important;width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important;align-items:center!important;justify-content:center!important;object-fit:contain!important}
+.tab-caption{display:block!important;min-width:0!important;overflow:hidden!important;color:var(--color-text-subtle)!important;font:300 12px/1.2 "Segoe UI",Arial,sans-serif!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.tab.active .tab-caption{color:var(--color-text)!important}
+.tab .tab-close{flex:0 0 20px!important;width:20px!important;min-width:20px!important;height:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0 0 0 auto!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--color-text)!important;box-shadow:none!important;transition:color .2s ease,background-color .2s ease!important;font-size:20px!important}
+.tab .tab-close:hover{background:transparent!important;color:var(--color-danger)!important}
+.tab .tab-close-mark{display:block!important;margin:0!important;font:25px/20px "Segoe UI",Arial,sans-serif!important;color:inherit!important}
+.bottom-right,.bottom-left{position:absolute!important;bottom:0!important;width:12px!important;height:12px!important;z-index:-1!important;pointer-events:none!important;display:none!important}
+.bottom-right{left:100%!important}
+.bottom-left{right:100%!important;transform:scaleX(-1)!important}
+.tab.active .bottom-right,.tab.active .bottom-left{display:block!important}
+.bottom-right path,.bottom-left path{fill:var(--color-surface-2)!important}
+.tabs-header #newTab{position:static!important;right:auto!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:30px!important;display:flex!important;align-items:center!important;justify-content:center!important;align-self:flex-end!important;margin:0 0 3px 10px!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text)!important;font:25px/1 "Segoe UI",Arial,sans-serif!important;box-shadow:none!important;transform:none!important;animation:none!important;transition:background-color .2s ease,color .2s ease!important}
+.tabs-header #newTab:hover,.tabs-header #newTab:focus-visible{background:var(--overlay-hover-strong)!important;color:var(--color-text)!important;transform:none!important;animation:none!important}
+.tabs-header #closeBrowserWindow{flex:0 0 26px!important;width:26px!important;min-width:26px!important;height:26px!important;margin:0 0 3px 6px!important;padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--color-text)!important;box-shadow:none!important;font-size:18px!important}
+.tabs-header #closeBrowserWindow:hover{background:var(--overlay-hover)!important;color:var(--color-text)!important;transform:none!important}
+.viewport-navbar{height:45px!important;min-height:45px!important;flex:0 0 45px!important;display:flex!important;align-items:center!important;gap:2px!important;padding:0 5px!important;border:0!important;border-bottom:1px solid var(--color-border)!important;border-radius:0!important;background:var(--color-surface-2)!important}
+.viewport-controls{display:flex!important;align-items:center!important;gap:2px!important;margin:0 5px!important}
+.viewport-controls button,.viewport-navbar>button{width:25px!important;min-width:25px!important;height:25px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:2px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;font-size:15px!important;transition:background-color .2s ease,color .2s ease!important}
+.viewport-controls button:hover,.viewport-navbar>button:hover{background:var(--overlay-hover-strong)!important;color:var(--color-text)!important;transform:none!important}
+.viewport-controls button:disabled{opacity:.3!important}
+.browser-form{position:relative!important;display:flex!important;align-items:center!important;gap:8px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important}
+.browser-form input{width:100%!important;min-width:0!important;height:30px!important;margin:0!important;padding:0 12px!important;border:1px solid var(--color-border)!important;border-radius:16px!important;background:var(--color-surface)!important;color:var(--color-text)!important;box-shadow:none!important;font-size:12px!important}
+.browser-form input:focus{border-color:var(--color-border-strong)!important;outline:none!important}
+.browser-form button{height:27px!important;min-width:35px!important;margin:0!important;padding:0 9px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;font-size:11px!important}
+.browser-form button:hover{background:var(--overlay-hover)!important;color:var(--color-text)!important;transform:none!important}
+.bookmark-bar{height:30px!important;min-height:30px!important;display:flex!important;align-items:center!important;gap:2px!important;padding:0 8px!important;border:0!important;border-bottom:1px solid var(--color-border)!important;background:var(--color-surface-2)!important;text-align:left!important}
+.bookmark-heading{flex:0 0 auto!important;color:var(--color-text-subtle)!important;font-size:10px!important}
+.bookmark-items{min-width:0!important;display:flex!important;align-items:center!important;gap:2px!important;overflow-x:auto!important}
+.bookmark-items .bookmark-link{height:22px!important;max-width:140px!important;min-width:0!important;display:flex!important;align-items:center!important;padding:0 9px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--color-text-muted)!important;font-size:11px!important;box-shadow:none!important}
+.bookmark-items .bookmark-link:hover{background:var(--overlay-hover)!important;color:var(--color-text)!important;transform:none!important}
+.iframe-sandbox-container{position:relative!important;flex:1 1 auto!important;min-height:0!important;background:var(--color-bg)!important;isolation:isolate}
+.iframe-sandbox-container iframe{display:block!important;width:100%!important;height:100%!important;border:0!important;background:#fff!important}
+.empty-tab{position:absolute!important;inset:0!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important;background:#000!important;color:#ededed!important}
+.empty-tab-content{width:min(560px,100%)!important;margin:0 auto!important}
+.empty-tab-content h2{margin:0 0 14px!important;color:#ededed!important;font:500 18px/1.3 "Segoe UI",Arial,sans-serif!important;text-shadow:none!important}
+.empty-tab-form{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;margin:0!important}
+.empty-tab-form input{min-width:0!important;flex:1 1 auto!important;height:36px!important;padding:0 12px!important;border:1px solid #333!important;border-radius:8px!important;background:#0c0c0c!important;color:#ededed!important;font-size:12px!important}
+.empty-tab-form input::placeholder{color:#777!important}
+.empty-tab-form button{min-width:0!important;height:32px!important;margin:0!important;padding:0 12px!important;border:1px solid #333!important;border-radius:6px!important;background:#111!important;color:#eee!important;box-shadow:none!important;font-size:11px!important}
+.empty-tab-form button:hover{background:#222!important;transform:none!important}
+.settings-panel,.diagnostics-panel,.recovery-help{border:1px solid var(--color-border-strong)!important;border-radius:8px!important;background:var(--color-surface-2)!important;color:var(--color-text)!important;box-shadow:0 12px 32px #000b!important;backdrop-filter:none!important}
+.settings-panel{scrollbar-color:#444 #111}
+.settings-panel h2,.diagnostics-panel h2{color:var(--color-text)!important}
+.settings-panel input[type="text"],.settings-panel input[type="url"],.settings-panel select,.settings-panel input[type="range"],.diagnostics-panel pre{border-color:var(--color-border)!important;background:var(--color-surface)!important;color:var(--color-text)!important}
+.settings-panel button,.diagnostics-panel button,.recovery-help button{border:1px solid var(--color-border)!important;border-radius:5px!important;background:var(--color-surface)!important;color:var(--color-text)!important;box-shadow:none!important}
+.settings-panel button:hover,.diagnostics-panel button:hover,.recovery-help button:hover{background:var(--overlay-hover-strong)!important;transform:none!important}
+.settings-panel .toggle,.settings-panel .field,.settings-panel small,.settings-panel p,.settings-note{color:var(--color-text-muted)!important}
+.settings-panel .toggle{border-color:var(--color-border)!important}
+.settings-panel input[type="checkbox"],.settings-panel input[type="range"]{accent-color:var(--color-text)!important}
+.settings-panel details,.settings-panel .storage-reset{border-color:var(--color-border)!important}
+.loader{background:#000!important;color:#eee!important;backdrop-filter:none!important}
+.loader .loading-bird,.loader progress{display:none!important}
+.loader p{font:12px ui-monospace,monospace!important;color:#ddd!important}
+.loader button{height:28px!important;padding:0 10px!important;border:1px solid #444!important;border-radius:5px!important;background:#111!important;color:#eee!important;box-shadow:none!important}
+.loader button:hover{background:#222!important;transform:none!important}
+footer{display:none!important}
+@keyframes galaxy-tab-expand{from{width:50px;max-width:50px;opacity:.65}to{width:190px;max-width:190px;opacity:1}}
+@media(max-width:700px){
+  .tabs-header{padding-right:132px!important}
+  .utility-controls-container #diagnosticsBtn,.utility-controls-container #webFullscreenBtn,.utility-controls-container #settingsBtn{min-width:25px!important;padding:0 5px!important;font-size:10px!important}
+  .tab{flex-basis:150px!important;min-width:30px!important}
+  .viewport-navbar{gap:1px!important;padding:0 3px!important}
+  .viewport-controls{margin:0 2px!important}
+  .viewport-controls button{width:23px!important;min-width:23px!important}
+  .browser-form{flex-basis:auto!important}
+  .bookmark-heading{display:none!important}
+  .empty-tab-form{flex-direction:column!important}
+  .empty-tab-form input,.empty-tab-form button{width:100%!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .tab,.tab .tab-pick,.tab .tab-close,#newTab{animation:none!important;transition:none!important}
+}
+</style>
 </head>
 <body>
   <div id="hummingProxyApp" class="hummingproxy-shell-root"><div class="shell">
