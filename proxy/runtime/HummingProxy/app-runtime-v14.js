@@ -1651,14 +1651,20 @@ async function navigate(input,push=true,relayRetry=0){
   try{url=resolveUrl(input);if(!url)return;}catch(e){status(e.message);showRecovery(e.message);return;}
   if(!ready){
     pendingSearch={input:url,push};$('address').value=input;
-    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
+    $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');$('frameHost').classList.remove('hidden');$('emptyTab').classList.add('hidden');
     $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
     updateUI();
     if(setupFailed){status('Proxy not ready: '+setupFailed);showRecovery('The selected engine failed to start: '+setupFailed+' Try another Scramjet version in Settings or reload.');return;}
     status('Preparing '+(runtimeEngine==='static'?'Static Scramjet':'Scramjet '+(runtimeEngine||settings.scramjetVersion))+' — your search will open when ready…');return;
   }
-  if(proxyOnlyMode()){$('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');}
-  let tab=currentTab();if(!tab||(isHomeVisible()&&!proxyOnlyMode())){tab=makeTab();current=tab.id;}
+  if(proxyOnlyMode()){
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
+    $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');
+    $('frameHost').classList.remove('hidden');
+  }
+  let tab=currentTab();
+  if(!tab||(!proxyOnlyMode()&&isHomeVisible()&&tab.url)){tab=makeTab();current=tab.id;}
   const requestNow=performance.now();
   if(tab.busy&&tab.url===url){
     const busyFor=requestNow-(tab.navigationStartedAt||tab.pendingNavigationAt||requestNow);
@@ -1683,7 +1689,8 @@ async function navigate(input,push=true,relayRetry=0){
     },8000);
     if(push)recordTabHistory(tab,url);
     if(settings.pathSearch){history.replaceState(null,'',searchRoutePath()+'?q='+encodeURIComponent(input.trim()));}
-    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');$('emptyTab').classList.add('hidden');updateUI();saveData();
+    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
+    $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');$('frameHost').classList.remove('hidden');$('emptyTab').classList.add('hidden');updateUI();saveData();
     logDiagnostic('navigate',url);setLoadPhase(68,'Request sent to '+new URL(url).hostname+'; waiting for response…');
     tab.requestSentAt=performance.now();
     await tab.frame.go(url);
