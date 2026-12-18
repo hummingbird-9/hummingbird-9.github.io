@@ -8,7 +8,7 @@
   <meta name="app-host" content="github-pages">
   <title>HummingProxy · HummingOS</title>
   <link rel="stylesheet" href="style.css?v=20261202-root-runtime-assets-v1">
-  <script src="../runtime/HummingProxy/app-runtime-v14.js?v=galaxy-tab-ui-20261217-1" defer></script>
+  <script src="../runtime/HummingProxy/app-runtime-v14.js?v=galaxy-tab-home-tabs-v2" defer></script>
 <style>.hummingproxy-shell-root{position:relative;min-height:100vh;width:100%;background:#000}html,body{min-height:100%;}body{margin:0}
 :root,:root[data-theme]{
   --color-bg:#000;--color-surface:#0c0c0c;--color-surface-2:#151515;--color-surface-3:#1e1e1e;
@@ -120,6 +120,11 @@ footer{display:none!important}
 @media(prefers-reduced-motion:reduce){
   .tab,.tab .tab-pick,.tab .tab-close,#newTab{animation:none!important;transition:none!important}
 }
+
+.browser.home-mode{display:flex!important;flex-direction:column!important;min-height:0!important}
+.browser.home-mode>.home{position:relative!important;inset:auto!important;flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;display:flex!important;overflow:auto!important;padding:24px 20px!important;box-sizing:border-box!important}
+.browser.home-mode>#frameHost{display:none!important}
+#openTabs{display:none!important}
 </style>
 </head>
 <body>
@@ -136,20 +141,7 @@ footer{display:none!important}
       <button type="button" id="settingsBtn">Settings</button>
     </div>
     <main>
-      <section id="home" class="home">
-        <div class="logo-container" id="logo">
-          <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%284%29.png">
-          <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
-        </div>
-        <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
-        <form id="searchForm" class="search-container" onsubmit="return false">
-          <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
-          <button id="go" type="button">Search</button>
-        </form>
-        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
-        <p id="setupError" class="setup-error hidden" role="alert"></p>
-        <button id="openTabs" type="button">Open tabs</button>
-      </section>
+      
       <section id="browser" class="browser hidden">
         <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window">×</button></div>
         <nav class="viewport-navbar" aria-label="Browser controls">
@@ -168,6 +160,20 @@ footer{display:none!important}
           <button id="expand" type="button" title="Fullscreen">⛶</button>
         </nav>
         <div id="bookmarkBar" class="bookmark-bar hidden"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
+        <section id="home" class="home">
+        <div class="logo-container" id="logo">
+          <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%284%29.png">
+          <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
+        </div>
+        <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
+        <form id="searchForm" class="search-container" onsubmit="return false">
+          <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
+          <button id="go" type="button">Search</button>
+        </form>
+        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
+        <p id="setupError" class="setup-error hidden" role="alert"></p>
+        <button id="openTabs" type="button">Open tabs</button>
+      </section>
         <div id="frameHost" class="iframe-sandbox-container">
         <div id="emptyTab" class="empty-tab hidden">
           <div class="empty-tab-content">

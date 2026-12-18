@@ -1164,7 +1164,9 @@ function activate(id){
   current=id;
   if(tab.frame?.frame&&!tab.frame.frame.isConnected)$('frameHost').append(tab.frame.frame);
   tabs.forEach(t=>{if(t.frame){t.frame.frame.classList.toggle('hidden',t.id!==id);t.frame.frame.style.pointerEvents=t.id===id?'auto':'none';}});
-  $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');$('home').style.setProperty('display','none','important');$('browser').classList.remove('hidden');
+  $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
+  $('browser').classList.remove('hidden');$('browser').classList.remove('home-mode');
+  $('frameHost').classList.remove('hidden');
   $('homeBtnTop')?.closest('.top-button-container')?.classList.add('hidden');
   $('emptyTab').classList.toggle('hidden',!!(tab.url||tab.frame));
   updateUI();saveData();
@@ -2512,16 +2514,21 @@ function home(){
   hideRecovery();
   $('homeBtnTop')?.closest('.top-button-container')?.classList.toggle('hidden',proxyOnlyMode());
   for(const tab of tabs)if(tab.frame?.frame){tab.frame.frame.classList.add('hidden');tab.frame.frame.style.pointerEvents='none';}
+  const browser=$('browser'),homePage=$('home'),frameHost=$('frameHost');
+  browser.classList.remove('hidden');
   if(proxyOnlyMode()){
-    $('home').classList.add('hidden');$('home').style.setProperty('display','none','important');
-    $('home').style.setProperty('display','none','important');
-    $('browser').classList.remove('hidden');
+    browser.classList.remove('home-mode');
+    homePage.classList.add('hidden');
+    homePage.style.setProperty('display','none','important');
+    frameHost.classList.remove('hidden');
     $('emptyTab').classList.add('hidden');
   }else{
-    $('browser').classList.add('hidden');
-    $('home').classList.remove('hidden');
-    $('home').style.removeProperty('display');
-    $('home').style.pointerEvents='auto';
+    browser.classList.add('home-mode');
+    homePage.classList.remove('hidden');
+    homePage.style.removeProperty('display');
+    homePage.style.pointerEvents='auto';
+    frameHost.classList.add('hidden');
+    $('emptyTab').classList.add('hidden');
   }
   $('address').disabled=false;
   $('go').disabled=false;
