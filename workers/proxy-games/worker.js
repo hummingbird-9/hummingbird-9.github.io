@@ -71,8 +71,8 @@ export default {
         const value = headers.get(name);
         if (value) {
           let policy = rewriteOriginReferences(value);
-          if (/frame-ancestors\\s+[^;]+/i.test(policy)) {
-            policy = policy.replace(/frame-ancestors\\s+[^;]+/ig, "frame-ancestors " + frameAncestors);
+          if (/frame-ancestors\s+[^;]+/i.test(policy)) {
+            policy = policy.replace(/frame-ancestors\s+[^;]+/ig, "frame-ancestors " + frameAncestors);
           } else {
             policy += "; frame-ancestors " + frameAncestors;
           }
@@ -112,4 +112,5 @@ export default {
     }
   }
 };
+
 
