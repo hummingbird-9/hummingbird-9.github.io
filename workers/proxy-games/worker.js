@@ -66,7 +66,7 @@ export default {
 
       // Allow the game to be embedded only by the Hummingbird games site.
       // This overrides Krillion's self-only frame policy for this dedicated proxy origin.
-      const frameAncestors = "'self' https://ghp.hummingbird.rf.gd https://hummingbird-9.github.io";
+      const frameAncestors = "'self' https://ghp.hummingbird.rf.gd https://hummingbird-9.github.io https://humming.bob.is-great.net https://ghp.humming.html-5.me https://ghp.humming.nichesite.org https://ghp.humming.gt.tc https://ghp.humming.page.gd";
       for (const name of ["content-security-policy", "content-security-policy-report-only"]) {
         const value = headers.get(name);
         if (value) {
@@ -112,5 +112,6 @@ export default {
     }
   }
 };
+
 
 

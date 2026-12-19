@@ -657,13 +657,12 @@
         : gameAccessMode === 'anura'
           ? gameProxyPageUrl(activeGame, file)
           : gameUrl(activeGame, file);
-      openGameTarget(
-        target,
-        null,
-        gameAccessMode === 'anura'
+      const successMessage = proxyGameRoot(activeGame)
+        ? 'Opened ' + activeGame.title + ' through its dedicated proxy worker.'
+        : gameAccessMode === 'anura'
           ? 'Opened ' + activeGame.title + ' in the Anura game proxy.'
-          : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.'
-      );
+          : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.';
+      openGameTarget(target, null, successMessage);
     }
 
     function closeGame() {
