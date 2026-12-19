@@ -1705,14 +1705,68 @@ async function navigate(input,push=true,relayRetry=0){
     showRecovery('Navigation failed: '+message+' Try reloading the proxy or switching engines.');
   }
 }
+let hummingSuggestionTab=null;
+let hummingSuggestionContextPromise=null;
+async function getOrCreateProxiedAutocompleteWindow(){
+  const loaded=getProxiedAutocompleteWindow();
+  if(loaded)return loaded;
+  const existing=hummingSuggestionTab?.frame?.frame;
+  if(existing?.isConnected){
+    try{
+      const page=existing.contentWindow,doc=existing.contentDocument;
+      if(page&&doc?.documentElement&&doc.readyState!=='loading'&&page.location.origin===location.origin)return page;
+    }catch{}
+  }
+  if(!ready||!runtimeEngine)return null;
+  if(hummingSuggestionContextPromise)return hummingSuggestionContextPromise;
+  const tab=hummingSuggestionTab||{
+    id:-2147483000,title:'HummingProxy suggestions',url:'https://example.com/',icon:'',
+    history:[],index:-1,frame:null,busy:false,documentReady:false
+  };
+  hummingSuggestionTab=tab;
+  hummingSuggestionContextPromise=(async()=>{
+    try{
+      tab.url='https://example.com/';
+      tab.title='HummingProxy suggestions';
+      tab.busy=true;tab.documentReady=false;tab.requestSentAt=performance.now();tab.navigationStartedAt=performance.now();
+      await ensureFrame(tab);
+      const frame=tab.frame?.frame;
+      if(!frame)throw Error('Scramjet could not create the suggestion context');
+      frame.classList.add('hidden');
+      frame.style.pointerEvents='none';
+      frame.setAttribute('aria-hidden','true');
+      await tab.frame.go(tab.url);
+      const deadline=performance.now()+9000;
+      while(performance.now()<deadline){
+        try{
+          const page=frame.contentWindow,doc=frame.contentDocument;
+          if(page&&doc?.documentElement&&doc.readyState!=='loading'&&page.location.origin===location.origin&&typeof page.fetch==='function'){
+            logDiagnostic('proxied autocomplete context ready','Created a hidden Scramjet page for search suggestions.');
+            return page;
+          }
+        }catch{}
+        await new Promise(resolve=>setTimeout(resolve,80));
+      }
+      throw Error('The hidden Scramjet suggestion page did not become ready');
+    }catch(error){
+      logDiagnostic('proxied autocomplete context failed',error?.message||String(error));
+      if(tab.frame)dropFrame(tab);
+      tab.frame=null;
+      hummingSuggestionTab=null;
+      return null;
+    }finally{hummingSuggestionContextPromise=null;}
+  })();
+  return hummingSuggestionContextPromise;
+}
 window.HummingProxySuggest = async value => {
   const query=String(value||'').trim();
   if(query.length<2||!['google','firefox'].includes(settings.engine))return [];
-  const page=getProxiedAutocompleteWindow();
+  const page=await getOrCreateProxiedAutocompleteWindow();
   if(!page){
-    logDiagnostic('proxied autocomplete unavailable','No loaded Scramjet page context; suggestions were not requested directly.');
+    logDiagnostic('proxied autocomplete unavailable','No loaded Scramjet page context; no direct network request was made.');
     return [];
   }
+  const requestId=++hummingSuggestionSequence;
   const endpoint=new URL('https://suggestqueries.google.com/complete/search');
   endpoint.searchParams.set('client','firefox');
   endpoint.searchParams.set('hl','en');
@@ -1737,7 +1791,7 @@ window.HummingProxySuggest = async value => {
     const suggestions=Array.isArray(payload)&&Array.isArray(payload[1])?payload[1]:[];
     return suggestions.filter(item=>typeof item==='string'&&item.trim()).slice(0,8);
   }catch(error){
-    logDiagnostic('proxied autocomplete failed',error?.message||String(error));
+    logDiagnostic('proxied autocomplete failed','request '+requestId+': '+(error?.message||String(error)));
     return [];
   }finally{clearTimeout(timer);}
 };
@@ -2451,6 +2505,8 @@ if($('clearSiteData'))$('clearSiteData').onclick=async()=>{
   const issues=[];
   try{
     for(const tab of tabs)if(tab.frame)dropFrame(tab);
+    if(hummingSuggestionTab?.frame)dropFrame(hummingSuggestionTab);
+    hummingSuggestionTab=null;
     if('serviceWorker' in navigator){
       const registrations=await navigator.serviceWorker.getRegistrations();
       for(const registration of registrations){try{await registration.unregister();}catch(error){issues.push('Worker: '+error.message);}}
