@@ -63,6 +63,11 @@
       return String(path).split('/').map(part => encodeURIComponent(part)).join('/');
     }
 
+    function proxyGameRoot(game) {
+      const workerKey = game && typeof game.proxyWorker === 'string' ? game.proxyWorker : '';
+      return PROXY_GAME_WORKERS[workerKey] || '';
+    }
+
     function gameFilesRoot(game) {
       const rawPart = game && (game.cdnPart ?? game.cdn_part);
       const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
@@ -80,6 +85,8 @@
 
     function gameAssetUrl(game, relativePath) {
       const filePath = String(relativePath || '').split('/').filter(Boolean).join('/');
+      const proxyRoot = proxyGameRoot(game);
+      if (proxyRoot) return proxyRoot + encodePath(filePath);
       return gameFilesRoot(game) + encodePath(game.folder + '/' + filePath);
     }
 
@@ -120,6 +127,8 @@
 
     function gameUrl(game, htmlFile) {
       const file = htmlFile || 'index.html';
+      const proxyRoot = proxyGameRoot(game);
+      if (proxyRoot) return proxyRoot + (file === 'index.html' ? '' : encodePath(file));
       const url = gameAssetUrl(game, file);
 
       if (file === 'index.html') {
@@ -564,9 +573,11 @@
       // Anura mode uses a dedicated, game-only player page with Scramjet handling
       // every game request over wss://anura.pro/. It keeps this same player surface.
       // Direct mode loads the game's real URL, preserving relative assets and workers.
-      frame.src = gameAccessMode === 'anura'
-        ? gameProxyPageUrl(game, activeHtml)
-        : gameUrl(game, activeHtml);
+      frame.src = proxyGameRoot(game)
+        ? gameUrl(game, activeHtml)
+        : gameAccessMode === 'anura'
+          ? gameProxyPageUrl(game, activeHtml)
+          : gameUrl(game, activeHtml);
     }
 
     function updateGameAddress(game, htmlFile) {
@@ -598,16 +609,6 @@
       const requestedHtml = requestedFile && game.htmlFiles.includes(requestedFile)
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
-
-      // Launch Krillion on its own proxy origin. The upstream site disallows
-      // ordinary cross-site iframe embedding, so this opens a top-level tab.
-      const proxyWorker = game && typeof game.proxyWorker === 'string'
-        ? PROXY_GAME_WORKERS[game.proxyWorker]
-        : null;
-      if (proxyWorker) {
-        openGameTarget(proxyWorker, game, 'Opened ' + game.title + ' through its dedicated proxy worker.');
-        return;
-      }
 
       // Legacy external-launch entries continue to use their prepared CDN route.
       if (game.externalLaunch === true) {
@@ -651,9 +652,11 @@
       if (!activeGame) return;
       const file = htmlSelector.value || activeHtml || 'index.html';
       // A new Anura tab uses the dedicated game-only proxy player, never the HummingProxy browser UI.
-      const target = gameAccessMode === 'anura'
-        ? gameProxyPageUrl(activeGame, file)
-        : gameUrl(activeGame, file);
+      const target = proxyGameRoot(activeGame)
+        ? gameUrl(activeGame, file)
+        : gameAccessMode === 'anura'
+          ? gameProxyPageUrl(activeGame, file)
+          : gameUrl(activeGame, file);
       openGameTarget(
         target,
         null,

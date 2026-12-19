@@ -64,11 +64,23 @@ export default {
       const headers = new Headers(upstreamResponse.headers);
       for (const name of HOP_BY_HOP) headers.delete(name);
 
-      // Preserve all frame restrictions (X-Frame-Options and CSP frame-ancestors).
+      // Allow the game to be embedded only by the Hummingbird games site.
+      // This overrides Krillion's self-only frame policy for this dedicated proxy origin.
+      const frameAncestors = "'self' https://ghp.hummingbird.rf.gd https://hummingbird-9.github.io";
       for (const name of ["content-security-policy", "content-security-policy-report-only"]) {
         const value = headers.get(name);
-        if (value) headers.set(name, rewriteOriginReferences(value));
+        if (value) {
+          let policy = rewriteOriginReferences(value);
+          if (/frame-ancestors\\s+[^;]+/i.test(policy)) {
+            policy = policy.replace(/frame-ancestors\\s+[^;]+/ig, "frame-ancestors " + frameAncestors);
+          } else {
+            policy += "; frame-ancestors " + frameAncestors;
+          }
+          headers.set(name, policy);
+        }
       }
+      // X-Frame-Options conflicts with the scoped frame-ancestors allow-list above.
+      headers.delete("X-Frame-Options");
       const location = headers.get("Location");
       if (location) headers.set("Location", rewriteRedirect(location, upstreamUrl));
 
@@ -100,3 +112,4 @@ export default {
     }
   }
 };
+
