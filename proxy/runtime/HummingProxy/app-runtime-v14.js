@@ -1705,6 +1705,42 @@ async function navigate(input,push=true,relayRetry=0){
     showRecovery('Navigation failed: '+message+' Try reloading the proxy or switching engines.');
   }
 }
+window.HummingProxySuggest = async value => {
+  const query=String(value||'').trim();
+  if(query.length<2||!['google','firefox'].includes(settings.engine))return [];
+  const page=getProxiedAutocompleteWindow();
+  if(!page){
+    logDiagnostic('proxied autocomplete unavailable','No loaded Scramjet page context; suggestions were not requested directly.');
+    return [];
+  }
+  const endpoint=new URL('https://suggestqueries.google.com/complete/search');
+  endpoint.searchParams.set('client','firefox');
+  endpoint.searchParams.set('hl','en');
+  endpoint.searchParams.set('oe','UTF-8');
+  endpoint.searchParams.set('q',query);
+  const Controller=page.AbortController;
+  const controller=typeof Controller==='function'?new Controller():null;
+  const options={method:'GET',cache:'no-store',credentials:'omit'};
+  if(controller)options.signal=controller.signal;
+  let timer=0;
+  try{
+    const request=page.fetch(endpoint.href,options);
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>{
+        try{controller?.abort();}catch{}
+        reject(Error('Proxied autocomplete request timed out'));
+      },4500);
+    });
+    const response=await Promise.race([request,timeout]);
+    if(!response.ok)throw Error('Proxy returned HTTP '+response.status);
+    const payload=await response.json();
+    const suggestions=Array.isArray(payload)&&Array.isArray(payload[1])?payload[1]:[];
+    return suggestions.filter(item=>typeof item==='string'&&item.trim()).slice(0,8);
+  }catch(error){
+    logDiagnostic('proxied autocomplete failed',error?.message||String(error));
+    return [];
+  }finally{clearTimeout(timer);}
+};
 window.HummingProxyNavigate = value => {
   const query=String(value||'').trim();
   if(query)void navigate(query);
