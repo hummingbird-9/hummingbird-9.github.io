@@ -10,6 +10,10 @@
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
     ));
+    // Dedicated isolated origins for games that need a game-specific proxy.
+    const PROXY_GAME_WORKERS = Object.freeze({
+      krillion: 'https://proxy-games.humming6ird-9.workers.dev/'
+    });
     // Covers use the game's assigned CDN partition first, then the legacy CDN's
     // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
     const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
@@ -595,8 +599,17 @@
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
 
-      // Krillion is hosted on its official site, so launch its Part 5 entry page in a new tab.
-      // The Part 5 route then forwards to the official game without using the legacy root CDN.
+      // Launch Krillion on its own proxy origin. The upstream site disallows
+      // ordinary cross-site iframe embedding, so this opens a top-level tab.
+      const proxyWorker = game && typeof game.proxyWorker === 'string'
+        ? PROXY_GAME_WORKERS[game.proxyWorker]
+        : null;
+      if (proxyWorker) {
+        openGameTarget(proxyWorker, game, 'Opened ' + game.title + ' through its dedicated proxy worker.');
+        return;
+      }
+
+      // Legacy external-launch entries continue to use their prepared CDN route.
       if (game.externalLaunch === true) {
         openGameTarget(
           gameAssetUrl(game, requestedHtml),
