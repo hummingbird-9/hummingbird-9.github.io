@@ -2139,6 +2139,23 @@ if($('recoveryDismiss'))$('recoveryDismiss').onclick=hideRecovery;
 if($('recoveryRetry'))$('recoveryRetry').onclick=()=>location.reload();
 
 let hummingSuggestionSequence=0;
+function getProxiedAutocompleteWindow(){
+  // Search suggestions must travel through an already initialized Scramjet frame.
+  // Never fall back to the page's native fetch or a direct script request.
+  const candidates=[currentTab(),...tabs].filter(Boolean);
+  for(const tab of candidates){
+    const frame=tab.frame?.frame;
+    if(!frame?.isConnected||!/^https?:\/\//i.test(tab.url||''))continue;
+    try{
+      const page=frame.contentWindow;
+      const doc=frame.contentDocument;
+      if(!page||!doc?.documentElement||doc.readyState==='loading'||typeof page.fetch!=='function')continue;
+      if(page.location.origin!==location.origin)continue;
+      return page;
+    }catch{}
+  }
+  return null;
+}
 function installGoogleSearchSuggestions(){
   if(window.__hummingSearchSuggestionsInstalled)return;
   window.__hummingSearchSuggestionsInstalled=true;
@@ -2183,6 +2200,7 @@ function installGoogleSearchSuggestions(){
     input.setAttribute('aria-expanded','false');
 
     let suggestions=[],activeIndex=-1,debounceTimer=0,activeRequest=null,latestQuery='';
+    let missingProxyFrameLogged=false;
     const paintActive=()=>{
       const rows=panel.querySelectorAll('.hp-suggestion');
       rows.forEach((row,index)=>{
@@ -2204,19 +2222,15 @@ function installGoogleSearchSuggestions(){
       const request=activeRequest;
       activeRequest=null;
       clearTimeout(request.timeout);
-      request.script.remove();
-      window[request.callback]=()=>{};
-      setTimeout(()=>{try{delete window[request.callback];}catch{}},30000);
+      try{request.controller?.abort();}catch{}
     };
     const finishRequest=(request,items)=>{
       if(activeRequest!==request)return;
       activeRequest=null;
       clearTimeout(request.timeout);
-      request.script.remove();
-      try{delete window[request.callback];}catch{}
       if(input.value.trim()!==request.query||document.activeElement!==input)return;
       suggestions=Array.isArray(items)?items.filter(value=>typeof value==='string'&&value.trim()).slice(0,8):[];
-      logDiagnostic('Google autocomplete response',request.query+': '+suggestions.length+' suggestions');
+      logDiagnostic('Proxied Google autocomplete response',request.query+': '+suggestions.length+' suggestions');
       activeIndex=-1;
       render();
     };
@@ -2254,25 +2268,45 @@ function installGoogleSearchSuggestions(){
     };
     const fetchSuggestions=query=>{
       cancelRequest();
-      const callback='__hummingGoogleSuggest'+(++hummingSuggestionSequence);
-      const script=document.createElement('script');
-      script.async=true;
+      const page=getProxiedAutocompleteWindow();
+      if(!page){
+        suggestions=[];
+        close();
+        panel.replaceChildren();
+        if(!missingProxyFrameLogged){
+          logDiagnostic('autocomplete skipped','No loaded Scramjet frame was available; no direct network request was made.');
+          missingProxyFrameLogged=true;
+        }
+        return;
+      }
+      missingProxyFrameLogged=false;
       const endpoint=new URL('https://suggestqueries.google.com/complete/search');
       endpoint.searchParams.set('client','firefox');
       endpoint.searchParams.set('hl','en');
       endpoint.searchParams.set('oe','UTF-8');
-      endpoint.searchParams.set('callback',callback);
       endpoint.searchParams.set('q',query);
-      const request={query,callback,script,timeout:0};
+      const Controller=page.AbortController;
+      const controller=typeof Controller==='function'?new Controller():null;
+      const request={query,controller,timeout:0};
       activeRequest=request;
-      window[callback]=payload=>{
+      request.timeout=setTimeout(()=>{
+        try{controller?.abort();}catch{}
+        finishRequest(request,[]);
+      },3500);
+      const options={method:'GET',cache:'no-store',credentials:'omit'};
+      if(controller)options.signal=controller.signal;
+      // This fetch is invoked in the Scramjet-controlled page realm, so its
+      // request is rewritten through HummingProxy and the configured Wisp relay.
+      Promise.resolve().then(()=>page.fetch(endpoint.href,options)).then(async response=>{
+        if(!response.ok)throw Error('Proxy returned HTTP '+response.status);
+        const payload=await response.json();
         const items=Array.isArray(payload)&&Array.isArray(payload[1])?payload[1]:[];
         finishRequest(request,items);
-      };
-      script.onerror=()=>{logDiagnostic('Google autocomplete error','Google suggestion script failed to load');finishRequest(request,[]);};
-      request.timeout=setTimeout(()=>finishRequest(request,[]),2400);
-      script.src=endpoint.href;
-      document.head.append(script);
+      }).catch(error=>{
+        if(activeRequest!==request)return;
+        logDiagnostic('Proxied Google autocomplete error',error?.message||String(error));
+        finishRequest(request,[]);
+      });
     };
     const looksLikeAddress=value=>/^(?:https?:\/\/|ftp:\/\/|www\.)/i.test(value)||/^[^\s/]+\.[a-z]{2,}(?::\d+)?(?:\/|$)/i.test(value);
     const requestFor=value=>{
