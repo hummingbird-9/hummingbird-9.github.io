@@ -10,12 +10,12 @@ function isTextResponse(type) {
 
 function rewriteOriginReferences(value) {
   return String(value)
-    .replace(/https?:\/\/(?:www\.)?krillion\.io(?=[:/?#"'\\s]|$)/gi, PUBLIC_ORIGIN)
-    .replace(/(^|[\s"'(=])\/\/(?:www\.)?krillion\.io(?=[:/?#"'\\s]|$)/gi, "$1//" + PUBLIC_HOST);
+    .replace(/https?:\/\/(?:www\.)?krillion\.io(?=[/:?#"'\s]|$)/gi, PUBLIC_ORIGIN)
+    .replace(/(^|[\s"'(=])\/\/(?:www\.)?krillion\.io(?=[/:?#"'\s]|$)/gi, "$1//" + PUBLIC_HOST);
 }
 
 function rewriteCookieDomain(cookie) {
-  return cookie.replace(/;\\s*domain=\\.?krillion\\.io(?=;|$)/ig, "");
+  return cookie.replace(/;\s*domain=\.?krillion\.io(?=;|$)/ig, "");
 }
 
 function rewriteRedirect(location, upstreamUrl) {
@@ -46,6 +46,7 @@ export default {
     for (const name of HOP_BY_HOP) requestHeaders.delete(name);
     for (const name of ["host", "content-length", "accept-encoding"]) requestHeaders.delete(name);
 
+    // Translate this Worker's own origin/referrer for upstream same-origin checks.
     if (requestHeaders.get("Origin") === PUBLIC_ORIGIN) requestHeaders.set("Origin", UPSTREAM_ORIGIN);
     const referer = requestHeaders.get("Referer");
     if (referer) {
