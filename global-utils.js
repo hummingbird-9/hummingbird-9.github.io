@@ -7,7 +7,7 @@
   const SETTINGS_KEY = 'hummingbird_site_preferences_v1';
   const LEGACY_SETTINGS_KEY = 'hummingbird-site-settings-v2';
   const LOGO_URL = 'img/humminglogo.png';
-  const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v2';
+  const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v3';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
   const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
@@ -1819,7 +1819,7 @@
     docs: {
       title: 'Google Docs',
       domain: 'docs.google.com',
-      faviconUrl: 'img/humming.png?v=20261222-favicon-pixel-bird-v2'
+      faviconUrl: 'img/humming.png?v=20261222-favicon-pixel-bird-v3'
     },
     youtube: { title: 'YouTube', domain: 'youtube.com' },
     wikipedia: { title: 'Wikipedia', domain: 'wikipedia.org' },
@@ -1832,7 +1832,7 @@
     drive: {
       title: 'Google Drive',
       domain: 'drive.google.com',
-      faviconUrl: 'img/humming.png?v=20261222-favicon-pixel-bird-v2'
+      faviconUrl: 'img/humming.png?v=20261222-favicon-pixel-bird-v3'
     },
     canvas: { title: 'Canvas', domain: 'instructure.com' }
   };
