@@ -788,10 +788,37 @@
       return width - Math.max(58, Math.min(96, width * 0.14));
     }
 
+    const SNOWMAN_TWIG_ANGLES = [-78, -66, -55, -43, -31, -20, -9, 2, 13, 25, 38, 51, 65, 79];
+    const SNOWMAN_TWIG_COLORS = ['#8a5a2c', '#9b6734', '#7a4b24', '#a9733f', '#8f5e30'];
+
+    function snowmanTwigs(s) {
+      const list = [];
+      const hx = s.x - 0.3;
+      for (let i = 0; i < SNOWMAN_TWIG_ANGLES.length; i++) {
+        const rad = (SNOWMAN_TWIG_ANGLES[i] * Math.PI) / 180;
+        const arc = rad * 0.82;
+        const bx = hx + Math.sin(arc) * s.headR;
+        const by = s.headY - Math.cos(arc) * s.headR + 2;
+        const length = 17 + ((i * 7 + 3) % 11) * 1.3;
+        const lean = rad * 0.95;
+        const tx = bx + Math.sin(lean) * length;
+        const ty = by - Math.cos(lean) * length;
+        const kink = (i % 2 ? 1 : -1) * (1.1 + (i % 3) * 0.7);
+        const mx = bx + (tx - bx) * 0.52 + Math.cos(lean) * kink;
+        const my = by + (ty - by) * 0.52 + Math.sin(lean) * kink;
+        list.push({
+          bx, by, mx, my, tx, ty,
+          color: SNOWMAN_TWIG_COLORS[i % SNOWMAN_TWIG_COLORS.length],
+          width: 1.5 + (i % 3) * 0.25
+        });
+      }
+      return list;
+    }
+
     function snowmanLayout() {
-      const baseR = 22;
-      const midR = 16;
-      const headR = 11.5;
+      const baseR = 23;
+      const midR = 17;
+      const headR = 14;
       const baseY = height - baseR + 1;
       const midY = baseY - baseR - midR + 6;
       const headY = midY - midR - headR + 5;
@@ -852,13 +879,22 @@
         });
       }
       const bits = [
-        { kind: 'coal', x: cx - 5.1, y: s.headY - 2.8, r: 1.7 },
-        { kind: 'coal', x: cx - 0.9, y: s.headY - 3.2, r: 1.7 },
-        { kind: 'coal', x: cx + 0.9, y: s.midY - 4.5, r: 1.9 },
-        { kind: 'coal', x: cx + 0.9, y: s.midY + 2.5, r: 1.9 },
-        { kind: 'coal', x: cx + 0.9, y: s.midY + 9.5, r: 1.9 },
-        { kind: 'carrot', x: cx + 6, y: s.headY + 1.5, r: 7 }
+        { kind: 'coal', x: cx - 5.5, y: s.headY - 1.4, r: 1.9 },
+        { kind: 'coal', x: cx + 3.6, y: s.headY - 2.2, r: 1.6 },
+        { kind: 'carrot', x: cx + 0.2, y: s.headY + 3.8, r: 5.5 },
+        { kind: 'twig', x: cx - 0.4, y: s.headY + 8.8, r: 9, color: '#7a4a22', angle: 0.06 }
       ];
+      for (const twig of snowmanTwigs(s)) {
+        const half = Math.hypot(twig.tx - twig.bx, twig.ty - twig.by) / 2;
+        bits.push({
+          kind: 'twig',
+          x: (twig.bx + twig.tx) / 2,
+          y: (twig.by + twig.ty) / 2,
+          r: half,
+          color: twig.color,
+          angle: Math.atan2(twig.ty - twig.by, twig.tx - twig.bx)
+        });
+      }
       for (const bit of bits) {
         const dx = bit.x - cx;
         const dy = bit.y - cy;
@@ -871,9 +907,10 @@
           vx: (dx / dist) * speed + (Math.random() - 0.5) * 160,
           vy: (dy / dist) * speed - 260 - Math.random() * 160,
           r: bit.r,
-          rot: (Math.random() - 0.5) * 0.6,
+          rot: bit.angle !== undefined ? bit.angle : (Math.random() - 0.5) * 0.6,
           vr: (Math.random() - 0.5) * 20,
           life: 1.7 + Math.random() * 0.5,
+          color: bit.color,
           bounced: 0
         });
       }
@@ -1695,7 +1732,7 @@
       const s = snowman;
       if (!s || s.state !== 'idle') return;
       const pop = Math.max(0.001, easeOutBack(clamp(s.spawn, 0, 1)));
-      const hx = s.x - 0.5;
+      const hx = s.x - 0.3;
       ctx.save();
       ctx.translate(s.x, height);
       ctx.rotate(s.wobble);
@@ -1711,24 +1748,43 @@
       ctx.beginPath();
       ctx.arc(hx, s.headY, s.headR, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = '#22262b';
-      for (const [ex, ey] of [[hx - 4.6, s.headY - 2.8], [hx - 0.4, s.headY - 3.2]]) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const twig of snowmanTwigs(s)) {
+        ctx.strokeStyle = twig.color;
+        ctx.lineWidth = twig.width;
         ctx.beginPath();
-        ctx.arc(ex, ey, 1.7, 0, TAU);
-        ctx.fill();
+        ctx.moveTo(twig.bx, twig.by);
+        ctx.lineTo(twig.mx, twig.my);
+        ctx.lineTo(twig.tx, twig.ty);
+        ctx.stroke();
       }
-      for (const by of [s.midY - 4.5, s.midY + 2.5, s.midY + 9.5]) {
-        ctx.beginPath();
-        ctx.arc(s.x + 0.9, by, 1.9, 0, TAU);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#f08a2c';
+      ctx.fillStyle = '#1f2328';
       ctx.beginPath();
-      ctx.moveTo(hx + 2, s.headY - 0.2);
-      ctx.lineTo(hx + 11.5, s.headY + 1.8);
-      ctx.lineTo(hx + 2, s.headY + 3.6);
+      ctx.arc(hx - 5.2, s.headY - 1.4, 1.9, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hx + 3.9, s.headY - 2.2, 1.6, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#b9793f';
+      ctx.beginPath();
+      ctx.moveTo(hx - 2.3, s.headY + 0.6);
+      ctx.lineTo(hx + 2.0, s.headY + 0.2);
+      ctx.lineTo(hx + 0.5, s.headY + 7.4);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#6f4423';
+      ctx.beginPath();
+      ctx.arc(hx + 0.5, s.headY + 7.2, 1.1, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#7a4a22';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(hx - 9.2, s.headY + 7.2);
+      ctx.lineTo(hx - 7.8, s.headY + 9.6);
+      ctx.lineTo(hx + 6.8, s.headY + 10);
+      ctx.lineTo(hx + 8.4, s.headY + 7.4);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1758,14 +1814,22 @@
           ctx.beginPath();
           ctx.arc(0, 0, piece.r, 0, TAU);
           ctx.fill();
-        } else {
-          ctx.fillStyle = '#f08a2c';
+        } else if (piece.kind === 'carrot') {
+          ctx.fillStyle = '#b9793f';
           ctx.beginPath();
           ctx.moveTo(-piece.r, -piece.r * 0.36);
           ctx.lineTo(piece.r, 0);
           ctx.lineTo(-piece.r, piece.r * 0.42);
           ctx.closePath();
           ctx.fill();
+        } else {
+          ctx.strokeStyle = piece.color || '#7a4a22';
+          ctx.lineWidth = 1.9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-piece.r, 0);
+          ctx.lineTo(piece.r, 0);
+          ctx.stroke();
         }
         ctx.restore();
       }
