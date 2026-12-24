@@ -40,15 +40,14 @@
     const KNOCK = 450;
     const SHATTER = 1500;
     const IDLE_MELT = 35;
-    const MAX_RADIUS = 32.5;
-    const MAX_AREA = Math.PI * MAX_RADIUS * MAX_RADIUS;
     const MAX_BALLS = 14;
     const MAX_LUMPS = 220;
     const STACK_SINK = 0.2;
     const ABSORB_RATIO = 1.15;
     const BRIDGE_RATIO = 1.2;
     const BRIDGE_MIN_RADIUS = 8.5;
-    const SMASH_RADIUS = 10;
+    const SMASH_RADIUS = 18;
+    const GROUND_SMASH_SPEED = 70;
     const FLIP_FRAMES = [[0, -0.4], [0.12, -0.55], [0.28, 1.3], [0.36, 1.45], [0.47, 1.5], [0.62, 4], [0.72, 4.5], [0.86, 6.6], [0.94, 6.283], [1, 6.283]];
     const FLIP_HOP_FRAMES = [[0, 0], [0.1, 0.02], [0.3, 0.3], [0.4, 0.34], [0.45, 0.3], [0.5, 0.32], [0.8, 0.16], [0.9, 0.01], [0.96, -0.03], [1, 0]];
     const JUMP_FRAMES = [[0, 0], [0.16, 0.36], [0.2, 0.37], [0.24, 0.34], [0.3, 0.36], [0.36, 0.33], [0.46, 0], [1, 0]];
@@ -484,10 +483,9 @@
       if (carried <= 0.02) return 0;
       let area = carried * bed.col;
       if (ball && !ball.gone) {
-        const stick = Math.min(area, Math.max(0, MAX_AREA - ball.area));
-        ball.area += stick;
+        ball.area += area;
         ball.r = radiusOf(ball.area);
-        area -= stick;
+        area = 0;
         syncChildren(topParent(ball));
       }
       if (area > 0.3) {
@@ -514,15 +512,10 @@
         i += dir;
         if (i < 0 || i >= bed.cols || !bed.active[i]) continue;
         const layer = Math.min(bed.depth[i], LAYER + ball.r * LAYER_PER_R);
-        const taken = Math.min(layer, Math.max(0, MAX_AREA - ball.area) / bed.col);
-        if (taken <= 0.001) break;
-        bed.depth[i] = Math.max(0, bed.depth[i] - taken);
-        ball.area += taken * bed.col;
+        if (layer <= 0.001) break;
+        bed.depth[i] = Math.max(0, bed.depth[i] - layer);
+        ball.area += layer * bed.col;
         ball.r = radiusOf(ball.area);
-      }
-      if (!heldMode && !ball.parent && ball.children.length === 0 && ball.area >= MAX_AREA * 0.999) {
-        breakUpBall(ball, bed);
-        return false;
       }
       syncChildren(ball);
       return true;
@@ -606,14 +599,6 @@
         if (sample && sample.surf >= y - 4) return bed;
       }
       return null;
-    }
-
-    function breakUpBall(ball, bed) {
-      const spread = Math.max(4, Math.round((ball.r * 1.8) / bed.col));
-      heap(bed, colIndex(bed, ball.x), ball.area * 0.78, spread, 8);
-      spray(ball.x, ball.y, ball.area * 0.22, 260 + ball.r * 3, 1.4);
-      removeRoot(ball);
-      travel = -40;
     }
 
     function meltBall(ball, bed, dt) {
@@ -772,7 +757,7 @@
         const soloStack = otherChain.length === 1 && rootChainLength === 1;
         if (soloStack && impact <= 720 && root.r >= top.r * ABSORB_RATIO) {
           // A bigger falling snowball swallows the smaller one and keeps falling.
-          root.area = Math.min(MAX_AREA, root.area + top.area);
+          root.area += top.area;
           root.r = radiusOf(root.area);
           removeRoot(top);
           syncChildren(root);
@@ -781,7 +766,7 @@
         }
         if (soloStack && impact <= 720 && top.r >= root.r * ABSORB_RATIO) {
           // A bigger resting snowball swallows the smaller one that fell onto it.
-          top.area = Math.min(MAX_AREA, top.area + root.area);
+          top.area += root.area;
           top.r = radiusOf(top.area);
           const topBed = bedById(other.bedId);
           if (topBed) {
@@ -789,10 +774,7 @@
             if (sample) top.y = sample.surf - top.r;
           }
           removeRoot(root);
-          if (!top.gone) {
-            if (topBed && top.area >= MAX_AREA * 0.999) breakUpBall(top, topBed);
-            else { syncChildren(top); top.idle = 0; }
-          }
+          if (!top.gone) { syncChildren(top); top.idle = 0; }
           return true;
         }
         if (otherChain.length + rootChainLength > 3) {
@@ -848,7 +830,6 @@
       root.idle = 0;
       root.y = sample.surf - root.r;
       syncChildren(root);
-      if (root.area >= MAX_AREA * 0.999 && !root.parent && root.children.length === 0) breakUpBall(root, bed);
     }
 
     function snowmanX() {
@@ -953,7 +934,7 @@
 
     function hitSnowman(root, prevBottom) {
       const s = snowman;
-      if (!s || s.broken || root.gone || root.vy <= 0 || s.hide > 0.2) return;
+      if (!s || s.broken || root.gone || root.vy <= 0 || s.hide > 0.62) return;
       if (Math.abs(root.x - s.x) > 34 + root.r * 0.45) return;
       const top = height - snowmanPpu - s.jumpY * snowmanPpu + s.hide * 1.22 * snowmanPpu;
       const bottom = root.y + root.r;
@@ -972,17 +953,23 @@
 
     function groundHitSnowman(root) {
       const s = snowman;
-      if (!s || s.broken || root.gone || s.hide > 0.2) return;
+      if (!s || s.broken || root.gone) return;
       const dist = Math.abs(root.x - s.x);
+      const speed = Math.abs(root.vx);
       if (root.dodged) {
-        if (dist > 42 + root.r) root.dodged = false;
+        if (dist > 42 + root.r || speed < 5) root.dodged = false;
         return;
       }
+      if (dist > 24 + root.r * 0.35) return;
+      if (s.hide > 0.25) return;
       if (root.r < SMASH_RADIUS) return;
-      if (dist <= 30 + root.r * 0.35) {
-        if (s.jumpT >= 0) { root.dodged = true; return; }
-        breakSnowman(root);
+      const rollingIn = speed >= GROUND_SMASH_SPEED && ((root.vx > 0 && root.x < s.x) || (root.vx < 0 && root.x > s.x));
+      if (!rollingIn) {
+        if (speed < 40 && !s.broken) { s.wobbleV += (root.x >= s.x ? 1 : -1) * 0.15; }
+        return;
       }
+      if (s.jumpT >= 0 && s.jumpY > 0.08) { root.dodged = true; return; }
+      breakSnowman(root);
     }
 
     function breakSnowman(ball) {
@@ -1123,7 +1110,10 @@
         for (const root of roots()) {
           if (root.gone || root.r < SMASH_RADIUS) continue;
           if (root.mode === 'air' && root.vy > 0 && Math.abs(root.x - s.x) < 90) { bigNear = true; break; }
-          if (root.mode === 'bed' && root.bedId === 'ground' && Math.abs(root.vx) > 30 && Math.abs(root.x - s.x) < 90) { bigNear = true; break; }
+          if (root.mode === 'bed' && root.bedId === 'ground' && Math.abs(root.x - s.x) < 90) {
+            const toward = (root.vx > 0 && root.x < s.x) || (root.vx < 0 && root.x > s.x);
+            if (toward && Math.abs(root.vx) > 30) { bigNear = true; break; }
+          }
         }
         if (s.hideHold <= 0 && !bigNear) {
           s.hideMode = 'rising';
@@ -1144,6 +1134,13 @@
           s.squashX = 1.14;
           s.squashY = 0.88;
           s.nextShowAt = clock + 0.5;
+          for (const root of roots()) {
+            if (root.gone || root.parent) continue;
+            if (root.mode !== 'bed' || root.bedId !== 'ground') continue;
+            if (Math.abs(root.x - s.x) < 40 + root.r * 0.5) {
+              root.vx = (root.x >= s.x ? 1 : -1) * Math.max(200, Math.abs(root.vx));
+            }
+          }
         }
       }
       s.squashX += (1 - s.squashX) * Math.min(1, dt * 14);
@@ -1360,13 +1357,12 @@
             const dy = small.y - big.y;
             if (dx * dx + dy * dy > reach * reach) continue;
             const bed = bedById(big.bedId);
-            big.area = Math.min(MAX_AREA, big.area + small.area);
+            big.area += small.area;
             big.r = radiusOf(big.area);
             removeRoot(small);
             if (bed) {
               const sample = sampleBed(bed, big.x);
               if (sample) big.y = sample.surf - big.r;
-              if (big.area >= MAX_AREA * 0.999) { breakUpBall(big, bed); break; }
             }
             syncChildren(big);
             big.idle = 0;
