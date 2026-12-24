@@ -85,7 +85,7 @@
 (() => {
   'use strict';
   const scriptUrl = document.currentScript?.src
-    || new URL('backgrounds/moving/snowing-lake/snowing-lake.js', location.href).href;
+    || new URL('events/winter/snowing-lake.js', location.href).href;
   const folderUrl = new URL('.', scriptUrl);
   let root = null;
   let disposeEffect = null;
@@ -116,7 +116,7 @@
     if (logoLoading) return;
     logoLoading = true;
     const script = document.createElement('script');
-    script.src = new URL('logo-snow.js?v=20261224-snowman3d-v1', folderUrl).href;
+    script.src = new URL('logo-snow.js?v=20261224-events-winter-v1', folderUrl).href;
     script.async = true;
     script.addEventListener('load', () => {
       logoLoading = false;

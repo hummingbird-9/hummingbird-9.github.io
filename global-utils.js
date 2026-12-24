@@ -18,6 +18,7 @@
     background: 'charcoal',
     backgroundStyle: 'moving',
     movingBackground: 'snowing-lake',
+    eventStates: {},
     spaceBackground: 'andromeda',
     landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
@@ -70,6 +71,15 @@
   const FLAT_BACKGROUND_PRESETS = [
     'paper', 'plain', 'custom', ...Object.keys(SOLID_BACKGROUND_COLORS)
   ];
+  const BUILT_IN_MOVING_BACKGROUNDS = {
+    flurry: {
+      id: 'flurry',
+      label: 'Flurry',
+      script: 'backgrounds/moving/flurry/flurry-background.js',
+      stylesheet: 'backgrounds/moving/flurry/flurry.css',
+      eventId: ''
+    }
+  };
 
   let settings = readSettings();
   let customBackgroundImage = '';
@@ -83,6 +93,9 @@
   let isCapturingEmergencyKey = false;
   let emergencyOverlayActive = false;
   let emergencyPreviewActive = false;
+  let eventsCatalog = [];
+  let eventsCatalogLoaded = false;
+  let eventsCatalogPromise = null;
 
   function readSettings() {
     let stored = {};
@@ -192,9 +205,12 @@
         : DEFAULTS.backgroundStyle);
     const backgroundStyle = savedBackgroundStyle === 'landscapes' ? 'space' : savedBackgroundStyle;
     const savedMovingBackground = source.movingBackground === 'snowy-lake' ? 'snowing-lake' : source.movingBackground;
-    const movingBackground = ['flurry', 'snowing-lake'].includes(savedMovingBackground)
+    const movingBackground = typeof savedMovingBackground === 'string' && /^[a-z0-9-]+$/.test(savedMovingBackground)
       ? savedMovingBackground
       : DEFAULTS.movingBackground;
+    const eventStates = source.eventStates && typeof source.eventStates === 'object' && !Array.isArray(source.eventStates)
+      ? Object.fromEntries(Object.entries(source.eventStates).filter(([key, value]) => /^[a-z0-9-]+$/.test(key) && typeof value === 'boolean'))
+      : {};
     const normalizedLandscapeBackground = source.landscapeBackground === 'half-dome'
       ? 'macos-half-dome' : source.landscapeBackground;
     const legacyImageBackground = source.backgroundStyle === 'landscapes'
@@ -232,6 +248,7 @@
       background,
       backgroundStyle,
       movingBackground,
+      eventStates,
       spaceBackground,
       landscapeBackground,
       autoAccent,
@@ -484,9 +501,138 @@
   let backgroundRuntimeLoadingKey = '';
   let backgroundRuntimeStyleLink = null;
 
+  function eventEnabled(id) {
+    if (!id) return true;
+    const states = settings.eventStates || {};
+    if (Object.prototype.hasOwnProperty.call(states, id)) return states[id] === true;
+    const entry = eventsCatalog.find(event => event.id === id);
+    return entry ? entry.defaultEnabled !== false : true;
+  }
+
+  function movingBackgroundFor(id) {
+    const builtIn = BUILT_IN_MOVING_BACKGROUNDS[id];
+    if (builtIn) return builtIn;
+    if (!eventsCatalogLoaded) return null;
+    for (const event of eventsCatalog) {
+      const background = event.movingBackground;
+      if (!background || typeof background !== 'object' || background.id !== id) continue;
+      if (typeof background.script !== 'string' || !background.script) continue;
+      return {
+        id,
+        label: background.name || id,
+        script: background.script,
+        stylesheet: typeof background.stylesheet === 'string' ? background.stylesheet : '',
+        eventId: event.id
+      };
+    }
+    return null;
+  }
+
+  function effectiveMovingBackground() {
+    const moving = movingBackgroundFor(settings.movingBackground);
+    if (moving) return eventEnabled(moving.eventId) ? moving.id : 'flurry';
+    return eventsCatalogLoaded ? 'flurry' : settings.movingBackground;
+  }
+
+  function runtimeSettings() {
+    const movingBackground = effectiveMovingBackground();
+    return movingBackground === settings.movingBackground ? settings : { ...settings, movingBackground };
+  }
+
+  function syncMovingBackgroundOptions() {
+    const select = document.getElementById('settingMovingBackground');
+    if (!select) return;
+    const options = [{ id: 'flurry', label: 'Flurry' }];
+    for (const event of eventsCatalog) {
+      const background = event.movingBackground;
+      if (!background || typeof background !== 'object' || typeof background.id !== 'string' || !background.script) continue;
+      if (!eventEnabled(event.id)) continue;
+      if (options.some(option => option.id === background.id)) continue;
+      options.push({ id: background.id, label: background.name || background.id });
+    }
+    const signature = options.map(option => option.id + ':' + option.label).join('|');
+    if (select.dataset.optionsSignature !== signature) {
+      select.innerHTML = '';
+      for (const option of options) {
+        const element = document.createElement('option');
+        element.value = option.id;
+        element.textContent = option.label;
+        select.appendChild(element);
+      }
+      select.dataset.optionsSignature = signature;
+    }
+    const selected = effectiveMovingBackground();
+    select.value = options.some(option => option.id === selected) ? selected : 'flurry';
+  }
+
+  function renderEventsSettings() {
+    const container = document.getElementById('settingsEventsList');
+    if (!container) return;
+    if (!eventsCatalogLoaded) {
+      container.innerHTML = '<p class="settings-description">Loading events…</p>';
+      return;
+    }
+    if (!eventsCatalog.length) {
+      container.innerHTML = '<p class="settings-description">No events were found in <code>events/</code>.</p>';
+      return;
+    }
+    container.innerHTML = '';
+    for (const event of eventsCatalog) {
+      const label = document.createElement('label');
+      label.className = 'settings-check';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.dataset.eventToggle = event.id;
+      input.checked = eventEnabled(event.id);
+      input.addEventListener('change', () => setEventEnabled(event.id, input.checked));
+      const name = document.createElement('span');
+      name.textContent = event.name;
+      label.append(input, name);
+      container.appendChild(label);
+      if (typeof event.description === 'string' && event.description.trim()) {
+        const description = document.createElement('p');
+        description.className = 'settings-description';
+        description.textContent = event.description;
+        container.appendChild(description);
+      }
+    }
+  }
+
+  function setEventEnabled(id, enabled) {
+    settings.eventStates = { ...(settings.eventStates || {}), [id]: Boolean(enabled) };
+    saveSettings();
+    applySettings();
+    syncSettingsControls();
+  }
+
+  function loadEventsCatalog() {
+    if (eventsCatalogLoaded) return Promise.resolve(eventsCatalog);
+    if (eventsCatalogPromise) return eventsCatalogPromise;
+    eventsCatalogPromise = fetch(new URL('events/events.json', SITE_ROOT_URL).href, { cache: 'no-cache' })
+      .then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(data => {
+        const listed = Array.isArray(data?.events) ? data.events : [];
+        eventsCatalog = listed.filter(event => event && typeof event.id === 'string' && /^[a-z0-9-]+$/.test(event.id) && typeof event.name === 'string' && event.name.trim());
+      })
+      .catch(error => {
+        eventsCatalog = [];
+        console.warn('Could not load events from events/:', error);
+      })
+      .then(() => {
+        eventsCatalogLoaded = true;
+        renderEventsSettings();
+        syncMovingBackgroundOptions();
+        applySettings();
+      });
+    return eventsCatalogPromise;
+  }
+
   function effectiveBackgroundStyle() {
     const isHummingWebPage = document.body?.classList.contains('web-page') === true;
-    const flurrySelected = settings.backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+    const flurrySelected = settings.backgroundStyle === 'moving' && effectiveMovingBackground() === 'flurry';
     let hummingWebFlurryEnabled = false;
     if (isHummingWebPage) {
       try { hummingWebFlurryEnabled = localStorage.getItem('hummingweb_flurry_enabled') === 'true'; } catch (_) {}
@@ -500,15 +646,16 @@
     const mode = effectiveBackgroundStyle();
     let spec = null;
     if (mode === 'moving') {
-      const effect = settings.movingBackground === 'snowing-lake' ? 'snowing-lake' : 'flurry';
+      const moving = movingBackgroundFor(settings.movingBackground);
+      if (!moving && !eventsCatalogLoaded) {
+        loadEventsCatalog();
+        return;
+      }
+      const chosen = moving && eventEnabled(moving.eventId) ? moving : movingBackgroundFor('flurry');
       spec = {
-        key: 'moving:' + effect,
-        script: effect === 'flurry'
-          ? 'backgrounds/moving/flurry/flurry-background.js'
-          : 'backgrounds/moving/snowing-lake/snowing-lake.js',
-        stylesheet: effect === 'flurry'
-          ? 'backgrounds/moving/flurry/flurry.css'
-          : 'backgrounds/moving/snowing-lake/snowing-lake.css'
+        key: 'moving:' + chosen.id,
+        script: chosen.script,
+        stylesheet: chosen.stylesheet
       };
     } else if (mode === 'space') {
       spec = {
@@ -529,7 +676,7 @@
     }
 
     if (window.HBBackgroundRuntime?.key === spec.key) {
-      window.HBBackgroundRuntime.apply(settings);
+      window.HBBackgroundRuntime.apply(runtimeSettings());
       return;
     }
     if (backgroundRuntimeLoadingKey === spec.key) return;
@@ -545,7 +692,7 @@
       if (backgroundRuntimeLoadingKey !== spec.key) return;
       if (settings.backgroundStyle !== 'moving' && spec.key !== 'image') return;
       const script = document.createElement('script');
-      script.src = new URL(spec.script + '?v=20261224-snowing-lake-logo-snow-v1', SITE_ROOT_URL).href;
+      script.src = new URL(spec.script + '?v=20261224-events-winter-v1', SITE_ROOT_URL).href;
       script.async = true;
       script.dataset.hbBackgroundRuntime = spec.key;
       script.onload = () => {
@@ -557,7 +704,7 @@
         }
         if (window.HBBackgroundRuntime?.key === spec.key) {
           backgroundRuntimeLoadingKey = '';
-          window.HBBackgroundRuntime.apply(settings);
+          window.HBBackgroundRuntime.apply(runtimeSettings());
         } else {
           backgroundRuntimeLoadingKey = '';
           console.warn('Background effect script did not initialize:', spec.script);
@@ -576,7 +723,7 @@
     }
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = new URL(spec.stylesheet + '?v=20261224-snowing-lake-logo-snow-v1', SITE_ROOT_URL).href;
+    stylesheet.href = new URL(spec.stylesheet + '?v=20261224-events-winter-v1', SITE_ROOT_URL).href;
     stylesheet.dataset.hbBackgroundRuntimeStyle = spec.key;
     stylesheet.onload = loadScript;
     stylesheet.onerror = () => {
@@ -621,6 +768,7 @@
     injectSiteHeader();
     injectSiteFooter();
     injectSettingsDialog();
+    loadEventsCatalog();
     bindHomeLogoRefresh();
     injectContextMenu();
     bindGlobalKeys();
@@ -706,7 +854,7 @@
         accent: rootStyle.getPropertyValue('--accent').trim() || bodyStyle.getPropertyValue('--accent').trim() || '#A1FCA7',
         background: settings.background,
         backgroundStyle: activeBackgroundStyle,
-        movingBackground: settings.movingBackground,
+        movingBackground: effectiveMovingBackground(),
         spaceBackground: settings.spaceBackground,
         pageBackground,
         backgroundSize: gradientLayerStyle?.backgroundSize || bodyStyle.backgroundSize || 'cover',
@@ -756,10 +904,10 @@
     if (normalizeBackgroundForStyle(selectedBackgroundStyle)) saveSettings();
     const flurryIsSelected = body.classList.contains('web-page')
       && selectedBackgroundStyle === 'moving'
-      && settings.movingBackground === 'flurry';
+      && effectiveMovingBackground() === 'flurry';
     body.classList.toggle('web-flurry-selected', flurryIsSelected);
     const backgroundStyle = effectiveBackgroundStyle();
-    const flurryBackground = backgroundStyle === 'moving' && settings.movingBackground === 'flurry';
+    const flurryBackground = backgroundStyle === 'moving' && effectiveMovingBackground() === 'flurry';
     // Flurry is a dark screensaver scene; keep the site's regular controls while it is active.
     // The saved brightness preference is left untouched and resumes on other backgrounds.
     const theme = flurryBackground ? 'normal' : (
@@ -1092,7 +1240,7 @@
     const brightPhoto =
       (activeBackgroundStyle === 'space'
         && ['bliss', 'blue-aurora', 'pink-aurora', 'macos-half-dome', 'yosemite-lake'].includes(settings.spaceBackground)) ||
-      (activeBackgroundStyle === 'moving' && settings.movingBackground === 'snowing-lake');
+      (activeBackgroundStyle === 'moving' && effectiveMovingBackground() === 'snowing-lake');
     const brightUploadedImage = activeBackgroundStyle === 'image' && customBackgroundImageIsLight;
     const flurryBackground = activeBackgroundStyle === 'moving' && settings.movingBackground === 'flurry';
     const isLight = !flurryBackground && (
@@ -1278,6 +1426,11 @@
           <label class="settings-field"><span>Text size</span><select id="settingFontScale"><option value="90">Small</option><option value="100">Default</option><option value="110">Large</option><option value="120">Extra large</option><option value="130">Huge</option></select></label>
         </section>
 
+        <section class="settings-section"><h3>Events</h3>
+          <p class="settings-description">Events are loaded from the <code>events/</code> folder. Turn an event off to remove its effects and backgrounds.</p>
+          <div id="settingsEventsList"><p class="settings-description">Loading events…</p></div>
+        </section>
+
         <section class="settings-section"><h3>Backup &amp; restore</h3>
           <p class="settings-description">Save this site’s local browser data, including settings, bookmarks, recently played games, and game progress stored by this site. Storage kept separately by external game sites may not be included.</p>
           <div class="settings-action-row"><button id="settingsExport" type="button">Export site data</button><button id="settingsImport" type="button">Import site data</button><input id="settingsImportFile" type="file" accept="application/json,.json" hidden></div>
@@ -1365,7 +1518,7 @@
     document.getElementById('settingsImportFile').addEventListener('change', importSiteDataFile);
     document.getElementById('settingsSearch').addEventListener('input', event => filterSettingsSections(event.target.value));
     document.getElementById('settingsReset').addEventListener('click', () => {
-      settings = { ...DEFAULTS, pastAccentColors: [] };
+      settings = { ...DEFAULTS, eventStates: {}, pastAccentColors: [] };
       if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
       customBackgroundImage = '';
       customBackgroundImageIsLight = false;
@@ -1452,7 +1605,9 @@
     });
     document.getElementById('clearTabDisguise').addEventListener('click', clearTabDisguise);
 
+    renderEventsSettings();
     syncSettingsControls();
+    loadEventsCatalog();
   }
 
   function initializeBackgroundPicker(panel) {
@@ -1544,6 +1699,7 @@
     if (!grid || grid.dataset.organized === 'true') return;
     const definitions = [
       { id: 'appearance', label: 'Appearance', headings: ['Appearance', 'Interface'] },
+      { id: 'events', label: 'Events', headings: ['Events'] },
       { id: 'games', label: 'Games', headings: ['Display', 'Home logo game', 'Game browsing'] },
       { id: 'overlay', label: 'Screen overlay', headings: ['Screen Overlay'] },
       { id: 'performance', label: 'Performance', headings: ['Performance & controls'] },
@@ -2099,6 +2255,7 @@
     saveSettings();
     applySettings();
     updateBackgroundPicker();
+    syncMovingBackgroundOptions();
     if (key === 'background' || key === 'customBackground' || key === 'autoAccent') {
       const automaticControl = document.getElementById('settingAutoAccent');
       if (automaticControl) automaticControl.checked = settings.autoAccent === true;
@@ -2123,7 +2280,7 @@
 
   function syncSettingsControls() {
     const values = {
-      settingBackground: settings.background, settingMovingBackground: settings.movingBackground, settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
+      settingBackground: settings.background, settingMovingBackground: effectiveMovingBackground(), settingSpaceBackground: settings.spaceBackground, settingAutoAccent: settings.autoAccent, settingAccent: settings.accent, settingCustomBackground: settings.customBackground,
       settingCustomAccent: settings.customAccent, settingFontScale: settings.fontScale,
       settingCornerRadius: settings.cornerRadius, settingGlassOpacity: settings.glassOpacity,
       settingGlassBlur: settings.glassBlur,
@@ -2158,6 +2315,10 @@
     renderPastAccentColors();
     updateEmergencyKeyButton();
     applyTabDisguise();
+    document.querySelectorAll('[data-event-toggle]').forEach(input => {
+      input.checked = eventEnabled(input.dataset.eventToggle);
+    });
+    syncMovingBackgroundOptions();
   }
 
   function injectContextMenu() {

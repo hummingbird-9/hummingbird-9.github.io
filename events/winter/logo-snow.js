@@ -4,7 +4,7 @@
   const scriptSrc = document.currentScript?.src || '';
   const SNOW_FOLDER_URL = scriptSrc
     ? new URL('.', scriptSrc).href
-    : new URL('backgrounds/moving/snowing-lake/', location.href).href;
+    : new URL('events/winter/', location.href).href;
 
   window.HBSnowingLakeLogoSnow = function startLogoSnow() {
     const heroLogo = document.querySelector('.home-hero-logo');

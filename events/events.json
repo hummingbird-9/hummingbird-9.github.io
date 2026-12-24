@@ -1,0 +1,17 @@
+{
+  "events": [
+    {
+      "id": "winter",
+      "name": "Winter",
+      "description": "Snow on the home page, the interactive 3D snowman and snowballs, and the Snowing Lake moving background.",
+      "folder": "winter",
+      "defaultEnabled": true,
+      "movingBackground": {
+        "id": "snowing-lake",
+        "name": "Snowing Lake",
+        "script": "events/winter/snowing-lake.js",
+        "stylesheet": "events/winter/snowing-lake.css"
+      }
+    }
+  ]
+}
