@@ -4,8 +4,8 @@
     const gameStore = window.HummingbirdGameStore;
     const SITE_SETTINGS_KEY = gameStore.keys.sitePreferences;
 
-    // The catalog stays on the existing CDN control plane during migration.
-    // Game folders tagged with cdnPart are fetched directly from their matching static-asset Worker.
+    // Game files and covers come from the 12 CDN part Workers. The legacy CDN is
+    // kept only as a fallback for shared catalog and file-list metadata.
     const LEGACY_GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
@@ -14,10 +14,10 @@
     const PROXY_GAME_WORKERS = Object.freeze({
       krillion: 'https://proxy-games.humming6ird-9.workers.dev/'
     });
-    // Covers use the game's assigned CDN partition first, then the legacy CDN's
-    // GitHub/Pages origin resolver while a partition is not migrated or unavailable.
-    const GAME_FILES_ROOT = LEGACY_GAME_FILES_ROOT;
-    const CATALOG_URL = GAME_FILES_ROOT + '.cdn/catalog.json';
+    const CATALOG_URLS = Object.freeze([
+      'https://raw.githubusercontent.com/hummingbird-9/games/main/.cdn/catalog.json',
+      LEGACY_GAME_FILES_ROOT + '.cdn/catalog.json'
+    ]);
     const PAGE_SIZE = 100;
 
     // Do not show repository infrastructure as a playable game, even from an old saved catalog.
@@ -63,24 +63,22 @@
       return String(path).split('/').map(part => encodeURIComponent(part)).join('/');
     }
 
+    function partRoot(rawPart) {
+      const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
+      return Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length
+        ? CDN_PART_ROOTS[part - 1]
+        : '';
+    }
+
     function proxyGameRoot(game) {
       const workerKey = game && typeof game.proxyWorker === 'string' ? game.proxyWorker : '';
       return PROXY_GAME_WORKERS[workerKey] || '';
     }
 
     function gameFilesRoot(game) {
-      const rawPart = game && (game.cdnPart ?? game.cdn_part);
-      const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
-      const partReady = game && (
-        game.cdnPartReady === true || game.cdn_part_ready === true ||
-        // Keep compatibility with older catalogs that only listed already-deployed parts.
-        (game.cdnPartReady == null && game.cdn_part_ready == null && rawPart != null)
-      );
-      if (partReady && Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length) {
-        return CDN_PART_ROOTS[part - 1];
-      }
-      // Keep using the legacy CDN until the assigned Worker has all files and verified routes.
-      return LEGACY_GAME_FILES_ROOT;
+      // Each game folder is served by its assigned CDN part Worker. Part 5 stays on
+      // cdn-pt5, and dedicated proxy games are routed before this helper is used.
+      return partRoot(game && (game.cdnPart ?? game.cdn_part)) || LEGACY_GAME_FILES_ROOT;
     }
 
     function gameAssetUrl(game, relativePath) {
@@ -265,20 +263,15 @@
         img.decoding = 'async';
         img.alt = game.title + ' cover';
         const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
-        const legacyCoverPart = game.cdnPart ?? game.cdn_part;
-        const rawCoverPart = game.coverPart ?? game.cover_part ?? legacyCoverPart ?? '';
-        const configuredCoverPart = Number(String(rawCoverPart).replace(/^pt/i, ''));
-        const coverPartReady = game.coverPartReady === true || game.cover_part_ready === true ||
-          (game.coverPart == null && game.cover_part == null && legacyCoverPart != null);
         const coverCandidates = [];
-        // Never request a partitioned cover until its Worker has been fully deployed and verified.
-        if (coverPartReady && Number.isInteger(configuredCoverPart) && configuredCoverPart >= 1 && configuredCoverPart <= CDN_PART_ROOTS.length) {
-          coverCandidates.push(CDN_PART_ROOTS[configuredCoverPart - 1] + encodePath(coverPath));
-        }
-        // The legacy CDN resolves unmigrated files from their configured Pages project
-        // or from hummingbird-9/games on GitHub.
+        // Covers live in the same CDN part Worker as the game folder. Skip the part
+        // Worker for dedicated proxy games because their folders are not uploaded there.
+        const configuredCoverPart = game.cdnPart ?? game.cdn_part ?? game.coverPart ?? game.cover_part ?? '';
+        const coverRoot = proxyGameRoot(game) ? '' : partRoot(configuredCoverPart);
+        if (coverRoot) coverCandidates.push(coverRoot + encodePath(coverPath));
+        // Fallback for covers that are not in a part Worker, such as proxy-game covers.
         coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
-        // Last-resort direct source for covers that are still in the public Games repo.
+        // Last-resort direct source for covers in the public Games repo.
         coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
 
         let nextCoverCandidate = 0;
@@ -400,18 +393,26 @@
     }
 
     async function fetchGameFileList(game) {
-      const response = await fetch(gameFilesRoot(game) + '.cdn/file-list/' + encodeURIComponent(game.folder), {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store'
-      });
-      if (!response.ok) {
-        throw new Error('Could not load ' + game.title + ' file list from the Cloudflare CDN (HTTP ' + response.status + ').');
+      // New part Workers serve game files, not .cdn/file-list metadata. Try the
+      // game's part Worker first (Part 5 serves file lists there), then the legacy
+      // control endpoint.
+      const roots = [...new Set([gameFilesRoot(game), LEGACY_GAME_FILES_ROOT])];
+      let lastError = '';
+      for (const root of roots) {
+        try {
+          const response = await fetch(root + '.cdn/file-list/' + encodeURIComponent(game.folder), {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store'
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const data = await response.json();
+          if (!data || !Array.isArray(data.files)) throw new Error('unexpected file list');
+          return data.files;
+        } catch (error) {
+          lastError = error && error.message ? error.message : String(error);
+        }
       }
-      const data = await response.json();
-      if (!data || !Array.isArray(data.files)) {
-        throw new Error('The Cloudflare CDN returned an unexpected file list.');
-      }
-      return data.files;
+      throw new Error('Could not load ' + game.title + ' file list from the CDN (' + (lastError || 'no response') + ').');
     }
 
     async function downloadGame(game, button) {
@@ -480,18 +481,29 @@
         applySearch();
       }
 
-      setStatus('Loading the game catalog from the Cloudflare CDN…');
+      setStatus('Loading the game catalog…');
       if (!cached || !Array.isArray(cached.games)) totalElement.textContent = 'Loading…';
       try {
-        const response = await fetch(CATALOG_URL, {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store'
-        });
-        if (!response.ok) throw new Error('Cloudflare CDN returned HTTP ' + response.status + '.');
-        const data = await response.json();
-        if (!data || !Array.isArray(data.games)) {
-          throw new Error('The Cloudflare CDN returned an invalid game catalog.');
+        let data = null;
+        let lastCatalogError = null;
+        for (const catalogUrl of CATALOG_URLS) {
+          try {
+            const response = await fetch(catalogUrl, {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('The game catalog returned HTTP ' + response.status + '.');
+            const parsed = await response.json();
+            if (!parsed || !Array.isArray(parsed.games)) {
+              throw new Error('The game catalog did not contain a valid game list.');
+            }
+            data = parsed;
+            break;
+          } catch (error) {
+            lastCatalogError = error;
+          }
         }
+        if (!data) throw lastCatalogError || new Error('The game catalog is unavailable.');
 
         games = data.games
           .filter(isDisplayableGame)
@@ -524,13 +536,13 @@
         if (cached && Array.isArray(cached.games) && cached.games.length) {
           games = cached.games.filter(isDisplayableGame);
           applySearch();
-          setStatus('Could not refresh the CDN catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN.');
+          setStatus('Could not refresh the game catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN part Workers.');
           openGameFromAddress();
         } else {
           games = [];
           visibleGames = [];
           renderGames();
-          setStatus('Could not load the game catalog from the Cloudflare CDN: ' + error.message);
+          setStatus('Could not load the game catalog: ' + error.message);
         }
       } finally {
         isLoading = false;
@@ -623,7 +635,7 @@
       // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
       if (game.folder === 'Morrowind') {
         const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
-        openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from the Cloudflare CDN.');
+        openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from its CDN part.');
         return;
       }
 
@@ -661,7 +673,7 @@
         ? 'Opened ' + activeGame.title + ' through its dedicated proxy worker.'
         : gameAccessMode === 'anura'
           ? 'Opened ' + activeGame.title + ' in the Anura game proxy.'
-          : 'Opened ' + activeGame.title + ' directly from the Cloudflare CDN.';
+          : 'Opened ' + activeGame.title + ' directly from its CDN part.';
       openGameTarget(target, null, successMessage);
     }
 

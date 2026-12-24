@@ -1,7 +1,10 @@
 (() => {
     'use strict';
 
-    const CATALOG_URL = 'https://cdn.humming6ird-9.workers.dev/.cdn/catalog.json';
+    const CATALOG_URLS = Object.freeze([
+      'https://raw.githubusercontent.com/hummingbird-9/games/main/.cdn/catalog.json',
+      'https://cdn.humming6ird-9.workers.dev/.cdn/catalog.json'
+    ]);
     const LEGACY_GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
@@ -201,12 +204,25 @@
 
       if (!launch) {
         statusEl.textContent = 'Looking up the game entry…';
-        const response = await fetch(CATALOG_URL, { headers:{ Accept:'application/json' }, cache:'no-store' });
-        if (!response.ok) throw new Error('The cached game address is unavailable and the CDN catalog returned HTTP ' + response.status + '. Open the game library once while the catalog is reachable, then retry.');
-        const data = await response.json();
-        if (!Array.isArray(data?.games)) throw new Error('The CDN catalog did not contain a valid game list.');
+        let data = null;
+        let lastCatalogError = null;
+        for (const catalogUrl of CATALOG_URLS) {
+          try {
+            const response = await fetch(catalogUrl, { headers:{ Accept:'application/json' }, cache:'no-store' });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const parsed = await response.json();
+            if (!Array.isArray(parsed?.games)) throw new Error('The catalog did not contain a valid game list.');
+            data = parsed;
+            break;
+          } catch (error) {
+            lastCatalogError = error;
+          }
+        }
+        if (!data) {
+          throw new Error('The cached game address is unavailable and the game catalog could not be loaded (' + (lastCatalogError?.message || 'unknown error') + '). Open the game library once while the catalog is reachable, then retry.');
+        }
         const game = data.games.find(item => item && item.folder === request.folder);
-        if (!game) throw new Error('The game "' + request.folder + '" was not found in the CDN catalog.');
+        if (!game) throw new Error('The game "' + request.folder + '" was not found in the game catalog.');
         launch = {
           folder: game.folder,
           title: game.title || game.folder,
