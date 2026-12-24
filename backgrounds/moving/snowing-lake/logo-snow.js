@@ -51,6 +51,8 @@
     const FLIP_FRAMES = [[0, -0.4], [0.12, -0.55], [0.28, 1.3], [0.36, 1.45], [0.47, 1.5], [0.62, 4], [0.72, 4.5], [0.86, 6.6], [0.94, 6.283], [1, 6.283]];
     const FLIP_HOP_FRAMES = [[0, 0], [0.1, 0.02], [0.3, 0.3], [0.4, 0.34], [0.45, 0.3], [0.5, 0.32], [0.8, 0.16], [0.9, 0.01], [0.96, -0.03], [1, 0]];
     const JUMP_FRAMES = [[0, 0], [0.16, 0.36], [0.2, 0.37], [0.24, 0.34], [0.3, 0.36], [0.36, 0.33], [0.46, 0], [1, 0]];
+    const JUMP_SX = [[0, 1.55], [0.06, 1.32], [0.16, 0.9], [0.28, 1], [0.44, 1], [0.46, 1.8], [0.52, 1.72], [0.66, 1.4], [0.8, 1.06], [0.9, 0.95], [1, 1]];
+    const JUMP_SY = [[0, 0.42], [0.06, 0.68], [0.16, 1.12], [0.28, 1], [0.44, 0.96], [0.46, 0.3], [0.52, 0.34], [0.66, 0.62], [0.8, 0.92], [0.9, 1.05], [1, 1]];
     const RISE_FRAMES = [[0, 0], [0.16, 0.14], [0.3, 0.14], [0.46, 0.5], [0.58, 0.5], [0.7, 0.86], [0.82, 0.86], [1, 1]];
     const SNOWMAN3D_VERSION = '20261224-snowman3d-v1';
 
@@ -89,6 +91,8 @@
     let clock = 0;
     let snowmanCanvas = null;
     let snowmanRenderer = null;
+    let snowballCanvas = null;
+    let snowballRenderer = null;
     let snowmanLoading = false;
     let snowmanPpu = 204;
     let snowmanW = 240;
@@ -899,25 +903,42 @@
     }
 
     function initSnowman3D() {
-      if (snowmanLoading || snowmanRenderer || !snowman) return;
+      if (snowmanLoading || (snowmanRenderer && snowballRenderer) || !snowman) return;
       snowmanLoading = true;
       const base = new URL('snowman/', SNOW_FOLDER_URL).href;
       Promise.all([
         loadScriptOnce(new URL('snowman-model.js?v=' + SNOWMAN3D_VERSION, base).href),
-        loadScriptOnce(new URL('snowman3d.js?v=' + SNOWMAN3D_VERSION, base).href)
+        loadScriptOnce(new URL('snowman3d.js?v=' + SNOWMAN3D_VERSION, base).href),
+        loadScriptOnce(new URL('snowball3d.js?v=' + SNOWMAN3D_VERSION, base).href)
       ]).then(() => {
-        if (stopped || snowmanRenderer) return;
-        if (!window.HBSnowmanModel || !window.HBSnowman3D) return;
-        const surface = document.createElement('canvas');
-        surface.id = 'hbSnowman3D';
-        surface.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(surface);
-        const renderer = window.HBSnowman3D.create(surface, window.HBSnowmanModel, base, () => {
-          if (!stopped) drawSnowman3D();
-        });
-        if (!renderer) { surface.remove(); return; }
-        snowmanCanvas = surface;
-        snowmanRenderer = renderer;
+        if (stopped) return;
+        if (!snowmanRenderer && window.HBSnowmanModel && window.HBSnowman3D) {
+          const surface = document.createElement('canvas');
+          surface.id = 'hbSnowman3D';
+          surface.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(surface);
+          const renderer = window.HBSnowman3D.create(surface, window.HBSnowmanModel, base, () => {
+            if (!stopped) drawSnowman3D();
+          });
+          if (renderer) {
+            snowmanCanvas = surface;
+            snowmanRenderer = renderer;
+          } else {
+            surface.remove();
+          }
+        }
+        if (!snowballRenderer && window.HBSnowball3D) {
+          const ballSurface = document.createElement('canvas');
+          ballSurface.id = 'hbSnowball3D';
+          ballSurface.setAttribute('aria-hidden', 'true');
+          const ballRenderer = window.HBSnowball3D.create(ballSurface);
+          if (ballRenderer) {
+            if (snowmanCanvas) document.body.insertBefore(ballSurface, snowmanCanvas);
+            else document.body.appendChild(ballSurface);
+            snowballCanvas = ballSurface;
+            snowballRenderer = ballRenderer;
+          }
+        }
         layoutSnowmanCanvas();
       });
     }
@@ -925,6 +946,9 @@
     function layoutSnowmanCanvas() {
       if (!snowman) return;
       snowman.x = snowmanX();
+      if (snowballRenderer && snowballCanvas) {
+        snowballRenderer.resize(width, height, window.devicePixelRatio || 1);
+      }
       if (!snowmanCanvas || !snowmanRenderer) return;
       snowmanW = clamp(Math.round(width * 0.54), 200, 250);
       snowmanH = clamp(Math.round(height * 0.46), 250, 310);
@@ -932,22 +956,59 @@
       snowmanPpu = snowmanRenderer.resize(snowmanW, snowmanH, window.devicePixelRatio || 1) || snowmanPpu;
     }
 
+    function snowmanColliders() {
+      const s = snowman;
+      const ppu = snowmanPpu;
+      const baseY = height - ppu * 0.07 + s.hide * ppu * 1.22 - s.jumpY * ppu;
+      const lean = s.wobble * ppu * 0.3;
+      return [
+        { x: s.x + lean * 0.2, y: baseY - ppu * 0.24, r: ppu * 0.25 },
+        { x: s.x + lean * 0.55, y: baseY - ppu * 0.5, r: ppu * 0.2 },
+        { x: s.x + lean, y: baseY - ppu * 0.77, r: ppu * 0.17 }
+      ];
+    }
+
     function hitSnowman(root, prevBottom) {
       const s = snowman;
-      if (!s || s.broken || root.gone || root.vy <= 0 || s.hide > 0.62) return;
-      if (Math.abs(root.x - s.x) > 34 + root.r * 0.45) return;
-      const top = height - snowmanPpu - s.jumpY * snowmanPpu + s.hide * 1.22 * snowmanPpu;
-      const bottom = root.y + root.r;
-      if (!(prevBottom <= top + 8 && bottom >= top)) return;
-      if (root.r >= SMASH_RADIUS) {
+      if (!s || s.broken || root.gone || s.hide > 0.72) return;
+      let best = null;
+      for (const part of snowmanColliders()) {
+        const dx = root.x - part.x;
+        const dy = root.y - part.y;
+        const min = root.r + part.r;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= min) continue;
+        const overlap = min - dist;
+        if (!best || overlap > best.overlap) best = { part, dx, dy, dist, min, overlap };
+      }
+      if (!best) return;
+      const speed = Math.hypot(root.vx, root.vy);
+      if (root.r >= SMASH_RADIUS && speed >= 80) {
         breakSnowman(root);
         return;
       }
-      const side = root.x >= s.x ? 1 : -1;
-      root.y = top - root.r;
-      root.vy = Math.abs(root.vy) > 140 ? -Math.abs(root.vy) * 0.28 : -90;
-      root.vx = side * (90 + root.r * 9);
-      s.wobbleV += side * 1.6;
+      let nx = best.dist > 0.001 ? best.dx / best.dist : 0;
+      let ny = best.dist > 0.001 ? best.dy / best.dist : -1;
+      if (ny > 0.75) ny = -1;
+      if (Math.abs(nx) < 0.35) {
+        const side = Math.abs(root.vx) > 20 ? Math.sign(root.vx) : (root.x >= s.x ? 1 : -1);
+        nx = side * 0.5;
+        ny = Math.min(ny, -0.6);
+      }
+      const length = Math.hypot(nx, ny) || 1;
+      nx /= length;
+      ny /= length;
+      root.x = best.part.x + nx * (best.min + 0.5);
+      root.y = best.part.y + ny * (best.min + 0.5);
+      const vn = root.vx * nx + root.vy * ny;
+      if (vn < 0) {
+        const bounce = 1.35;
+        root.vx = (root.vx - bounce * vn * nx) * 0.82;
+        root.vy = (root.vy - bounce * vn * ny) * 0.82;
+      }
+      if (Math.abs(root.vx) < 30 && Math.abs(root.vy) < 30) root.vy = Math.min(root.vy, -60);
+      root.spin += (root.vx >= 0 ? 1 : -1) * 0.4;
+      s.wobbleV += (nx >= 0 ? 1 : -1) * (1.2 + Math.min(2, speed / 400));
       s.nextShowAt = clock + 0.2;
     }
 
@@ -960,15 +1021,34 @@
         if (dist > 42 + root.r || speed < 5) root.dodged = false;
         return;
       }
-      if (dist > 24 + root.r * 0.35) return;
-      if (s.hide > 0.25) return;
-      if (root.r < SMASH_RADIUS) return;
-      const rollingIn = speed >= GROUND_SMASH_SPEED && ((root.vx > 0 && root.x < s.x) || (root.vx < 0 && root.x > s.x));
-      if (!rollingIn) {
-        if (speed < 40 && !s.broken) { s.wobbleV += (root.x >= s.x ? 1 : -1) * 0.15; }
+      const reach = 28 + root.r * 0.35;
+      if (dist > reach) return;
+      if (s.hide > 0.25 || s.hideMode === 'sinking') return;
+      const side = root.x >= s.x ? 1 : -1;
+      if (s.jumpT >= 0 && s.jumpY > 0.08) {
+        if (root.r >= SMASH_RADIUS) root.dodged = true;
         return;
       }
-      if (s.jumpT >= 0 && s.jumpY > 0.08) { root.dodged = true; return; }
+      if (root.r < SMASH_RADIUS) {
+        if (speed > 12) {
+          root.vx = side * Math.max(95, speed * 0.62);
+          root.x = s.x + side * (reach + 1);
+          s.wobbleV += side * (0.9 + Math.min(1.4, speed / 500));
+          s.nextShowAt = clock + 0.2;
+        }
+        return;
+      }
+      const rollingIn = speed >= GROUND_SMASH_SPEED && ((root.vx > 0 && root.x < s.x) || (root.vx < 0 && root.x > s.x));
+      if (!rollingIn) {
+        if (speed > 12) {
+          root.vx = side * Math.max(70, speed * 0.5);
+          root.x = s.x + side * (reach + 1);
+          s.wobbleV += side * 0.45;
+        } else if (speed >= 5) {
+          s.wobbleV += side * 0.12;
+        }
+        return;
+      }
       breakSnowman(root);
     }
 
@@ -1089,11 +1169,13 @@
         s.jumpT += dt;
         const u = Math.min(1, s.jumpT / s.jumpDur);
         s.jumpY = keyframes(u, JUMP_FRAMES);
+        s.squashX = keyframes(u, JUMP_SX);
+        s.squashY = keyframes(u, JUMP_SY);
         if (u >= 1) {
           s.jumpT = -1;
           s.jumpY = 0;
-          s.squashX = 1.16;
-          s.squashY = 0.82;
+          s.squashX = 1;
+          s.squashY = 1;
         }
       }
       if (s.hideMode === 'sinking') {
@@ -1143,8 +1225,10 @@
           }
         }
       }
-      s.squashX += (1 - s.squashX) * Math.min(1, dt * 14);
-      s.squashY += (1 - s.squashY) * Math.min(1, dt * 14);
+      if (s.jumpT < 0) {
+        s.squashX += (1 - s.squashX) * Math.min(1, dt * 14);
+        s.squashY += (1 - s.squashY) * Math.min(1, dt * 14);
+      }
       s.wobbleV += (-s.wobble * 150 - s.wobbleV * 8) * dt;
       s.wobble = clamp(s.wobble + s.wobbleV * dt, -0.3, 0.3);
       if (s.dodgeAt < 0 && s.flipT < 0 && s.hideMode === 'none' && s.jumpT < 0) {
@@ -1175,7 +1259,7 @@
             if (speed < 20) continue;
             const gap = Math.abs(dist) - (30 + root.r * 0.35);
             if (gap <= 0) {
-              threatKind = 'jump';
+              threatKind = root.r > 34 ? 'hide' : 'jump';
               threatDelay = 0.025;
               break;
             }
@@ -1183,7 +1267,7 @@
             if (reach <= gap) continue;
             const ttc = -0.2 * Math.log(Math.max(0.0001, 1 - gap / reach));
             if (ttc > 0.35) continue;
-            threatKind = 'jump';
+            threatKind = root.r > 34 ? 'hide' : 'jump';
             threatDelay = clamp(ttc - 0.22, 0.02, 0.1) + Math.random() * 0.02;
             break;
           }
@@ -1202,8 +1286,8 @@
         } else if (s.dodgeKind === 'jump' && s.jumpT < 0 && s.flipT < 0) {
           s.jumpT = 0;
           s.jumpY = 0;
-          s.squashX = 1.14;
-          s.squashY = 0.84;
+          s.squashX = keyframes(0, JUMP_SX);
+          s.squashY = keyframes(0, JUMP_SY);
         }
       }
     }
@@ -1234,8 +1318,8 @@
         } else if (s.showKind === 'squash') {
           const u = clamp(t / s.showDur, 0, 1);
           const pulse = Math.floor(u * 6) % 2 === 0 ? 1 : 0;
-          sx = 1 + 0.16 * pulse;
-          sy = 1 - 0.22 * pulse;
+          sx = 1 + 0.3 * pulse;
+          sy = 1 - 0.42 * pulse;
           yaw += pulse * 0.4;
         } else if (s.showKind === 'stare') {
           const u = clamp(t / s.showDur, 0, 1);
@@ -1254,6 +1338,19 @@
       if (snowmanCanvas.style.visibility !== visibility) snowmanCanvas.style.visibility = visibility;
       if (!visible) return;
       snowmanRenderer.render(snowmanPose());
+    }
+
+    function drawSnowballs3D() {
+      if (!snowballRenderer || !snowballCanvas) return;
+      if (snowballCanvas.style.visibility !== 'visible') snowballCanvas.style.visibility = 'visible';
+      const list = [];
+      for (const root of roots()) {
+        for (const ball of chainOf(root)) {
+          if (ball.gone || !(ball.r > 0.2)) continue;
+          list.push({ x: ball.x, y: ball.y, r: ball.r, angle: ball.spin, seed: ball.id * 1.731 });
+        }
+      }
+      snowballRenderer.render(list);
     }
 
     function stepEffects(dt) {
@@ -1806,6 +1903,7 @@
         lastPointer = null;
         travel = 0;
         if (snowmanCanvas) snowmanCanvas.style.visibility = 'hidden';
+        if (snowballCanvas) snowballCanvas.style.visibility = 'hidden';
         if (!clearedWhilePaused) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1833,6 +1931,7 @@
       balls = balls.filter(ball => !ball.gone);
       draw();
       drawSnowman3D();
+      drawSnowballs3D();
     }
 
     // ---------- Drawing ----------
@@ -2095,11 +2194,6 @@
         if (!bed.floor) drawBed(bed);
       }
       drawLumps();
-      const list = roots();
-      for (const root of list) {
-        if (root !== held) drawTree(root);
-      }
-      if (held && !held.gone) drawTree(held);
       drawEffects();
     }
 
@@ -2151,6 +2245,8 @@
       setCursor('');
       if (snowmanRenderer) { try { snowmanRenderer.dispose(); } catch (_) {} snowmanRenderer = null; }
       if (snowmanCanvas) { snowmanCanvas.remove(); snowmanCanvas = null; }
+      if (snowballRenderer) { try { snowballRenderer.dispose(); } catch (_) {} snowballRenderer = null; }
+      if (snowballCanvas) { snowballCanvas.remove(); snowballCanvas = null; }
       snowmanLoading = false;
       canvas.remove();
     };
