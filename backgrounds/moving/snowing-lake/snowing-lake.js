@@ -89,6 +89,7 @@
   const folderUrl = new URL('.', scriptUrl);
   let root = null;
   let disposeEffect = null;
+  let disposeLogoSnow = null;
   let activeKey = '';
   let currentSettings = null;
 
@@ -97,6 +98,10 @@
       try { disposeEffect(); } catch (error) { console.info('Could not stop Snowing Lake:', error); }
     }
     disposeEffect = null;
+    if (typeof disposeLogoSnow === 'function') {
+      try { disposeLogoSnow(); } catch (error) { console.info('Could not stop Snowing Lake logo snow:', error); }
+    }
+    disposeLogoSnow = null;
     root?.remove();
     root = null;
     activeKey = '';
@@ -141,6 +146,9 @@
     canvas.setAttribute('aria-hidden', 'true');
     root.appendChild(canvas);
     disposeEffect = window.HBSnowingLakeEffect(canvas);
+    if (document.body.classList.contains('home-page') && typeof window.HBSnowingLakeLogoSnow === 'function') {
+      disposeLogoSnow = window.HBSnowingLakeLogoSnow();
+    }
   }
 
   window.HBBackgroundRuntime = {

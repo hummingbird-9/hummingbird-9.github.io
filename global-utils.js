@@ -17,7 +17,7 @@
     brightness: 'normal',
     background: 'charcoal',
     backgroundStyle: 'moving',
-    movingBackground: 'flurry',
+    movingBackground: 'snowing-lake',
     spaceBackground: 'andromeda',
     landscapeBackground: 'half-dome',
     surfaceStyle: 'glass',
@@ -162,6 +162,20 @@
           localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, backgroundStyle: 'moving', movingBackground: 'flurry' }));
         }
         localStorage.setItem(restoreFlurryKey, '1');
+      }
+    } catch (_) {}
+    // Move the former automatic Flurry default to Snowing Lake once. Flurry remains
+    // available in Settings, and other explicitly selected background styles stay as they are.
+    try {
+      const snowingLakeDefaultKey = 'hummingbird_snowing_lake_default_background_v1';
+      if (!localStorage.getItem(snowingLakeDefaultKey)) {
+        const usingMovingBackground = !source.backgroundStyle || source.backgroundStyle === 'moving';
+        if (usingMovingBackground && (!source.movingBackground || source.movingBackground === 'flurry')) {
+          source.movingBackground = 'snowing-lake';
+          stored.movingBackground = 'snowing-lake';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, movingBackground: 'snowing-lake' }));
+        }
+        localStorage.setItem(snowingLakeDefaultKey, '1');
       }
     } catch (_) {}
     // Appearance is controlled by the selected background now; old theme values are ignored.
@@ -531,7 +545,7 @@
       if (backgroundRuntimeLoadingKey !== spec.key) return;
       if (settings.backgroundStyle !== 'moving' && spec.key !== 'image') return;
       const script = document.createElement('script');
-      script.src = new URL(spec.script + '?v=20261210-background-effects-v3', SITE_ROOT_URL).href;
+      script.src = new URL(spec.script + '?v=20261224-snowing-lake-logo-snow-v1', SITE_ROOT_URL).href;
       script.async = true;
       script.dataset.hbBackgroundRuntime = spec.key;
       script.onload = () => {
@@ -562,7 +576,7 @@
     }
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = new URL(spec.stylesheet + '?v=20261210-background-effects-v3', SITE_ROOT_URL).href;
+    stylesheet.href = new URL(spec.stylesheet + '?v=20261224-snowing-lake-logo-snow-v1', SITE_ROOT_URL).href;
     stylesheet.dataset.hbBackgroundRuntimeStyle = spec.key;
     stylesheet.onload = loadScript;
     stylesheet.onerror = () => {
