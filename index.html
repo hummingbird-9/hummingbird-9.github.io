@@ -11,6 +11,16 @@
   <link rel="stylesheet" href="backgrounds/image/image-backgrounds.css?v=20261210-background-folders-v1">
   <link rel="shortcut icon" href="img/humming.png?v=20261222-favicon-pixel-bird-v3">
   <link rel="stylesheet" href="navigation.css?v=20261215-shared-header-align-v3">
+  <style>
+    /* Puts links to the side */
+    .home-columns { display:flex; align-items:flex-start; gap:32px; width:min(1220px,100%); margin:0 auto; }
+    .home-columns > .release-history { flex:1; min-width:0; }
+    .home-columns > .home-links { flex:0 0 250px; overflow-wrap:anywhere; }
+    @media (max-width:900px) {
+      .home-columns { flex-direction:column; align-items:stretch; gap:0; }
+      .home-columns > .home-links { order:-1; flex:none; width:min(940px,100%); margin:8px auto 0; }
+    }
+  </style>
 </head>
 <body class="home-page">
   <main class="home-page-main">
@@ -20,13 +30,7 @@
     </a>
   </main>
 
-  <section class="release-history" aria-labelledby="siteLinksTitle">
-    <p class="release-history-kicker" id="siteLinksTitle">Links</p>
-    <ul id="siteLinks">
-      <li><a href="links.html" style="color:var(--page-text)">See all links</a></li>
-    </ul>
-  </section>
-
+  <div class="home-columns">
   <section class="release-history" aria-labelledby="releaseHistoryTitle">
     <header class="release-history-header">
       <div>
@@ -193,17 +197,30 @@
     <details class="release-note"><summary><time datetime="2026-02-24">February 24, 2026</time><span>Game catalog beginning</span></summary><ul><li>Started uploadig games and added site controls and dark mode styling based off old 2025 hummingstudios website :D.</li></ul></details>
     <p class="release-history-footnote">Dates are shown in Pacific Time. Related maintenance changes are grouped with their feature update.</p>
   </section>
+  <aside class="release-history home-links" aria-labelledby="siteLinksTitle">
+    <header class="release-history-header">
+      <div>
+        <p class="release-history-kicker">More places</p>
+        <h2 id="siteLinksTitle" style="margin:0;font-size:clamp(1.5rem,4vw,2rem);letter-spacing:-.04em">Links</h2>
+        <p class="release-history-subtitle">Other places to visit</p>
+      </div>
+    </header>
+    <ul id="siteLinks">
+      <li><a href="links.html" style="color:var(--page-text)">See all links</a></li>
+    </ul>
+  </aside>
+  </div>
   <script src="global-utils.js?v=20261215-shared-header-align-v2"></script>
   <script src="logo-games/index.js?v=20261210-per-game-folders-v1"></script>
   <script>
-    // Copy links from links.htlm
+// Gets list from links.htlm
     fetch('links.html', { cache: 'no-cache' })
       .then(response => { if (!response.ok) throw new Error(response.status); return response.text(); })
       .then(html => {
         const list = new DOMParser().parseFromString(html, 'text/html').getElementById('siteLinks');
         if (list) document.getElementById('siteLinks').replaceWith(document.importNode(list, true));
       })
-      .catch(() => {});
+      .catch(() => {}); 
   </script>
 </body>
 </html>
