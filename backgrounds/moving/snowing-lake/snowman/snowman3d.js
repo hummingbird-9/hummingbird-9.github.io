@@ -78,7 +78,7 @@
     '  vec3 n = normalize(vec3(uModel * vec4(aNorm, 0.0)));',
     '  float diff = max(dot(n, normalize(uLight)), 0.0);',
     '  float back = max(dot(-n, normalize(uLight)), 0.0);',
-    '  vShade = 0.66 + 0.42 * diff + 0.08 * back;',
+    '  vShade = 0.84 + 0.24 * diff + 0.04 * back;',
     '  vUv = aUv;',
     '  gl_Position = uProj * uView * world;',
     '}'
@@ -92,7 +92,12 @@
     'void main() {',
     '  vec4 c = texture2D(uTex, vUv);',
     '  if (c.a < 0.05) discard;',
-    '  gl_FragColor = vec4(c.rgb * vShade, c.a);',
+    '  float mx = max(c.r, max(c.g, c.b));',
+    '  float mn = min(c.r, min(c.g, c.b));',
+    '  float sat = (mx - mn) / max(mx, 0.001);',
+    '  float snow = smoothstep(0.48, 0.76, mx) * (1.0 - smoothstep(0.12, 0.34, sat));',
+    '  vec3 white = mix(c.rgb, vec3(1.04), 0.62 * snow);',
+    '  gl_FragColor = vec4(clamp(white * vShade, 0.0, 1.0), c.a);',
     '}'
   ].join('\n');
 

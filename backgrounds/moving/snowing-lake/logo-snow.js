@@ -114,6 +114,7 @@
     let logoDragged = false;
     let suppressClick = false;
     let suppressClickTimer = 0;
+    let pointerPressed = false;
     let cursorValue = '';
 
     // ---------- Snow beds ----------
@@ -413,7 +414,7 @@
     }
 
     function heap(bed, at, area, spread, over = 0) {
-      if (!bed || bed.floor || !(area > 0.01)) return;
+      if (!bed || !(area > 0.01)) return;
       const low = -spread;
       const high = spread;
       let weight = 0;
@@ -713,11 +714,11 @@
       if (heapBed) {
         const sample = sampleBed(heapBed, x);
         if (sample) {
-          heap(heapBed, sample.idx, area * 0.38, Math.max(4, Math.round((root.r * 1.8) / heapBed.col)), 8);
-          remaining *= 0.62;
+          heap(heapBed, sample.idx, area * 0.85, Math.max(3, Math.round((root.r * 1.4) / heapBed.col)), 120);
+          remaining *= 0.15;
         }
       }
-      if (remaining > 0.5) spray(x, y, remaining, 380 + root.r * 4, 1.6);
+      if (remaining > 0.5) spray(x, y, remaining, 320 + root.r * 3.5, 1.5);
       removeRoot(root);
       travel = -40;
     }
@@ -1543,9 +1544,7 @@
     }
 
     function updateHoverCursor(x, y) {
-      if (held) { setCursor('grabbing'); return; }
-      if (pausedFrame || overHeader(x, y)) { setCursor(''); return; }
-      setCursor(ballAt(x, y) ? 'grab' : '');
+      setCursor('');
     }
 
     function processPointer(x, y, time) {
@@ -1565,7 +1564,7 @@
         const contact = (x + dir * ball.r * 0.7 - ball.x) * dir;
         return behind && contact > 0 && y > ball.y - ball.r * 1.5 ? contact : 0;
       };
-      const pushed = rolling.find(ball => contactWith(ball) > 0);
+      const pushed = pointerPressed ? null : rolling.find(ball => contactWith(ball) > 0);
       if (pushed) {
         travel = 0;
         const push = contactWith(pushed) * dir;
@@ -1718,6 +1717,7 @@
     function onPointerDown(event) {
       if (stopped || pausedFrame || held) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointerPressed = true;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('#siteHeader, .site-header')) return;
       const s = snowman;
@@ -1748,15 +1748,10 @@
           return;
         }
       }
-      const clicked = ballAt(event.clientX, event.clientY);
-      if (!clicked) return;
-      grabBall(clicked, event.clientX, event.clientY, event.timeStamp || performance.now(), event.pointerId);
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
     }
 
     function onPointerUp(event) {
+      pointerPressed = false;
       if (!held) return;
       if (activePointerId !== null && event.pointerId !== activePointerId) return;
       releaseHeld(event.timeStamp || performance.now());
@@ -1795,6 +1790,7 @@
     }
 
     function onWindowBlur() {
+      pointerPressed = false;
       if (held) { releaseHeld(performance.now()); activePointerId = null; }
       lastPointer = null;
       travel = 0;
@@ -1898,6 +1894,7 @@
         || Boolean(heroLogo && heroLogo.classList.contains('is-playing-game'));
       pausedFrame = paused;
       if (paused) {
+        pointerPressed = false;
         if (held) { releaseHeld(performance.now()); activePointerId = null; }
         setCursor('');
         lastPointer = null;
@@ -2190,9 +2187,7 @@
         const amp = 12 * (shakeTime / 0.45);
         ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
       }
-      for (const bed of allBeds()) {
-        if (!bed.floor) drawBed(bed);
-      }
+      for (const bed of allBeds()) drawBed(bed);
       drawLumps();
       drawEffects();
     }

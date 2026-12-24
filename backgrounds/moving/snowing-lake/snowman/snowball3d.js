@@ -98,10 +98,10 @@
     '  float grain = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);',
     '  vec2 cell2 = floor(vUv * vec2(9.0, 5.0));',
     '  float clump = fract(sin(dot(cell2, vec2(39.346, 11.135))) * 24634.6345);',
-    '  float shade = 0.55 + 0.44 * diff + 0.09 * glow + 0.13 * rim;',
-    '  shade += (grain - 0.5) * 0.05 + (clump - 0.5) * 0.07 + (vHigh - 0.5) * 0.04;',
-    '  shade = clamp(shade, 0.0, 1.04);',
-    '  vec3 col = vec3(shade * 0.985, shade * 0.995, min(1.05, shade * 1.02));',
+    '  float shade = 0.76 + 0.28 * diff + 0.06 * glow + 0.07 * rim;',
+    '  shade += (grain - 0.5) * 0.035 + (clump - 0.5) * 0.045 + (vHigh - 0.5) * 0.03;',
+    '  shade = clamp(shade, 0.0, 1.03);',
+    '  vec3 col = vec3(shade * 0.995, shade * 0.998, min(1.03, shade * 1.005));',
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
   ].join('\n');
