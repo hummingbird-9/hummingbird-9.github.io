@@ -90,6 +90,7 @@
   let root = null;
   let disposeEffect = null;
   let disposeLogoSnow = null;
+  let logoLoading = false;
   let activeKey = '';
   let currentSettings = null;
 
@@ -105,6 +106,26 @@
     root?.remove();
     root = null;
     activeKey = '';
+  }
+
+  function ensureLogoSnow() {
+    if (typeof window.HBSnowingLakeLogoSnow === 'function') {
+      disposeLogoSnow = window.HBSnowingLakeLogoSnow();
+      return;
+    }
+    if (logoLoading) return;
+    logoLoading = true;
+    const script = document.createElement('script');
+    script.src = new URL('logo-snow.js?v=20261224-snowman3d-v1', folderUrl).href;
+    script.async = true;
+    script.addEventListener('load', () => {
+      logoLoading = false;
+      if (!activeKey || document.body.classList.contains('game-viewer-open')) return;
+      if (typeof window.HBSnowingLakeLogoSnow !== 'function') return;
+      disposeLogoSnow = window.HBSnowingLakeLogoSnow();
+    }, { once: true });
+    script.addEventListener('error', () => { logoLoading = false; }, { once: true });
+    document.head.appendChild(script);
   }
 
   function apply(settings) {
@@ -146,9 +167,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     root.appendChild(canvas);
     disposeEffect = window.HBSnowingLakeEffect(canvas);
-    if (document.body.classList.contains('home-page') && typeof window.HBSnowingLakeLogoSnow === 'function') {
-      disposeLogoSnow = window.HBSnowingLakeLogoSnow();
-    }
+    ensureLogoSnow();
   }
 
   window.HBBackgroundRuntime = {

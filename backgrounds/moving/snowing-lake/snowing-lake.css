@@ -59,3 +59,12 @@ body.game-viewer-open #hbMovingBackground { opacity:0; }
   user-select:none;
   -webkit-user-select:none;
 }
+#hbSnowman3D {
+  position:fixed;
+  bottom:0;
+  z-index:9001;
+  display:block;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
