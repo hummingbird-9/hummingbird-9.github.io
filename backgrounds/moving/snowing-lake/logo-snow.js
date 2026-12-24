@@ -46,7 +46,7 @@
     const ABSORB_RATIO = 1.15;
     const BRIDGE_RATIO = 1.2;
     const BRIDGE_MIN_RADIUS = 8.5;
-    const SMASH_RADIUS = 18;
+    const SMASH_RADIUS = 36;
     const GROUND_SMASH_SPEED = 70;
     const HIGH_BOUNCE_SPEED = 520;
     const HIGH_GROUND_SPEED = 380;
@@ -881,9 +881,7 @@
         showKind: '',
         showT: 0,
         showDur: 0,
-        nextShowAt: 1.2,
-        watchId: 0,
-        watchX: 0
+        nextShowAt: 1.2
       };
     }
 
@@ -1038,9 +1036,10 @@
       }
       const reach = snowmanPpu * 0.2 + root.r * 0.45;
       if (dist > reach) return;
-      if (s.hide > 0.25 || s.hideMode === 'sinking') return;
+      if (s.hide > 0.25 || s.hideMode === 'sinking' || s.hideMode === 'hidden') return;
       const side = root.x >= s.x ? 1 : -1;
-      if (s.jumpT >= 0 && s.jumpY > 0.08) {
+      const jumping = s.jumpT >= 0;
+      if (jumping) {
         if (root.r >= SMASH_RADIUS) root.dodged = true;
         return;
       }
@@ -1049,6 +1048,13 @@
       const toward = dist > 0.5
         ? ((s.x > root.x && movingRight) || (s.x < root.x && movingLeft))
         : (movingRight || movingLeft);
+      if (toward && speed > 20 && !jumping && s.hideMode === 'none' && s.flipT < 0 && s.dodgeAt < 0) {
+        s.dodgeKind = root.r >= SMASH_RADIUS ? 'hide' : 'jump';
+        s.dodgeAt = clock;
+        s.showKind = '';
+        s.showT = 0;
+        return;
+      }
       const high = speed >= HIGH_GROUND_SPEED;
       const launch = () => {
         root.mode = 'air';
@@ -1175,6 +1181,24 @@
       const s = snowman;
       if (!s || s.broken) return;
       s.yaw += dt * 0.7;
+      for (const root of roots()) {
+        if (root.gone || root.mode !== 'bed' || root.bedId !== 'ground') {
+          root.groundSpeed = 0;
+          root.lastSeenX = undefined;
+          root.groundDir = 0;
+          continue;
+        }
+        const elapsed = root.lastSeenX === undefined ? 0 : clock - (root.lastSeenClock || 0);
+        const recent = elapsed > 0 && elapsed <= 0.25;
+        const moved = recent ? root.x - root.lastSeenX : 0;
+        const inst = recent ? Math.max(Math.abs(root.vx), Math.abs(moved) / Math.max(0.004, elapsed)) : Math.abs(root.vx);
+        root.groundSpeed = Math.max(inst, (root.groundSpeed || 0) * Math.exp(-dt / 0.08));
+        if (Math.abs(moved) > 0.05) root.groundDir = Math.sign(moved);
+        else if (Math.abs(root.vx) > 4) root.groundDir = Math.sign(root.vx);
+        else if (root.groundSpeed < 12) root.groundDir = 0;
+        root.lastSeenX = root.x;
+        root.lastSeenClock = clock;
+      }
       if (s.flipT < 0 && s.dodgeAt < 0 && s.jumpT < 0 && s.hideMode === 'none') {
         if (s.showKind) {
           s.showT += dt;
@@ -1234,9 +1258,10 @@
         for (const root of roots()) {
           if (root.gone || root.r < SMASH_RADIUS) continue;
           if (root.mode === 'air' && root.vy > 0 && Math.abs(root.x - s.x) < 90) { bigNear = true; break; }
-          if (root.mode === 'bed' && root.bedId === 'ground' && Math.abs(root.x - s.x) < 90) {
-            const toward = (root.vx > 0 && root.x < s.x) || (root.vx < 0 && root.x > s.x);
-            if (toward && Math.abs(root.vx) > 30) { bigNear = true; break; }
+          if (root.mode === 'bed' && root.bedId === 'ground' && Math.abs(root.x - s.x) < 110) {
+            const dir = root.groundDir || 0;
+            const toward = (dir > 0 && root.x < s.x) || (dir < 0 && root.x > s.x);
+            if (toward && (root.groundSpeed || 0) > 30) { bigNear = true; break; }
           }
         }
         if (s.hideHold <= 0 && !bigNear) {
@@ -1278,8 +1303,9 @@
         let threatKind = '';
         let threatDelay = 0;
         for (const root of roots()) {
-          if (root.gone || root.parent || root.r < SMASH_RADIUS) continue;
-          if (root.mode === 'air' && root.vy > 0) {
+          if (root.gone || root.parent) continue;
+          if (root.mode === 'air') {
+            if (root.r < SMASH_RADIUS || root.vy <= 0) continue;
             if (Math.abs(root.x - s.x) > 45 + root.r) continue;
             const gap = topY - (root.y + root.r);
             if (gap < -root.r * 2) continue;
@@ -1290,27 +1316,22 @@
               break;
             }
           } else if (root.mode === 'bed' && root.bedId === 'ground') {
-            const prevX = s.watchId === root.id ? s.watchX : root.x;
-            const moved = root.x - prevX;
-            s.watchId = root.id;
-            s.watchX = root.x;
-            if (Math.abs(moved) < 0.15) continue;
+            const speed = root.groundSpeed || 0;
+            const dir = root.groundDir || 0;
+            if (speed < 30 || dir === 0) continue;
             const dist = s.x - root.x;
-            if (moved * dist <= 0) continue;
-            const speed = Math.abs(root.vx);
-            if (speed < 20) continue;
-            const gap = Math.abs(dist) - (30 + root.r * 0.35);
+            if (dist * dir <= 0) continue;
+            const reachX = snowmanPpu * 0.2 + root.r * 0.45;
+            const gap = Math.abs(dist) - reachX;
             if (gap <= 0) {
-              threatKind = root.r > 34 ? 'hide' : 'jump';
-              threatDelay = 0.025;
+              threatKind = root.r >= SMASH_RADIUS ? 'hide' : 'jump';
+              threatDelay = 0.02;
               break;
             }
-            const reach = speed / 5;
-            if (reach <= gap) continue;
-            const ttc = -0.2 * Math.log(Math.max(0.0001, 1 - gap / reach));
-            if (ttc > 0.35) continue;
-            threatKind = root.r > 34 ? 'hide' : 'jump';
-            threatDelay = clamp(ttc - 0.22, 0.02, 0.1) + Math.random() * 0.02;
+            const ttc = gap / speed;
+            if (ttc > 0.45) continue;
+            threatKind = root.r >= SMASH_RADIUS ? 'hide' : 'jump';
+            threatDelay = clamp(ttc - 0.16, 0.02, 0.1);
             break;
           }
         }
