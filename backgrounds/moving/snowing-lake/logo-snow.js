@@ -48,6 +48,8 @@
     const BRIDGE_MIN_RADIUS = 8.5;
     const SMASH_RADIUS = 18;
     const GROUND_SMASH_SPEED = 70;
+    const HIGH_BOUNCE_SPEED = 520;
+    const HIGH_GROUND_SPEED = 380;
     const FLIP_FRAMES = [[0, -0.4], [0.12, -0.55], [0.28, 1.3], [0.36, 1.45], [0.47, 1.5], [0.62, 4], [0.72, 4.5], [0.86, 6.6], [0.94, 6.283], [1, 6.283]];
     const FLIP_HOP_FRAMES = [[0, 0], [0.1, 0.02], [0.3, 0.3], [0.4, 0.34], [0.45, 0.3], [0.5, 0.32], [0.8, 0.16], [0.9, 0.01], [0.96, -0.03], [1, 0]];
     const JUMP_FRAMES = [[0, 0], [0.16, 0.36], [0.2, 0.37], [0.24, 0.34], [0.3, 0.36], [0.36, 0.33], [0.46, 0], [1, 0]];
@@ -575,7 +577,7 @@
         return true;
       }
       root.y = sample.surf - root.r;
-      if (root.bedId === 'ground') groundHitSnowman(root);
+      if (root.bedId === 'ground') groundHitSnowman(root, dx);
       syncChildren(root);
       return true;
     }
@@ -999,6 +1001,17 @@
       const length = Math.hypot(nx, ny) || 1;
       nx /= length;
       ny /= length;
+      if (speed >= HIGH_BOUNCE_SPEED) {
+        const side = Math.abs(nx) > 0.25 ? Math.sign(nx) : (root.x >= s.x ? 1 : -1);
+        root.x = best.part.x + nx * (best.min + 1);
+        root.y = best.part.y + ny * (best.min + 1);
+        root.vx = side * Math.max(760, speed * 1.3);
+        root.vy = -clamp(speed * 0.28, 260, 480);
+        root.spin += side * 0.8;
+        s.wobbleV += side * (1.2 + Math.min(2, speed / 400));
+        s.nextShowAt = clock + 0.2;
+        return;
+      }
       root.x = best.part.x + nx * (best.min + 0.5);
       root.y = best.part.y + ny * (best.min + 0.5);
       const vn = root.vx * nx + root.vy * ny;
@@ -1013,16 +1026,17 @@
       s.nextShowAt = clock + 0.2;
     }
 
-    function groundHitSnowman(root) {
+    function groundHitSnowman(root, dx) {
       const s = snowman;
       if (!s || s.broken || root.gone) return;
+      const move = dx || 0;
       const dist = Math.abs(root.x - s.x);
-      const speed = Math.abs(root.vx);
+      const speed = Math.max(Math.abs(root.vx), Math.abs(move) * 55);
       if (root.dodged) {
         if (dist > 42 + root.r || speed < 5) root.dodged = false;
         return;
       }
-      const reach = 28 + root.r * 0.35;
+      const reach = snowmanPpu * 0.2 + root.r * 0.45;
       if (dist > reach) return;
       if (s.hide > 0.25 || s.hideMode === 'sinking') return;
       const side = root.x >= s.x ? 1 : -1;
@@ -1030,21 +1044,48 @@
         if (root.r >= SMASH_RADIUS) root.dodged = true;
         return;
       }
+      const movingRight = move > 0.02 || root.vx > 4;
+      const movingLeft = move < -0.02 || root.vx < -4;
+      const toward = dist > 0.5
+        ? ((s.x > root.x && movingRight) || (s.x < root.x && movingLeft))
+        : (movingRight || movingLeft);
+      const high = speed >= HIGH_GROUND_SPEED;
+      const launch = () => {
+        root.mode = 'air';
+        root.bedId = null;
+        root.x = s.x + side * (reach + 2);
+        root.vx = side * Math.max(820, speed * 1.4);
+        root.vy = -clamp(speed * 0.38, 420, 560);
+        root.bouncedAt = clock;
+        root.spin += side * 0.8;
+      };
       if (root.r < SMASH_RADIUS) {
         if (speed > 12) {
-          root.vx = side * Math.max(95, speed * 0.62);
-          root.x = s.x + side * (reach + 1);
-          s.wobbleV += side * (0.9 + Math.min(1.4, speed / 500));
+          if (high) {
+            launch();
+            s.wobbleV += side * (1.2 + Math.min(2, speed / 400));
+          } else {
+            root.vx = side * Math.max(95, speed * 0.62);
+            root.x = s.x + side * (reach + 1);
+            root.bouncedAt = clock;
+            s.wobbleV += side * (0.9 + Math.min(1.4, speed / 500));
+          }
           s.nextShowAt = clock + 0.2;
         }
         return;
       }
-      const rollingIn = speed >= GROUND_SMASH_SPEED && ((root.vx > 0 && root.x < s.x) || (root.vx < 0 && root.x > s.x));
+      const rollingIn = toward && speed >= GROUND_SMASH_SPEED;
       if (!rollingIn) {
         if (speed > 12) {
-          root.vx = side * Math.max(70, speed * 0.5);
-          root.x = s.x + side * (reach + 1);
-          s.wobbleV += side * 0.45;
+          if (high) {
+            launch();
+            s.wobbleV += side * 0.8;
+          } else {
+            root.vx = side * Math.max(70, speed * 0.5);
+            root.x = s.x + side * (reach + 1);
+            root.bouncedAt = clock;
+            s.wobbleV += side * 0.45;
+          }
         } else if (speed >= 5) {
           s.wobbleV += side * 0.12;
         }
@@ -1569,7 +1610,7 @@
         travel = 0;
         const push = contactWith(pushed) * dir;
         rollBall(pushed, push);
-        if (!pushed.gone && pushed.mode === 'bed') pushed.vx = 0;
+        if (!pushed.gone && pushed.mode === 'bed' && !(pushed.bouncedAt && clock - pushed.bouncedAt < 0.15)) pushed.vx = 0;
         return;
       }
       const near = ball => Math.abs(ball.x - x) < ball.r * 2 + 30;
