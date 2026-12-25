@@ -47,7 +47,7 @@
     const BRIDGE_RATIO = 1.2;
     const BRIDGE_MIN_RADIUS = 8.5;
     const SMASH_RADIUS = 36;
-    const GROUND_SMASH_SPEED = 70;
+    const GROUND_SMASH_SPEED = 40;
     const HIGH_BOUNCE_SPEED = 520;
     const HIGH_GROUND_SPEED = 380;
     const FLIP_FRAMES = [[0, -0.4], [0.12, -0.55], [0.28, 1.3], [0.36, 1.45], [0.47, 1.5], [0.62, 4], [0.72, 4.5], [0.86, 6.6], [0.94, 6.283], [1, 6.283]];
@@ -56,7 +56,7 @@
     const JUMP_SX = [[0, 1.55], [0.06, 1.32], [0.16, 0.9], [0.28, 1], [0.44, 1], [0.46, 1.8], [0.52, 1.72], [0.66, 1.4], [0.8, 1.06], [0.9, 0.95], [1, 1]];
     const JUMP_SY = [[0, 0.42], [0.06, 0.68], [0.16, 1.12], [0.28, 1], [0.44, 0.96], [0.46, 0.3], [0.52, 0.34], [0.66, 0.62], [0.8, 0.92], [0.9, 1.05], [1, 1]];
     const RISE_FRAMES = [[0, 0], [0.16, 0.14], [0.3, 0.14], [0.46, 0.5], [0.58, 0.5], [0.7, 0.86], [0.82, 0.86], [1, 1]];
-    const SNOWMAN3D_VERSION = '20261224-winter-v2';
+    const SNOWMAN3D_VERSION = '20261225-winter-v3';
     const BURROW_EXTRA_MIN = 0.88;
     const BURROW_EXTRA_RANGE = 0.14;
     const HIDE_HOLD_MIN = 3.4;
@@ -905,6 +905,7 @@
         newcomerAt: 0,
         graveX: 0,
         graveDocY: 0,
+        deathSide: 1,
         newcomerFromX: 0,
         newcomerTargetX: 0,
         walkT: 0,
@@ -948,6 +949,7 @@
         riseDur: 2.1,
         riseFromClimb: 0,
         lookedHold: false,
+        dodgeLockUntil: 0,
         flipT: -1,
         flipDur: 0.95,
         flipPitch: 0,
@@ -1158,28 +1160,30 @@
       s.hideHold = 0;
       s.riseT = 0;
       s.lookedHold = false;
+      s.dodgeLockUntil = clock + 2.6;
     }
 
     function climbThreat() {
       const s = snowman;
       if (!s || !snowmanActive()) return null;
+      if (clock < (s.dodgeLockUntil || 0)) return null;
       const ppu = snowmanPpu;
       const baseY = snowmanBaseY();
       const cx = s.x;
       const cy = baseY - ppu * 0.52;
-      const bodyR = ppu * 0.28;
+      const bodyR = ppu * 0.3;
       let best = null;
       for (const root of roots()) {
         if (root.gone || root.parent) continue;
         const r = root.r;
-        if (r < 14) continue;
+        if (r < SMASH_RADIUS) continue;
         if (root.mode === 'air') {
           if (root.vy <= 0) continue;
           const dy = cy - root.y;
           const tti = dy / Math.max(80, root.vy);
-          if (tti < -0.02 || tti > 0.55) continue;
+          if (tti < -0.02 || tti > 0.42) continue;
           const px = root.x + root.vx * tti;
-          if (Math.abs(px - cx) > r + bodyR + 22) continue;
+          if (Math.abs(px - cx) > r + bodyR + 8) continue;
           if (!best || tti < best.tti) best = { tti, x: px, y: cy, r, mode: 'air' };
         } else if (root.mode === 'bed' && root.bedId === 'ground' && s.climbY < 0.7) {
           const speed = root.groundSpeed || 0;
@@ -1189,7 +1193,7 @@
           if (dist * dir <= 0) continue;
           const gap = Math.abs(dist) - r - bodyR;
           const ttc = gap / speed;
-          if (ttc < -0.05 || ttc > 0.5) continue;
+          if (ttc < -0.05 || ttc > 0.28) continue;
           if (!best || ttc < best.tti) best = { tti: ttc, x: root.x + dir * Math.abs(dist), y: height - r, r, mode: 'ground' };
         }
       }
@@ -1218,10 +1222,10 @@
       const dodging = Boolean(threat && clock >= (s.climbDodgeAt || 0));
       if (dodging) {
         const bodyCenterY = snowmanBaseY() - ppu * 0.52;
-        if (Math.abs(threat.x - s.x) < threat.r + ppu * 0.44 + 26) s.side *= -1;
+        if (Math.abs(threat.x - s.x) < threat.r + ppu * 0.28 + 8) s.side *= -1;
         const climbUp = threat.mode === 'ground' || threat.y > bodyCenterY;
         s.climbTarget = climbUp ? CLIMB_MAX : CLIMB_MIN;
-        s.climbDodgeAt = clock + 0.55;
+        s.climbDodgeAt = clock + 0.9;
         s.hideHold = Math.max(s.hideHold || 0, 0.9);
         s.wobbleV += (Math.random() < 0.5 ? -1 : 1) * 2.8;
       }
@@ -1378,9 +1382,9 @@
       const baseY = snowmanBaseY() - s.jumpY * ppu;
       const lean = s.wobble * ppu * 0.3;
       return [
-        { x: s.x + lean * 0.2, y: baseY - ppu * 0.24, r: ppu * 0.25 },
-        { x: s.x + lean * 0.55, y: baseY - ppu * 0.5, r: ppu * 0.2 },
-        { x: s.x + lean, y: baseY - ppu * 0.77, r: ppu * 0.17 }
+        { x: s.x + lean * 0.2, y: baseY - ppu * 0.24, r: ppu * 0.33 },
+        { x: s.x + lean * 0.55, y: baseY - ppu * 0.5, r: ppu * 0.28 },
+        { x: s.x + lean, y: baseY - ppu * 0.77, r: ppu * 0.24 }
       ];
     }
 
@@ -1411,7 +1415,7 @@
         return;
       }
       const speed = Math.hypot(root.vx, root.vy);
-      if (root.r >= SMASH_RADIUS && speed >= 80) {
+      if (root.r >= SMASH_RADIUS && speed >= 40) {
         breakSnowman(root);
         return;
       }
@@ -1433,8 +1437,10 @@
         root.vx = side * Math.max(760, speed * 1.3);
         root.vy = -clamp(speed * 0.28, 260, 480);
         root.spin += side * 0.8;
-        s.wobbleV += side * (1.2 + Math.min(2, speed / 400));
-        s.nextShowAt = clock + 0.2;
+        if (root.r >= SMASH_RADIUS) {
+          s.wobbleV += side * (1.2 + Math.min(2, speed / 400));
+          s.nextShowAt = clock + 0.2;
+        }
         return;
       }
       root.x = best.part.x + nx * (best.min + 0.5);
@@ -1447,8 +1453,10 @@
       }
       if (Math.abs(root.vx) < 30 && Math.abs(root.vy) < 30) root.vy = Math.min(root.vy, -60);
       root.spin += (root.vx >= 0 ? 1 : -1) * 0.4;
-      s.wobbleV += (nx >= 0 ? 1 : -1) * (1.2 + Math.min(2, speed / 400));
-      s.nextShowAt = clock + 0.2;
+      if (root.r >= SMASH_RADIUS) {
+        s.wobbleV += (nx >= 0 ? 1 : -1) * (1.2 + Math.min(2, speed / 400));
+        s.nextShowAt = clock + 0.2;
+      }
     }
 
     function groundHitSnowman(root, dx) {
@@ -1485,8 +1493,8 @@
       const toward = dist > 0.5
         ? ((s.x > root.x && movingRight) || (s.x < root.x && movingLeft))
         : (movingRight || movingLeft);
-      if (snowmanActive() && toward && speed > 20 && s.hideMode === 'none' && s.flipT < 0 && s.dodgeAt < 0) {
-        s.dodgeKind = root.r >= SMASH_RADIUS ? 'hide' : 'jump';
+      if (snowmanActive() && root.r >= SMASH_RADIUS && toward && speed > 20 && s.hideMode === 'none' && s.flipT < 0 && s.jumpT < 0 && s.dodgeAt < 0 && clock >= (s.dodgeLockUntil || 0)) {
+        s.dodgeKind = 'jump';
         s.dodgeAt = clock;
         s.showKind = '';
         s.showT = 0;
@@ -1506,14 +1514,11 @@
         if (speed > 12) {
           if (high) {
             launch();
-            s.wobbleV += side * (1.2 + Math.min(2, speed / 400));
           } else {
             root.vx = side * Math.max(95, speed * 0.62);
             root.x = s.x + side * (reach + 1);
             root.bouncedAt = clock;
-            s.wobbleV += side * (0.9 + Math.min(1.4, speed / 500));
           }
-          s.nextShowAt = clock + 0.2;
         }
         return;
       }
@@ -1628,6 +1633,7 @@
         s.stage = 'aftermath';
         s.breakAt = clock;
         s.reviveMode = '';
+        s.deathSide = cx >= width / 2 ? 1 : -1;
         s.graveX = clamp(cx, 60, Math.max(60, width - 60));
         s.graveDocY = window.scrollY + height - snowmanFootOffset() - 1;
         saveSnowmanDeath(s.graveX / Math.max(1, width));
@@ -1651,7 +1657,7 @@
       target = clamp(target, minX, Math.max(minX, width - minX));
       s.newcomerTargetX = target;
       s.placerHomeX = target;
-      const fromRight = s.graveX < width / 2;
+      const fromRight = (s.deathSide || (s.graveX >= width / 2 ? 1 : -1)) < 0;
       s.newcomerFromX = fromRight ? width + snowmanW * 0.55 + 24 : -snowmanW * 0.55 - 24;
       s.x = s.newcomerFromX;
       s.side = fromRight ? 1 : -1;
@@ -1885,6 +1891,7 @@
       s.squashX = 1.12;
       s.squashY = 0.86;
       s.nextShowAt = clock + 1.2;
+      s.dodgeLockUntil = clock + 1.5;
       s.reviveT = 0;
       s.reviveDone = false;
       disposeCrucifixRenderer();
@@ -2641,21 +2648,21 @@
       }
       s.wobbleV += (-s.wobble * 150 - s.wobbleV * 8) * dt;
       s.wobble = clamp(s.wobble + s.wobbleV * dt, -0.3, 0.3);
-      if (s.dodgeAt < 0 && s.flipT < 0 && s.hideMode === 'none' && s.jumpT < 0) {
+      if (s.dodgeAt < 0 && s.flipT < 0 && s.hideMode === 'none' && s.jumpT < 0 && clock >= (s.dodgeLockUntil || 0)) {
         const topY = height - snowmanPpu - s.jumpY * snowmanPpu;
         let threatKind = '';
         let threatDelay = 0;
         for (const root of roots()) {
-          if (root.gone || root.parent) continue;
+          if (root.gone || root.parent || root.r < SMASH_RADIUS) continue;
           if (root.mode === 'air') {
-            if (root.r < SMASH_RADIUS || root.vy <= 0) continue;
-            if (Math.abs(root.x - s.x) > 45 + root.r) continue;
+            if (root.vy <= 0) continue;
+            if (Math.abs(root.x - s.x) > root.r + snowmanPpu * 0.36 + 6) continue;
             const gap = topY - (root.y + root.r);
             if (gap < -root.r * 2) continue;
             const tti = gap / Math.max(60, root.vy);
-            if (tti > -0.02 && tti < 0.75) {
+            if (tti > -0.02 && tti < 0.42) {
               threatKind = 'hide';
-              threatDelay = 0.05 + Math.random() * 0.05;
+              threatDelay = 0.12 + Math.random() * 0.08;
               break;
             }
           } else if (root.mode === 'bed' && root.bedId === 'ground') {
@@ -2667,14 +2674,14 @@
             const reachX = snowmanPpu * 0.2 + root.r * 0.45;
             const gap = Math.abs(dist) - reachX;
             if (gap <= 0) {
-              threatKind = root.r >= SMASH_RADIUS ? 'hide' : 'jump';
+              threatKind = 'jump';
               threatDelay = 0.02;
               break;
             }
             const ttc = gap / speed;
-            if (ttc > 0.45) continue;
-            threatKind = root.r >= SMASH_RADIUS ? 'hide' : 'jump';
-            threatDelay = clamp(ttc - 0.16, 0.02, 0.1);
+            if (ttc > 0.42) continue;
+            threatKind = 'jump';
+            threatDelay = clamp(ttc - 0.18, 0.03, 0.12);
             break;
           }
         }
