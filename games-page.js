@@ -12,7 +12,8 @@
     ));
     // Dedicated isolated origins for games that need a game-specific proxy.
     const PROXY_GAME_WORKERS = Object.freeze({
-      krillion: 'https://proxy-games.humming6ird-9.workers.dev/'
+      krillion: 'https://proxy-games.humming6ird-9.workers.dev/',
+      'fiftieth-floor': 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/'
     });
     const CATALOG_URLS = Object.freeze([
       'https://raw.githubusercontent.com/hummingbird-9/games/main/.cdn/catalog.json',
@@ -25,6 +26,28 @@
     function isDisplayableGame(game) {
       return !!game && typeof game.folder === 'string' && !!game.folder &&
         !HIDDEN_GAME_FOLDERS.has(game.folder);
+    }
+
+    const BUILT_IN_GAMES = Object.freeze([
+      Object.freeze({
+        folder: 'Fiftieth Floor',
+        title: 'The Last Elevator',
+        htmlFiles: ['index.html'],
+        coverPath: '',
+        coverManifestKnown: true,
+        coverUrl: 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/media/fiftieth-floor-en-link-card.jpg',
+        proxyWorker: 'fiftieth-floor',
+        launchQuery: '?lang=en',
+        searchText: 'fiftieth floor the last elevator'
+      })
+    ]);
+
+    function mergeBuiltInGames(list) {
+      const merged = Array.isArray(list) ? list.slice() : [];
+      BUILT_IN_GAMES.forEach(game => {
+        if (!merged.some(item => item && item.folder === game.folder)) merged.push({ ...game });
+      });
+      return merged;
     }
 
     const container = document.getElementById('container');
@@ -126,7 +149,10 @@
     function gameUrl(game, htmlFile) {
       const file = htmlFile || 'index.html';
       const proxyRoot = proxyGameRoot(game);
-      if (proxyRoot) return proxyRoot + (file === 'index.html' ? '' : encodePath(file));
+      if (proxyRoot) {
+        const url = proxyRoot + (file === 'index.html' ? '' : encodePath(file));
+        return file === 'index.html' && typeof game.launchQuery === 'string' ? url + game.launchQuery : url;
+      }
       const url = gameAssetUrl(game, file);
 
       if (file === 'index.html') {
@@ -252,7 +278,8 @@
       // An empty path in a complete manifest means this game has no cover.
       // Show the letter placeholder directly instead of requesting a known-missing cover.png.
       const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
-      const coverKnownMissing = game.coverManifestKnown === true && !declaredCoverPath;
+      const directCoverUrl = typeof game.coverUrl === 'string' ? game.coverUrl.trim() : '';
+      const coverKnownMissing = !directCoverUrl && game.coverManifestKnown === true && !declaredCoverPath;
       if (coverKnownMissing) {
         addCoverPlaceholder();
       } else {
@@ -262,17 +289,21 @@
         img.loading = 'lazy';
         img.decoding = 'async';
         img.alt = game.title + ' cover';
-        const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
         const coverCandidates = [];
-        // Covers live in the same CDN part Worker as the game folder. Skip the part
-        // Worker for dedicated proxy games because their folders are not uploaded there.
-        const configuredCoverPart = game.cdnPart ?? game.cdn_part ?? game.coverPart ?? game.cover_part ?? '';
-        const coverRoot = proxyGameRoot(game) ? '' : partRoot(configuredCoverPart);
-        if (coverRoot) coverCandidates.push(coverRoot + encodePath(coverPath));
-        // Fallback for covers that are not in a part Worker, such as proxy-game covers.
-        coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
-        // Last-resort direct source for covers in the public Games repo.
-        coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
+        if (directCoverUrl) {
+          coverCandidates.push(directCoverUrl);
+        } else {
+          const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
+          // Covers live in the same CDN part Worker as the game folder. Skip the part
+          // Worker for dedicated proxy games because their folders are not uploaded there.
+          const configuredCoverPart = game.cdnPart ?? game.cdn_part ?? game.coverPart ?? game.cover_part ?? '';
+          const coverRoot = proxyGameRoot(game) ? '' : partRoot(configuredCoverPart);
+          if (coverRoot) coverCandidates.push(coverRoot + encodePath(coverPath));
+          // Fallback for covers that are not in a part Worker, such as proxy-game covers.
+          coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
+          // Last-resort direct source for covers in the public Games repo.
+          coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
+        }
 
         let nextCoverCandidate = 0;
         img.onerror = () => {
@@ -477,7 +508,7 @@
       const cached = gameStore.readCatalogCache();
 
       if (cached && Array.isArray(cached.games) && cached.games.length) {
-        games = cached.games.filter(isDisplayableGame);
+        games = mergeBuiltInGames(cached.games.filter(isDisplayableGame));
         applySearch();
       }
 
@@ -505,7 +536,7 @@
         }
         if (!data) throw lastCatalogError || new Error('The game catalog is unavailable.');
 
-        games = data.games
+        const catalogGames = data.games
           .filter(isDisplayableGame)
           .map(game => {
             const title = typeof game.title === 'string' && game.title
@@ -522,8 +553,9 @@
                 : (game.folder + ' ' + title).toLowerCase()
             };
           });
+        games = mergeBuiltInGames(catalogGames);
 
-        const compactGames = games.map(({ files, ...game }) => game);
+        const compactGames = catalogGames.map(({ files, ...game }) => game);
         if (!gameStore.writeCatalogCache({ savedAt: Date.now(), games: compactGames })) {
           console.warn('Game list loaded, but could not cache it.');
         }
@@ -534,13 +566,13 @@
       } catch (error) {
         console.error('Game catalog load failed:', error);
         if (cached && Array.isArray(cached.games) && cached.games.length) {
-          games = cached.games.filter(isDisplayableGame);
+          games = mergeBuiltInGames(cached.games.filter(isDisplayableGame));
           applySearch();
           setStatus('Could not refresh the game catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN part Workers.');
           openGameFromAddress();
         } else {
-          games = [];
-          visibleGames = [];
+          games = mergeBuiltInGames([]);
+          applySearch();
           renderGames();
           setStatus('Could not load the game catalog: ' + error.message);
         }
