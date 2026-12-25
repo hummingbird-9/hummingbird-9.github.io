@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="app-base" content="./">
+  <meta name="app-host" content="github-pages">
+  <title>HummingProxy · HummingOS</title>
+  <link rel="stylesheet" href="style.css?v=hummingweb-20261223-4">
+  <script src="./app-runtime-v14.js?v=hummingweb-20261223-4" defer></script>
+<style>.hummingproxy-shell-root{position:relative;min-height:100vh;width:100%;background:#000}html,body{min-height:100%;}body{margin:0}
+:root,:root[data-theme]{
+  --color-bg:#000;--color-surface:#0c0c0c;--color-surface-2:#151515;--color-surface-3:#1e1e1e;
+  --color-chrome:#2c2c2c;--color-text:#ededed;--color-text-muted:#a6a6a6;--color-text-subtle:#6e6e6e;
+  --color-border:rgba(255,255,255,.08);--color-border-strong:rgba(255,255,255,.26);--color-border-hover:#3a3a3a;
+  --overlay-hover:rgba(255,255,255,.06);--overlay-hover-strong:rgba(255,255,255,.12);--color-danger:#e5534b;
+}
+html,body{width:100%;height:100%;min-height:0;margin:0;padding:0;overflow:hidden;background:#000!important;color:#ededed!important;animation:none!important;background-image:none!important}
+body::before{display:none!important}
+#hummingProxyApp{position:relative;width:100%;height:100%;min-height:100%;background:#000!important;color:#ededed!important}
+.shell{width:100%!important;height:100dvh!important;min-height:100dvh!important;justify-content:flex-start!important;padding:0!important;background:#000!important}
+main{width:100%!important;min-height:0!important;flex:1 1 auto!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important}
+.top-button-container{display:none!important}
+.utility-controls-container{position:absolute!important;top:7px!important;right:8px!important;z-index:50!important;display:flex!important;align-items:center!important;gap:3px!important}
+.utility-controls-container #status,.utility-controls-container #customizeHummingProxy,.utility-controls-container #minimizeBrowserWindow{display:none!important}
+.utility-controls-container #diagnosticsBtn,.utility-controls-container #webFullscreenBtn,.utility-controls-container #settingsBtn{height:28px!important;min-width:28px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;font-size:12px!important;backdrop-filter:none!important}
+.utility-controls-container #diagnosticsBtn:hover,.utility-controls-container #webFullscreenBtn:hover,.utility-controls-container #settingsBtn:hover{background:var(--overlay-hover-strong)!important;color:var(--color-text)!important;transform:none!important}
+.home{position:relative!important;width:100%!important;height:100%!important;min-height:0!important;justify-content:center!important;padding:50px 20px 20px!important;background:#000!important;color:#ededed!important;animation:none!important}
+.home #logo,.home h1{display:none!important}
+.search-container{width:min(570px,95%)!important;margin:0 0 12px!important;gap:0!important}
+.search-bar{width:100%!important;height:36px!important;padding:0 12px!important;border:1px solid #3a3a3a!important;border-radius:8px!important;background:#0c0c0c!important;color:#ededed!important;box-shadow:none!important;font-size:13px!important;backdrop-filter:none!important}
+.search-bar::placeholder{color:#777!important}
+.search-bar:focus{border-color:#888!important;box-shadow:none!important;background:#111!important}
+#go,#openTabs{min-width:0!important;min-height:30px!important;margin:5px 0 0!important;padding:0 12px!important;border:1px solid #3a3a3a!important;border-radius:6px!important;background:#111!important;color:#eee!important;box-shadow:none!important;font-size:12px!important;backdrop-filter:none!important}
+#go:hover,#openTabs:hover{background:#202020!important;transform:none!important}
+.setup-error{border:1px solid #555!important;border-radius:0!important;background:#111!important;color:#ddd!important}
+.browser{width:100%!important;height:100%!important;min-height:0!important;flex:1 1 auto!important;display:flex!important;flex-direction:column!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:var(--color-bg)!important;contain:layout style}
+.browser:fullscreen{width:100vw!important;height:100vh!important;border:0!important;border-radius:0!important}
+.tabs-header{height:46px!important;min-height:46px!important;display:flex!important;align-items:center!important;gap:0!important;padding:0 140px 0 3px!important;overflow:hidden!important;flex:0 0 46px!important;border:0!important;border-bottom:1px solid var(--color-border)!important;border-radius:0!important;background:var(--color-bg)!important}
+.tab-strip{height:46px!important;min-height:46px!important;display:flex!important;align-items:flex-end!important;gap:0!important;padding:0 3px!important;overflow-x:auto!important;overflow-y:hidden!important;flex:1 1 auto!important;scrollbar-width:thin!important}
+.tab{position:relative!important;flex:0 1 190px!important;width:190px!important;min-width:0!important;max-width:190px!important;height:32px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;margin:0!important;margin-top:auto!important;padding:0 3px!important;box-sizing:border-box!important;border:0!important;border-radius:8px 8px 0 0!important;background:transparent!important;overflow:visible!important;animation:galaxy-tab-expand .2s ease both!important;transition:margin-left .12s ease,margin-right .12s ease,background-color .2s ease!important;cursor:default!important;touch-action:pan-y;user-select:none}
+.tab:hover{background:transparent!important}
+.tab.active{border:0!important;border-radius:8px 8px 0 0!important;background:var(--color-surface-2)!important}
+.tab.is-dragging{z-index:20!important;opacity:.88!important;box-shadow:0 4px 14px #0009!important;cursor:grabbing!important}
+.galaxy-pill{width:100%!important;height:24px!important;display:flex!important;align-items:center!important;gap:0!important;box-sizing:border-box!important;padding:0 7px!important;border-radius:8px!important;background:transparent!important}
+.tab:not(.active):hover .galaxy-pill{background:var(--overlay-hover)!important}
+.tab.active .galaxy-pill{background:transparent!important}
+.tab .tab-pick{min-width:0!important;flex:1 1 auto!important;width:100%!important;height:24px!important;max-height:24px!important;display:flex!important;align-items:center!important;gap:6px!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;text-align:left!important;text-shadow:none!important;transform:none!important;font-size:12px!important}
+.tab .tab-pick:hover,.tab.active .tab-pick,.tab.active .tab-pick:hover{background:transparent!important;color:var(--color-text)!important}
+.tab-site-icon,.tab-site-icon img{display:inline-flex!important;flex:0 0 15px!important;width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important;align-items:center!important;justify-content:center!important;object-fit:contain!important}
+.tab-caption{display:block!important;min-width:0!important;overflow:hidden!important;color:var(--color-text-subtle)!important;font:300 12px/1.2 "Segoe UI",Arial,sans-serif!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.tab.active .tab-caption{color:var(--color-text)!important}
+.tab .tab-close{flex:0 0 20px!important;width:20px!important;min-width:20px!important;height:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0 0 0 auto!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--color-text)!important;box-shadow:none!important;transition:color .2s ease,background-color .2s ease!important;font-size:20px!important}
+.tab .tab-close:hover{background:transparent!important;color:var(--color-danger)!important}
+.tab .tab-close-mark{display:block!important;margin:0!important;font:25px/20px "Segoe UI",Arial,sans-serif!important;color:inherit!important}
+.bottom-right,.bottom-left{position:absolute!important;bottom:0!important;width:12px!important;height:12px!important;z-index:-1!important;pointer-events:none!important;display:none!important}
+.bottom-right{left:100%!important}
+.bottom-left{right:100%!important;transform:scaleX(-1)!important}
+.tab.active .bottom-right,.tab.active .bottom-left{display:block!important}
+.bottom-right path,.bottom-left path{fill:var(--color-surface-2)!important}
+.tabs-header #newTab{position:static!important;right:auto!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:30px!important;display:flex!important;align-items:center!important;justify-content:center!important;align-self:flex-end!important;margin:0 0 3px 10px!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text)!important;font:25px/1 "Segoe UI",Arial,sans-serif!important;box-shadow:none!important;transform:none!important;animation:none!important;transition:background-color .2s ease,color .2s ease!important}
+.tabs-header #newTab:hover,.tabs-header #newTab:focus-visible{background:var(--overlay-hover-strong)!important;color:var(--color-text)!important;transform:none!important;animation:none!important}
+.tabs-header #closeBrowserWindow{flex:0 0 26px!important;width:26px!important;min-width:26px!important;height:26px!important;margin:0 0 3px 6px!important;padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--color-text)!important;box-shadow:none!important;font-size:18px!important}
+.tabs-header #closeBrowserWindow:hover{background:var(--overlay-hover)!important;color:var(--color-text)!important;transform:none!important}
+.viewport-navbar{height:45px!important;min-height:45px!important;flex:0 0 45px!important;display:flex!important;align-items:center!important;gap:2px!important;padding:0 5px!important;border:0!important;border-bottom:1px solid var(--color-border)!important;border-radius:0!important;background:var(--color-surface-2)!important}
+.viewport-controls{display:flex!important;align-items:center!important;gap:2px!important;margin:0 5px!important}
+.viewport-controls button,.viewport-navbar>button{width:25px!important;min-width:25px!important;height:25px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:2px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;font-size:15px!important;transition:background-color .2s ease,color .2s ease!important}
+.viewport-controls button:hover,.viewport-navbar>button:hover{background:var(--overlay-hover-strong)!important;color:var(--color-text)!important;transform:none!important}
+.viewport-controls button:disabled{opacity:.3!important}
+.browser-form{position:relative!important;display:flex!important;align-items:center!important;gap:8px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important}
+.browser-form input{width:100%!important;min-width:0!important;height:30px!important;margin:0!important;padding:0 12px!important;border:1px solid var(--color-border)!important;border-radius:16px!important;background:var(--color-surface)!important;color:var(--color-text)!important;box-shadow:none!important;font-size:12px!important}
+.browser-form input:focus{border-color:var(--color-border-strong)!important;outline:none!important}
+.browser-form button{height:27px!important;min-width:35px!important;margin:0!important;padding:0 9px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--color-text-muted)!important;box-shadow:none!important;font-size:11px!important}
+.browser-form button:hover{background:var(--overlay-hover)!important;color:var(--color-text)!important;transform:none!important}
+.bookmark-bar{height:30px!important;min-height:30px!important;display:flex!important;align-items:center!important;gap:2px!important;padding:0 8px!important;border:0!important;border-bottom:1px solid var(--color-border)!important;background:var(--color-surface-2)!important;text-align:left!important}
+.bookmark-heading{flex:0 0 auto!important;color:var(--color-text-subtle)!important;font-size:10px!important}
+.bookmark-items{min-width:0!important;display:flex!important;align-items:center!important;gap:2px!important;overflow-x:auto!important}
+.bookmark-items .bookmark-link{height:22px!important;max-width:140px!important;min-width:0!important;display:flex!important;align-items:center!important;padding:0 9px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--color-text-muted)!important;font-size:11px!important;box-shadow:none!important}
+.bookmark-items .bookmark-link:hover{background:var(--overlay-hover)!important;color:var(--color-text)!important;transform:none!important}
+.iframe-sandbox-container{position:relative!important;flex:1 1 auto!important;min-height:0!important;background:var(--color-bg)!important;isolation:isolate}
+.iframe-sandbox-container iframe{display:block;width:100%!important;height:100%!important;border:0!important;background:#fff!important}
+.iframe-sandbox-container iframe.hidden{display:none!important;pointer-events:none!important}
+.empty-tab{position:absolute!important;inset:0!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important;background:#000!important;color:#ededed!important}
+.empty-tab-content{width:min(560px,100%)!important;margin:0 auto!important}
+.empty-tab-content h2{margin:0 0 14px!important;color:#ededed!important;font:500 18px/1.3 "Segoe UI",Arial,sans-serif!important;text-shadow:none!important}
+.empty-tab-form{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;margin:0!important}
+.empty-tab-form input{min-width:0!important;flex:1 1 auto!important;height:36px!important;padding:0 12px!important;border:1px solid #333!important;border-radius:8px!important;background:#0c0c0c!important;color:#ededed!important;font-size:12px!important}
+.empty-tab-form input::placeholder{color:#777!important}
+.empty-tab-form button{min-width:0!important;height:32px!important;margin:0!important;padding:0 12px!important;border:1px solid #333!important;border-radius:6px!important;background:#111!important;color:#eee!important;box-shadow:none!important;font-size:11px!important}
+.empty-tab-form button:hover{background:#222!important;transform:none!important}
+.settings-panel,.diagnostics-panel,.recovery-help{border:1px solid var(--color-border-strong)!important;border-radius:8px!important;background:var(--color-surface-2)!important;color:var(--color-text)!important;box-shadow:0 12px 32px #000b!important;backdrop-filter:none!important}
+.settings-panel{scrollbar-color:#444 #111}
+.settings-panel h2,.diagnostics-panel h2{color:var(--color-text)!important}
+.settings-panel input[type="text"],.settings-panel input[type="url"],.settings-panel select,.settings-panel input[type="range"],.diagnostics-panel pre{border-color:var(--color-border)!important;background:var(--color-surface)!important;color:var(--color-text)!important}
+.settings-panel button,.diagnostics-panel button,.recovery-help button{border:1px solid var(--color-border)!important;border-radius:5px!important;background:var(--color-surface)!important;color:var(--color-text)!important;box-shadow:none!important}
+.settings-panel button:hover,.diagnostics-panel button:hover,.recovery-help button:hover{background:var(--overlay-hover-strong)!important;transform:none!important}
+.settings-panel .toggle,.settings-panel .field,.settings-panel small,.settings-panel p,.settings-note{color:var(--color-text-muted)!important}
+.settings-panel .toggle{border-color:var(--color-border)!important}
+.settings-panel input[type="checkbox"],.settings-panel input[type="range"]{accent-color:var(--color-text)!important}
+.settings-panel details,.settings-panel .storage-reset{border-color:var(--color-border)!important}
+.loader{position:fixed!important;inset:0!important;z-index:80!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;overflow:hidden!important;isolation:isolate;background:rgba(0,0,0,.58)!important;color:#f3f4f6!important;backdrop-filter:blur(16px) saturate(1.05)!important;-webkit-backdrop-filter:blur(16px) saturate(1.05)!important;padding:25px!important}
+.loader.hidden{display:none!important}
+.loader::before,.loader::after{display:none!important;content:none!important;background:none!important;animation:none!important}
+.loader .loading-bird{position:absolute!important;top:0!important;left:0!important;z-index:3!important;display:flex!important;width:96px!important;height:96px!important;align-items:center!important;justify-content:center!important;pointer-events:none!important;will-change:transform!important;filter:drop-shadow(0 0 10px var(--hw-loader-glow,#90e4c155)) drop-shadow(0 0 26px var(--hw-loader-accent,#90e4c1))!important}
+.loader .loading-bird img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;animation:hwLoaderBirdSpin .85s linear infinite!important;transform-origin:center!important}
+.loader .loading-bird.is-bouncing img{filter:brightness(1.65) saturate(1.6)!important}
+.loader>p,.loader>small,.loader>button,.loader>.load-progress{position:relative!important;z-index:5!important}
+.loader p{margin:1em 0!important;font:400 clamp(17px,3vw,24px)/1.4 "Segoe UI",Arial,sans-serif!important;color:#ddd!important;text-shadow:0 2px 12px #000c}
+.loader small{color:#d3d8df!important}
+.loader button{height:38px!important;margin-top:18px!important;padding:0 18px!important;border:1px solid var(--hw-loader-button-border,#4e7559)!important;border-radius:8px!important;background:var(--hw-loader-button-bg,#214d2b)!important;color:var(--hw-loader-button-text,#f1fff4)!important;box-shadow:none!important;font-size:14px!important;cursor:pointer!important}
+.loader button:hover{filter:brightness(1.12);transform:none!important}
+@keyframes hwLoaderBirdSpin{from{transform:rotate(0deg) scale(1) hue-rotate(0deg)}50%{transform:rotate(180deg) scale(1.12) hue-rotate(180deg)}to{transform:rotate(360deg) scale(1) hue-rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.loader .loading-bird img{animation:none!important}}
+footer{display:none!important}
+@keyframes galaxy-tab-expand{from{width:50px;max-width:50px;opacity:.65}to{width:190px;max-width:190px;opacity:1}}
+@media(max-width:700px){
+  .tabs-header{padding-right:132px!important}
+  .utility-controls-container #diagnosticsBtn,.utility-controls-container #webFullscreenBtn,.utility-controls-container #settingsBtn{min-width:25px!important;padding:0 5px!important;font-size:10px!important}
+  .tab{flex-basis:150px!important;min-width:30px!important}
+  .viewport-navbar{gap:1px!important;padding:0 3px!important}
+  .viewport-controls{margin:0 2px!important}
+  .viewport-controls button{width:23px!important;min-width:23px!important}
+  .browser-form{flex-basis:auto!important}
+  .bookmark-heading{display:none!important}
+  .empty-tab-form{flex-direction:column!important}
+  .empty-tab-form input,.empty-tab-form button{width:100%!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .tab,.tab .tab-pick,.tab .tab-close,#newTab{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+  <div id="hummingProxyApp" class="hummingproxy-shell-root"><div class="shell">
+    <header class="top-button-container">
+      <button type="button" id="homeBtnTop">Home</button>
+    </header>
+    <div class="utility-controls-container">
+      <span id="status" role="status">Starting proxy…</span>
+      <button type="button" id="diagnosticsBtn">Diagnostics</button>
+      <button type="button" id="customizeHummingProxy">Appearance</button>
+      <button type="button" id="minimizeBrowserWindow">Minimize browser</button>
+      <button type="button" id="webFullscreenBtn" title="Fullscreen">⛶</button>
+      <button type="button" id="settingsBtn">Settings</button>
+    </div>
+    <main>
+      <section id="home" class="home">
+        <div class="logo-container" id="logo">
+          <img class="brand-logo" id="brandLogo" alt="HummingbirdTech logo" src="https://uploads.onecompiler.io/447kr4gf2/44f9wbztv/humming%5Bbird%5DTech%20logo%20%284%29.png">
+          <span id="logoFallback" class="logo-fallback hidden">HummingProxy</span>
+        </div>
+        <h1>We launch hummingbirds out the back of a scramjet to search the web faster.</h1>
+        <form id="searchForm" class="search-container" onsubmit="return false">
+          <input id="address" class="search-bar" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a URL" aria-label="Search or URL">
+          <button id="go" type="button">Search</button>
+        </form>
+        <p id="embeddedNotice" class="setup-error hidden">If you encounter a problem, try CTRL + SHIFT + R. If the problem persists, go to Site settings --> Usage --> and click delete data.</p>
+        <p id="setupError" class="setup-error hidden" role="alert"></p>
+        <button id="openTabs" type="button">Open tabs</button>
+      </section>
+      <section id="browser" class="browser hidden">
+        <div class="tabs-header"><div id="tabStrip" class="tab-strip" aria-label="Tabs"><button id="newTab" type="button" title="New tab">+</button></div><button id="closeBrowserWindow" type="button" title="Close browser window (return home)" aria-label="Close browser window">×</button></div>
+        <nav class="viewport-navbar" aria-label="Browser controls">
+          <div class="viewport-controls">
+            <button id="back" type="button" title="Back">←</button>
+            <button id="forward" type="button" title="Forward">→</button>
+            <button id="reload" type="button" title="Reload">↻</button>
+            <button id="homeBtn" type="button" title="Home">Home</button>
+          </div>
+          <form id="browserForm" class="browser-form" onsubmit="return false">
+            <input id="browserAddress" type="text" autocomplete="off" spellcheck="false" aria-label="Browser address">
+            <button type="submit">Go</button>
+          </form>
+          <button id="browserSettings" type="button" title="Settings">⚙</button>
+          <button id="bookmarkToggle" type="button" title="Bookmark this page">☆</button>
+          <button id="expand" type="button" title="Fullscreen">⛶</button>
+        </nav>
+        <div id="bookmarkBar" class="bookmark-bar hidden"><span class="bookmark-heading">Bookmarks</span><div id="bookmarkItems" class="bookmark-items"></div></div>
+        <div id="frameHost" class="iframe-sandbox-container">
+        <div id="emptyTab" class="empty-tab hidden">
+          <div class="empty-tab-content">
+            <h2>New tab</h2>
+            <form id="emptyTabForm" class="empty-tab-form" onsubmit="return false">
+              <input id="emptyTabAddress" type="text" autocomplete="off" spellcheck="false" placeholder="Search Google or enter a URL" aria-label="Search in new tab">
+              <button type="submit">Search</button>
+            </form>
+          </div>
+        </div>
+        </div>
+      </section>
+    </main>
+    <aside id="diagnosticsPanel" class="diagnostics-panel hidden" aria-label="Proxy diagnostics">
+      <div class="settings-head"><h2>Proxy diagnostics</h2><button id="closeDiagnostics" type="button">×</button></div>
+      <p>Reports browser and proxy state without developer tools. An iframe load event does not prove that its website rendered.</p>
+      <pre id="diagnosticsOutput"></pre>
+      <button type="button" id="refreshDiagnostics">Refresh</button>
+      <button type="button" id="copyDiagnostics">Copy diagnostics</button>
+    </aside>
+    <aside id="settings" class="settings-panel hidden">
+      <div class="settings-head"><h2>Settings</h2><button id="closeSettings" type="button">×</button></div>
+      <label class="toggle"><span>Use /search?q= in the browser address bar<small>Opt-in address-bar URL mode; off by default. Embedded pages also accept /search?q= on their current iframe entry path.</small></span><input id="pathSearch" type="checkbox"></label>
+      <label class="toggle"><span>Proxy-only mode<small>Hide the home screen, tabs, browser controls, bookmarks and page background. Keep Settings and Diagnostics available. The proxy content fills the window.</small></span><input id="proxyOnly" type="checkbox"></label>
+      <div class="custom-search-setting">
+        <label class="field">Chrome custom search URL<input id="customSearchUrl" type="text" readonly spellcheck="false"></label>
+        <button id="copySearchUrl" type="button">Copy search URL</button>
+        <label class="field">Iframe search URL<input id="iframeSearchUrl" type="text" readonly spellcheck="false"></label>
+        <button id="copyIframeSearchUrl" type="button">Copy iframe search URL</button>
+        <small>Use this URL for the iframe entry path currently hosting HummingProxy. The path is not tied to a particular filename: any iframe entry can accept /search?q=. The %s placeholder is replaced by your search. The hosting domain must serve or reverse-proxy HummingProxy.</small>
+        <small>In Chrome, open Settings → Search engine → Manage search engines → Add. Use HummingProxy as the name, hp as the shortcut, and paste the regular search URL.</small>
+      </div>
+      <label class="toggle"><span>Save in-app browsing history<small>Off by default. Enabling asks for confirmation. This only controls history stored by HummingProxy; it cannot control network or server logs.</small></span><input id="historyEnabled" type="checkbox"></label>
+      <label class="field">Browser tab title<input id="customTabTitle" type="text" maxlength="80" placeholder="HummingProxy"></label>
+      <label class="field">Browser tab favicon URL<input id="customFavicon" type="url" placeholder="https://example.com/favicon.ico"></label>
+      <label class="field">Search engine<select id="engine"><option value="google" selected>Google</option><option value="duckduckgo">DuckDuckGo</option><option value="brave">Brave</option><option value="yandex">Yandex</option></select><small>Google is the default search provider. You can choose another provider here.</small></label>
+      <label class="field">Scramjet version<select id="scramjetVersion"><option value="2">Scramjet 2.0.67-alpha.2 (default)</option><option value="2-stable">Scramjet 2.1.0 (stable fallback)</option><option value="1">Scramjet 1.1.0 (stable fallback)</option><option value="static">Static Scramjet 1.10 (legacy)</option></select></label>
+      <label class="toggle"><span>Automatically try the next Scramjet fallback if the selected engine fails<small>The default alpha tries Scramjet 2.1.0, then Scramjet 1.1.0</small></span><input id="autoFallback" type="checkbox" checked></label>
+      <label class="field">Tab position<select id="tabLayout"><option value="top">Top</option><option value="left">Left</option><option value="right">Right</option><option value="bottom">Bottom</option></select></label>
+      <label class="field">Relay selection<select id="relayMode"><option value="auto">Automatic (anura.pro first, then other relays)</option><option value="workers" selected>Cloudflare Worker (3-relay pool, default)</option><option value="anura">Anura (anura.pro)</option><option value="mercury">Mercury</option></select></label>
+      <label class="field">Transport<select id="transport"><option value="libcurl">libcurl (default)</option><option value="epoxy">Epoxy (alternative)</option></select><small>libcurl is the default transport. Epoxy remains available as an alternative.</small></label>
+      <label class="toggle"><span>Block ads and trackers<small>Lightweight proxy-side filter for common ad and tracking networks. This is built in; it does not install a browser extension.</small></span><input id="adblock" type="checkbox"></label>
+      <label class="toggle"><span>Enable Tor browsing<small id="torNote">Checking built-in Tor…</small></span><input id="tor" type="checkbox"></label>
+      <label class="toggle"><span>Show bookmark bar</span><input id="showBookmarks" type="checkbox" checked></label>
+      <details class="appearance-options" open><summary>Appearance and customization</summary>
+        <label class="field">Color preset<select id="theme"><option value="classic">Classic HummingProxy</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="purple">Purple</option><option value="midnight">Midnight</option><option value="custom">Custom colors</option></select></label>
+        <div class="color-options"><label>Background A<input id="colorA" type="color"></label><label>Background B<input id="colorB" type="color"></label><label>Accent<input id="accent" type="color"></label></div>
+        <label class="toggle"><span>Use the website background on new tabs</span><input id="newTabUseSiteColors" type="checkbox" checked></label>
+        <div id="newTabCustomAppearance" hidden>
+          <label class="field">New-tab background image URL<input id="newTabBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
+          <label class="field">New-tab background dimming <input id="newTabDim" type="range" min="0" max="90" step="1"><span id="newTabDimValue">16%</span></label>
+          <label class="field">New-tab style<select id="newTabStyle"><option value="gradient">Gradient</option><option value="solid">Solid</option><option value="image">Image</option></select></label>
+          <label class="field">New-tab color A<input id="newTabColorA" type="color"></label><label class="field">New-tab color B<input id="newTabColorB" type="color"></label><label class="field">New-tab accent<input id="newTabAccent" type="color"></label>
+        </div>
+        <label class="field">Home background image URL<input id="pageBackground" type="url" placeholder="https://example.com/wallpaper.jpg"></label>
+        <label class="field">Background dimming <input id="wallpaperDim" type="range" min="0" max="90" step="5"></label>
+        <label class="field">Corner roundness<input id="rounding" type="range" min="0" max="30" step="1"></label>
+        <label class="field">Font<select id="font"><option value="Segoe UI">Segoe UI</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Georgia">Georgia</option><option value="Monospace">Monospace</option></select></label>
+        <label class="toggle"><span>Enable animations</span><input id="motion" type="checkbox" checked></label>
+        <div class="button-customizations">
+          <h3>Button customization</h3>
+          <div class="color-options"><label>Button color<input id="buttonColor" type="color"></label><label>Button text<input id="buttonTextColor" type="color"></label></div>
+          <label class="field">Button size<select id="buttonSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+          <label class="field">Button style<select id="buttonStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select></label>
+          <label class="toggle"><span>Button hover effects</span><input id="buttonHover" type="checkbox" checked></label>
+        </div>
+        <button id="resetAppearance" type="button" class="reset-appearance">Reset appearance</button>
+      </details>
+      <div class="storage-reset"><button type="button" id="clearSiteData">Clear HummingProxy site data</button><small>Use if HummingProxy stops working after Render sleeps or a deployment. Removes locally stored tabs, bookmarks, customizations, cache, IndexedDB, and proxy service workers. Does not clear other websites.</small><p id="clearSiteDataStatus" role="status" aria-live="polite"></p></div>
+      <p class="settings-note">Bookmarks are stored on this device. Tor requires the Docker backend and may start slowly.</p>
+    </aside>
+    <aside id="recoveryHelp" class="recovery-help hidden" role="alert" aria-live="polite">
+      <div class="recovery-head"><strong>HummingProxy is having trouble loading</strong><button id="recoveryDismiss" type="button" aria-label="Close recovery instructions">×</button></div>
+      <p id="recoveryReason"></p>
+      <p><b>Try first:</b> Wait for Render to wake up, then press Retry. If pages still fail after the site wakes, clear this site's data.</p>
+      <details><summary>How to clear site data in Chrome / Chromebook</summary>
+        <ol><li>Open HummingProxy directly in its own tab.</li><li>Click the icon to the left of the address bar, then <b>Site settings</b>.</li><li>Choose <b>Clear data</b> or <b>Delete data</b> for this site (wording varies), then reload HummingProxy.</li><li>If that option is missing, open Chrome Settings → Privacy and security → Site settings → View permissions and data stored across sites; find <b>hummingproxy-saj5.onrender.com</b> and delete its stored data.</li></ol>
+        <p><b>Warning:</b> Clearing site data may remove saved tabs, bookmarks, settings and appearance customizations. Clearing only cached images/files may not repair IndexedDB.</p>
+      </details>
+      <div class="recovery-actions"><button id="recoveryRetry" type="button">Retry / reload</button><button id="repairProxy" type="button" class="hidden">Repair proxy</button></div>
+    </aside>
+    <div class="loader hidden" id="loader" role="status" aria-live="polite">
+      <div class="loading-bird" aria-hidden="true"><img src="../img/loading.png" alt=""></div>
+      <p>our hummingbird army is looking for relevant sites</p>
+      <progress id="loadProgress" class="load-progress" max="100" value="0" aria-label="Page loading progress"></progress>
+      <small id="loadDetail">Connecting…</small>
+      <button type="button" id="cancelLoad">Cancel</button>
+    </div>
+    <footer>Do captchas slowly. The scramjets launching the humminigbirds are so fast, you might get stuck in a loop.</footer>
+  </div>
+  </div>
+<script>
+(() => {
+  const loader = document.getElementById('loader');
+  const bird = loader?.querySelector('.loading-bird');
+  if (!loader || !bird) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = 0;
+  let x = 0;
+  let y = 0;
+  let vx = 0;
+  let vy = 0;
+  let initialized = false;
+  let last = 0;
+  let bounceTimer = 0;
+  function bounds() {
+    const size = bird.offsetWidth || 96;
+    return {
+      maxX: Math.max(0, loader.clientWidth - size),
+      maxY: Math.max(0, loader.clientHeight - size)
+    };
+  }
+  function place() {
+    const b = bounds();
+    x = Math.round(b.maxX * 0.14);
+    y = Math.round(b.maxY * 0.16);
+    const speed = 260 + Math.random() * 180;
+    const angle = 0.18 + Math.random() * 1.14;
+    vx = Math.cos(angle) * speed * (Math.random() < 0.5 ? -1 : 1);
+    vy = Math.sin(angle) * speed;
+    initialized = true;
+  }
+  function tick(now) {
+    raf = 0;
+    if (loader.classList.contains('hidden')) return;
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    const b = bounds();
+    if (reduced.matches) {
+      bird.style.transform = `translate3d(${Math.round(b.maxX / 2)}px,${Math.round(b.maxY * 0.1)}px,0)`;
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    x += vx * dt;
+    y += vy * dt;
+    let bounced = false;
+    if (x <= 0) { x = 0; vx = Math.abs(vx); bounced = true; }
+    else if (x >= b.maxX) { x = b.maxX; vx = -Math.abs(vx); bounced = true; }
+    if (y <= 0) { y = 0; vy = Math.abs(vy); bounced = true; }
+    else if (y >= b.maxY) { y = b.maxY; vy = -Math.abs(vy); bounced = true; }
+    if (bounced) {
+      const speed = Math.min(780, Math.hypot(vx, vy) * 1.05 + 18);
+      const angle = Math.atan2(vy || 1, vx || 1);
+      vx = Math.cos(angle) * speed;
+      vy = Math.sin(angle) * speed;
+      bird.classList.add('is-bouncing');
+      clearTimeout(bounceTimer);
+      bounceTimer = setTimeout(() => bird.classList.remove('is-bouncing'), 280);
+    }
+    const tilt = Math.max(-26, Math.min(26, vx / 18));
+    bird.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${tilt.toFixed(1)}deg)`;
+    raf = requestAnimationFrame(tick);
+  }
+  function start() {
+    if (raf || loader.classList.contains('hidden')) return;
+    const b = bounds();
+    if (!initialized) place();
+    x = Math.min(Math.max(0, x), b.maxX);
+    y = Math.min(Math.max(0, y), b.maxY);
+    last = 0;
+    raf = requestAnimationFrame(tick);
+  }
+  function stop() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  new MutationObserver(() => {
+    if (loader.classList.contains('hidden')) stop();
+    else start();
+  }).observe(loader, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', () => {
+    const b = bounds();
+    x = Math.min(Math.max(0, x), b.maxX);
+    y = Math.min(Math.max(0, y), b.maxY);
+    if (!loader.classList.contains('hidden')) start();
+  });
+  if (!loader.classList.contains('hidden')) start();
+})();
+</script>
+</body>
+</html>
