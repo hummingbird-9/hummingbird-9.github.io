@@ -1651,7 +1651,7 @@
       target = clamp(target, minX, Math.max(minX, width - minX));
       s.newcomerTargetX = target;
       s.placerHomeX = target;
-      const fromRight = target >= width / 2;
+      const fromRight = s.graveX < width / 2;
       s.newcomerFromX = fromRight ? width + snowmanW * 0.55 + 24 : -snowmanW * 0.55 - 24;
       s.x = s.newcomerFromX;
       s.side = fromRight ? 1 : -1;
