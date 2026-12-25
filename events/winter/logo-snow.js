@@ -1286,9 +1286,9 @@
       const files = ['snowman-model.js', 'snowman3d.js', 'newcomer-model.js', 'grave-model.js', 'flowers-a-model.js', 'flowers-b-model.js', 'crucifix-model.js'];
       Promise.all(files.map(file => loadScriptOnce(new URL(file + '?v=' + SNOWMAN3D_VERSION, base).href))).then(() => {
         if (stopped) return;
-        if (snowman && (snowman.stage === 'aftermath' || snowman.stage === 'placer-enter' || snowman.stage === 'placer-place' || snowman.stage === 'placer-jump' || snowman.stage === 'placer-leave' || snowman.stage === 'new' || snowman.stage === 'reviving' || snowman.stage === 'cataclysm')) {
+        if (snowman && (snowman.stage === 'aftermath' || snowman.stage === 'placer-enter' || snowman.stage === 'placer-place' || snowman.stage === 'placer-jump' || snowman.stage === 'placer-leave' || snowman.stage === 'new' || snowman.stage === 'reviving')) {
           if (snowman.stage === 'aftermath') ensureNewcomerRenderer();
-          else if (snowman.stage === 'reviving' || snowman.stage === 'cataclysm' || snowman.stage === 'revive-wait') ensureOriginalRenderer();
+          else if (snowman.stage === 'reviving' || snowman.stage === 'revive-wait') ensureOriginalRenderer();
         }
       });
     }
@@ -1623,9 +1623,11 @@
         ball.vx *= 0.5;
       }
       disposeSnowmanRenderer();
-      if (stage === 'original') {
+      if (stage === 'original' || stage === 'new') {
+        if (stage === 'new') clearProps(true);
         s.stage = 'aftermath';
         s.breakAt = clock;
+        s.reviveMode = '';
         s.graveX = clamp(cx, 60, Math.max(60, width - 60));
         s.graveDocY = window.scrollY + height - snowmanFootOffset() - 1;
         saveSnowmanDeath(s.graveX / Math.max(1, width));
@@ -1857,10 +1859,6 @@
         s.reviveDone = true;
         if (s.reviveMode === 'normal') finishReviveToActive();
       }
-      if (s.reviveMode === 'cataclysm' && s.reviveT >= s.reviveDur + 0.5) {
-        s.reviveT = 0;
-        s.reviveDone = false;
-      }
     }
 
     function finishReviveToActive() {
@@ -1910,8 +1908,16 @@
       saveSnowmanDeath(deathX / Math.max(1, width));
       if (Number.isFinite(preferX)) s.x = preferX;
       s.broken = true;
+      s.stage = 'cataclysm';
+      s.reviveMode = '';
+      s.reviveT = 0;
+      s.reviveDone = false;
+      s.hideMode = 'none';
+      s.burrowed = false;
+      s.burrowMode = '';
       disposeSnowmanRenderer();
-      startRevive('cataclysm');
+      disposeCrucifixRenderer();
+      hideReviveGold();
       startHummingbirdSwarm({ cataclysm: true });
     }
 
@@ -2025,6 +2031,25 @@
       return true;
     }
 
+    function clearProps(puff) {
+      const spots = [];
+      if (graveState) {
+        spots.push({ x: graveState.x, baseY: graveState.docY - window.scrollY });
+        try { graveState.renderer.dispose(); } catch (_) {}
+        graveState.canvas.remove();
+        graveState = null;
+      }
+      for (const flower of flowerStates) {
+        spots.push({ x: flower.x, baseY: flower.docY - window.scrollY });
+        try { flower.renderer.dispose(); } catch (_) {}
+        flower.canvas.remove();
+      }
+      flowerStates = [];
+      if (puff) {
+        for (const spot of spots) addPropPuffs(spot.x, spot.baseY, 10);
+      }
+    }
+
     function plantProps(immediate) {
       const s = snowman;
       if (!s || !graveState) return;
@@ -2127,7 +2152,7 @@
       };
       if (graveState) drawState(graveState, 0.55, 0.025, 1);
       for (const flower of flowerStates) drawState(flower, 0.5, 0.02, flower.mirror);
-      if (crucifixState && (s.stage === 'reviving' || s.stage === 'cataclysm')) drawRevive();
+      if (crucifixState && s.stage === 'reviving') drawRevive();
     }
 
     function drawRevive() {
@@ -2219,6 +2244,12 @@
       g.fillRect(0, 0, w, h);
     }
 
+    function removeSwarmDeathOverlay(state) {
+      if (!state) return;
+      if (state.deathBlack) { state.deathBlack.remove(); state.deathBlack = null; }
+      if (state.deathText) { state.deathText.remove(); state.deathText = null; }
+    }
+
     function startHummingbirdSwarm(options) {
       if (swarm) return;
       const opts = options || {};
@@ -2256,6 +2287,21 @@
         for (const type of ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'touchstart', 'touchend', 'touchmove', 'selectstart', 'dragstart']) {
           window.addEventListener(type, state.lockHandler, { capture: true, passive: false });
         }
+      }
+      if (blocking) {
+        state.closeAt = 1.2;
+        state.closeDur = 3.8;
+        state.diedAt = state.closeAt + state.closeDur + 0.2;
+        state.blackDur = 0.85;
+        state.deathBlack = document.createElement('div');
+        state.deathBlack.id = 'hbDeathBlack';
+        state.deathBlack.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(state.deathBlack);
+        state.deathText = document.createElement('div');
+        state.deathText.id = 'hbDeathText';
+        state.deathText.setAttribute('aria-hidden', 'true');
+        state.deathText.textContent = 'YOU DIED';
+        document.body.appendChild(state.deathText);
       }
       const image = new Image();
       image.decoding = 'async';
@@ -2331,9 +2377,12 @@
         return;
       }
       if (state.canvas.style.visibility !== 'visible') state.canvas.style.visibility = 'visible';
+      if (state.deathBlack && state.deathBlack.style.visibility === 'hidden') state.deathBlack.style.visibility = 'visible';
+      if (state.deathText && state.deathText.style.visibility === 'hidden') state.deathText.style.visibility = 'visible';
       state.t += dt;
       const t = state.t;
       if (t >= state.duration) {
+        removeSwarmDeathOverlay(state);
         state.canvas.remove();
         swarm = null;
         return;
@@ -2348,8 +2397,26 @@
       sctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
       sctx.imageSmoothingEnabled = true;
       const drag = Math.exp(-dt * 2.1);
+      const close = state.blocking ? clamp((t - state.closeAt) / state.closeDur, 0, 1) : 0;
+      const zoom = 1 + close * close * 2.6;
+      const grow = 1 + close * 1.7;
       const dense = Boolean(state.blocking);
       const imageReady = state.ready && state.image;
+      if (dense) {
+        const deathT = t - state.diedAt;
+        const blackP = clamp(deathT / state.blackDur, 0, 1);
+        const textP = clamp((deathT - 0.15) / 0.45, 0, 1);
+        if (state.deathBlack) {
+          const op = blackP.toFixed(3);
+          if (state.deathBlack.style.opacity !== op) state.deathBlack.style.opacity = op;
+        }
+        if (state.deathText) {
+          const op = textP.toFixed(3);
+          if (state.deathText.style.opacity !== op) state.deathText.style.opacity = op;
+          const tr = 'scale(' + (1.18 - textP * 0.18).toFixed(3) + ')';
+          if (state.deathText.style.transform !== tr) state.deathText.style.transform = tr;
+        }
+      }
       for (const bird of state.birds) {
         if (t < bird.delay) continue;
         let tx, ty, stiffness, maxSpeed;
@@ -2360,6 +2427,14 @@
             ty = bird.cellY;
             stiffness = 4.6;
             maxSpeed = 1200;
+          } else if (close > 0) {
+            bird.orbitAngle += bird.orbitSpeed * (1 + close * 0.8) * dt;
+            const a = bird.orbitAngle + bird.phase * 0.45;
+            const orbit = bird.orbitRadius * (1 - close * 0.5) * 0.5;
+            tx = width * 0.5 + Math.cos(a) * orbit;
+            ty = height * 0.5 + Math.sin(a) * orbit * 0.72;
+            stiffness = 4.2 + close * 2;
+            maxSpeed = 760 + close * 360;
           } else if (bird.chase) {
             bird.orbitAngle += bird.orbitSpeed * dt;
             const a = bird.orbitAngle + bird.phase * 0.45;
@@ -2385,10 +2460,12 @@
           bird.x += bird.vx * dt;
           bird.y += bird.vy * dt;
           if (!imageReady) continue;
-          const scale = (bird.size / 128) * state.ratio * 1.08;
+          const scale = (bird.size / 128) * state.ratio * 1.08 * grow;
           const fx = bird.vx >= 0 ? -1 : 1;
+          const px = width * 0.5 + (bird.x - width * 0.5) * zoom;
+          const py = height * 0.5 + (bird.y - height * 0.5) * zoom;
           sctx.globalAlpha = bird.alpha;
-          sctx.setTransform(scale * fx, 0, 0, scale, bird.x * state.ratio, bird.y * state.ratio);
+          sctx.setTransform(scale * fx, 0, 0, scale, px * state.ratio, py * state.ratio);
           sctx.drawImage(state.image, -64, -64, 128, 128);
           continue;
         }
@@ -2468,7 +2545,8 @@
       if (s.stage === 'placer-leave') { stepPlacerLeave(dt); return; }
       if (s.stage === 'reloaded') { startReloadRevive(); return; }
       if (s.stage === 'revive-wait') { startRevive(s.reviveMode || 'normal'); return; }
-      if (s.stage === 'reviving' || s.stage === 'cataclysm') { stepRevive(dt); return; }
+      if (s.stage === 'reviving') { stepRevive(dt); return; }
+      if (s.stage === 'cataclysm') return;
       if (!snowmanActive()) return;
       s.yaw += dt * 0.7;
       for (const root of roots()) {
@@ -3303,7 +3381,11 @@
         for (const flower of flowerStates) flower.canvas.style.visibility = 'hidden';
         if (crucifixState) crucifixState.canvas.style.visibility = 'hidden';
         if (reviveGold) reviveGold.style.visibility = 'hidden';
-        if (swarm) swarm.canvas.style.visibility = 'hidden';
+        if (swarm) {
+          swarm.canvas.style.visibility = 'hidden';
+          if (swarm.deathBlack) swarm.deathBlack.style.visibility = 'hidden';
+          if (swarm.deathText) swarm.deathText.style.visibility = 'hidden';
+        }
         if (!clearedWhilePaused) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -3663,6 +3745,7 @@
             window.removeEventListener(type, swarm.lockHandler, true);
           }
         }
+        removeSwarmDeathOverlay(swarm);
         swarm.canvas.remove();
         swarm = null;
       }

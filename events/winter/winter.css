@@ -61,3 +61,32 @@
   pointer-events:auto;
   cursor:not-allowed;
 }
+#hbDeathBlack {
+  position:fixed;
+  inset:0;
+  z-index:2147483005;
+  display:block;
+  background:#000;
+  opacity:0;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#hbDeathText {
+  position:fixed;
+  inset:0;
+  z-index:2147483006;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+  font-family:Georgia, 'Times New Roman', serif;
+  font-weight:700;
+  font-size:clamp(42px, 13vw, 150px);
+  letter-spacing:0.08em;
+  color:#b01818;
+  text-shadow:0 0 22px rgba(176, 24, 24, 0.75), 0 4px 0 rgba(0, 0, 0, 0.9);
+}
