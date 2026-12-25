@@ -10,7 +10,7 @@
   const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v3';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
-  const RUNTIME_VERSION = '20261225-winter-v8';
+  const RUNTIME_VERSION = '20261225-winter-v9';
   const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
   const BACKGROUND_IMAGE_STORE_NAME = 'images';
   let siteAppearanceChannel = null;
@@ -197,6 +197,16 @@
           localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, movingBackground: 'snowing-lake' }));
         }
         localStorage.setItem(snowingLakeDefaultKey, '1');
+      }
+      const snowingLakeDefaultV2Key = 'hummingbird_snowing_lake_default_background_v2';
+      if (!localStorage.getItem(snowingLakeDefaultV2Key)) {
+        const usingMovingBackground = !source.backgroundStyle || source.backgroundStyle === 'moving';
+        if (usingMovingBackground && source.movingBackground === 'flurry') {
+          source.movingBackground = 'snowing-lake';
+          stored.movingBackground = 'snowing-lake';
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...stored, movingBackground: 'snowing-lake' }));
+        }
+        localStorage.setItem(snowingLakeDefaultV2Key, '1');
       }
     } catch (_) {}
     // Appearance is controlled by the selected background now; old theme values are ignored.
@@ -577,7 +587,8 @@
       select.dataset.optionsSignature = signature;
     }
     const selected = effectiveMovingBackground();
-    select.value = options.some(option => option.id === selected) ? selected : 'flurry';
+    const fallback = options.some(option => option.id === DEFAULTS.movingBackground) ? DEFAULTS.movingBackground : options[0]?.id;
+    select.value = options.some(option => option.id === selected) ? selected : fallback;
   }
 
   function renderEventsSettings() {
@@ -768,7 +779,7 @@
         loadEventsCatalog();
         return;
       }
-      const chosen = moving && eventEnabled(moving.eventId) ? moving : movingBackgroundFor('flurry');
+      const chosen = moving && eventEnabled(moving.eventId) ? moving : movingBackgroundFor(DEFAULTS.movingBackground);
       spec = {
         key: 'moving:' + chosen.id,
         script: chosen.script,
