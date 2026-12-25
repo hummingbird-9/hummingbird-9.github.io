@@ -161,8 +161,7 @@
         }
       } catch (_) {}
 
-      // Match HummingProxy: probe its public relays and configured endpoint together.
-      // Anura is first, so it wins ties; Mercury is selected when it responds faster.
+      // anura wins ties, mercury wins when faster
       const candidates = [...new Set([
         'wss://anura.pro/',
         'wss://wisp.mercurywork.shop/',

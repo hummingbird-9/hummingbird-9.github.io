@@ -4,8 +4,7 @@
     const gameStore = window.HummingbirdGameStore;
     const SITE_SETTINGS_KEY = gameStore.keys.sitePreferences;
 
-    // Game files and covers come from the 12 CDN part Workers. The catalog is
-    // stored with this site, and proxy games are listed by the proxy Worker.
+    // fetches game files and covers from the 12 cloudflare pts
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
     ));
@@ -14,7 +13,7 @@
     const CATALOG_URLS = Object.freeze(['games-catalog.json']);
     const PAGE_SIZE = 100;
 
-    // Do not show repository infrastructure as a playable game, even from an old saved catalog.
+    // hides repo folders that are not games
     const HIDDEN_GAME_FOLDERS = new Set(['cloudflare', 'PolyTrack  0.6.3 Ranked']);
     function isDisplayableGame(game) {
       return !!game && typeof game.folder === 'string' && !!game.folder &&
@@ -117,7 +116,7 @@
         const root = partRoot(key);
         if (root && !roots.includes(root)) roots.push(root);
       });
-      // Part 5 also mirrors some covers, so try the other parts before it.
+      // part 5 mirrors some covers, so try it last
       CDN_PART_ROOTS.forEach(root => {
         if (root !== PART5_ROOT && !roots.includes(root)) roots.push(root);
       });
@@ -339,15 +338,14 @@
         thumbnail.prepend(fallback);
       };
 
-      // An empty path in a complete manifest means this game has no cover.
-      // Show the letter placeholder directly instead of requesting a known-missing cover.png.
+      // a complete manifest with no cover path means there is no cover to request
       const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
       const directCoverUrl = typeof game.coverUrl === 'string' ? game.coverUrl.trim() : '';
       const coverKnownMissing = !directCoverUrl && game.coverManifestKnown === true && !declaredCoverPath;
       if (coverKnownMissing) {
         addCoverPlaceholder();
       } else {
-        // Use the exact cover filename recorded in the CDN catalog (for example, cover.webp).
+        // the catalog records the real cover filename
         const img = document.createElement('img');
         img.className = 'game-thumbnail';
         img.loading = 'lazy';
@@ -358,8 +356,7 @@
           coverCandidates.push({ url: directCoverUrl, root: '' });
         } else {
           const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
-          // Look for the cover in every CDN part Worker, starting with the catalog's part.
-          // Skip the part Workers for dedicated proxy games because their folders are not uploaded there.
+          // proxy game folders are not on the cdn pts
           if (!proxyGameRoot(game)) {
             gamePartRoots(game).forEach(root => coverCandidates.push({ url: root + encodePath(coverPath), root }));
           }
@@ -492,7 +489,7 @@
     }
 
     async function fetchGameFileList(game) {
-      // Part Workers serve game files; Part 5 serves file-list metadata. Try every part Worker.
+      // part 5 has the file lists, so try every part
       await resolveGameRoot(game);
       const roots = [...new Set([gameFilesRoot(game), ...gamePartRoots(game)])];
       let lastError = '';
@@ -563,7 +560,7 @@
         console.error('Game download failed:', error);
         alert('Could not download ' + game.title + ': ' + error.message);
       } finally {
-        // Do not retain this game's full file tree after the one-shot ZIP operation.
+        // free the file tree after the one-shot zip
         delete game.files;
         button.disabled = false;
         button.textContent = originalLabel;
@@ -686,9 +683,7 @@
       if (token !== activeLoadToken || activeGame !== game) return;
       const frame = createGameFrame();
 
-      // Anura mode uses a dedicated, game-only player page with Scramjet handling
-      // every game request over wss://anura.pro/. It keeps this same player surface.
-      // Direct mode loads the game's real URL, preserving relative assets and workers.
+      // direct mode needs the real url for relative assets and workers
       frame.src = proxyGameRoot(game)
         ? gameUrl(game, activeHtml)
         : gameAccessMode === 'anura'
@@ -706,7 +701,7 @@
         url.searchParams.delete('game');
         url.searchParams.delete('file');
       }
-      // Keep one history entry for the page instead of pushing every game launch.
+      // one history entry per page, not per game launch
       window.history.replaceState({ ...(window.history.state || {}), activeGame: game ? game.folder : null }, '', url.pathname + url.search + url.hash);
     }
 
@@ -726,7 +721,7 @@
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
 
-      // Legacy external-launch entries continue to use their prepared CDN route.
+      // external-launch entries open straight from their cdn url
       if (game.externalLaunch === true) {
         await resolveGameRoot(game);
         openGameTarget(
@@ -737,7 +732,7 @@
         return;
       }
 
-      // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
+      // morrowind needs cross-origin isolation, so open it top-level
       if (game.folder === 'Morrowind') {
         await resolveGameRoot(game);
         const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
@@ -745,7 +740,6 @@
         return;
       }
 
-      // Both access modes use the same in-page game player; only the source frame changes.
       recordRecentlyPlayed(game);
       activeGame = game;
       activeHtml = requestedHtml;
@@ -772,7 +766,7 @@
       const file = htmlSelector.value || activeHtml || 'index.html';
       if (!proxyGameRoot(game)) await resolveGameRoot(game);
       if (activeGame !== game) return;
-      // A new Anura tab uses the dedicated game-only proxy player, never the HummingProxy browser UI.
+      // new tab opens the game-only proxy, not the browser ui
       const target = proxyGameRoot(game)
         ? gameUrl(game, file)
         : gameAccessMode === 'anura'
@@ -826,7 +820,7 @@
       applySearch();
     }
 
-    // Search automatically half a second after the user stops typing.
+    // wait for typing to stop before filtering
     searchBar.addEventListener('input', () => {
       if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => {
@@ -835,7 +829,7 @@
       }, 500);
     });
 
-    // Keep Enter and the Search button as immediate-submit shortcuts.
+    // enter and the search button skip the typing delay
     searchForm.addEventListener('submit', event => {
       event.preventDefault();
       if (searchDebounceTimer !== null) {

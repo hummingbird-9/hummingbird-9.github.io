@@ -137,9 +137,7 @@
     let pointerPressed = false;
     let cursorValue = '';
 
-    // ---------- Snow beds ----------
-    // A bed is a row of columns. `base` is the top outline of the logo (or the
-    // bottom of the screen for the landing floor), and `depth` is snow lying above it.
+    // snow beds: a row of columns; depth is snow lying on the base
     function buildLogoBed() {
       if (!logoImage || !logoImage.complete || !logoImage.naturalWidth) return null;
       const rect = logoImage.getBoundingClientRect();
@@ -174,7 +172,7 @@
         }
       }
 
-      // Join the small gaps between letters so snow can bridge them.
+      // join small gaps so snow can bridge letters
       const top = rawTop.slice();
       let cursor = 0;
       while (cursor < cols) {
@@ -235,8 +233,7 @@
       return bed;
     }
 
-    // The bottom edge is a solid landing floor with no snow pile. Balls and
-    // lumps fall onto it, but no snow builds up there.
+    // landing floor holds no snow
     function buildGroundBed() {
       const cols = Math.ceil(width / GROUND_COL) + 1;
       return {
@@ -286,7 +283,7 @@
       return tabBeds.find(bed => bed.id === id) || null;
     }
 
-    // ---------- Surface snow beds ----------
+    // surface snow beds
     function surfaceElements() {
       const groups = [
         '#siteHeader .site-header-actions a.site-tab',
@@ -485,7 +482,7 @@
       }
     }
 
-    // Push snow out of the pointer's path and pile it just ahead, where it slides back down.
+    // push snow ahead of the pointer so it slides back
     function plough(bed, x0, x1, y, brush, ball = null) {
       if (!bed) return 0;
       const minX = Math.min(x0, x1);
@@ -526,7 +523,7 @@
       return carried;
     }
 
-    // Pick up the top layer of snow from every column a rolling ball crosses.
+    // rolling balls pick up the top snow layer
     function gatherBall(ball, bed, x0, x1, heldMode) {
       const dir = Math.sign(x1 - x0);
       if (!dir) return true;
@@ -660,7 +657,7 @@
       lumps = lumps.filter(lump => !lump.done);
     }
 
-    // ---------- Snowballs and snowmen ----------
+    // snowballs and snowmen
     function roots() {
       return balls.filter(ball => !ball.parent && !ball.gone);
     }
@@ -781,7 +778,7 @@
         const rootChainLength = chainOf(root).length;
         const soloStack = otherChain.length === 1 && rootChainLength === 1;
         if (soloStack && impact <= 720 && root.r >= top.r * ABSORB_RATIO) {
-          // A bigger falling snowball swallows the smaller one and keeps falling.
+          // bigger balls swallow smaller ones
           root.area += top.area;
           root.r = radiusOf(root.area);
           removeRoot(top);
@@ -790,7 +787,6 @@
           return true;
         }
         if (soloStack && impact <= 720 && top.r >= root.r * ABSORB_RATIO) {
-          // A bigger resting snowball swallows the smaller one that fell onto it.
           top.area += root.area;
           top.r = radiusOf(top.area);
           const topBed = bedById(other.bedId);
@@ -2974,7 +2970,6 @@
       if (chainOf(root).length === 1 && root.idle > IDLE_MELT) meltBall(root, bed, dt);
     }
 
-    // Bigger snowballs swallow smaller solo snowballs they touch.
     function absorbNearby() {
       for (let pass = 0; pass < 3; pass++) {
         let changed = false;
@@ -3028,7 +3023,7 @@
       }
     }
 
-    // ---------- Pointer: brushing, rolling, grabbing ----------
+    // pointer: brushing, rolling, grabbing
     function pointerBedAt(x, y) {
       const inBand = bed => {
         if (!bed) return false;
@@ -3361,7 +3356,7 @@
       activeSurfaceEls = [];
     }
 
-    // ---------- Layout and animation ----------
+    // layout and animation
     function fitCanvas() {
       width = Math.max(1, window.innerWidth);
       height = Math.max(1, window.innerHeight);
@@ -3500,7 +3495,7 @@
       drawProps();
     }
 
-    // ---------- Drawing ----------
+    // drawing
     function drawBedRun(bed, start, end, topY, bottomY) {
       const xAt = k => bed.x0 + k * bed.col;
       const surfAt = k => surfaceAt(bed, clamp(k, start, end));
@@ -3761,7 +3756,7 @@
       drawEffects();
     }
 
-    // ---------- Start and clean up ----------
+    // start and cleanup
     fitCanvas();
     groundBed = buildGroundBed();
     snowman = makeSnowman();

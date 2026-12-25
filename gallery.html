@@ -29,7 +29,7 @@
       letter-spacing: -.035em;
     }
 
-    /* Match Games search sizing while keeping the field independent of accent color. */
+    /* keep the search field independent of accent color */
     .applications-page .games-library-topbar {
       display:flex;
       align-items:center;
@@ -150,7 +150,7 @@
     }
 
 
-    /* Full-screen application player, matching the Games viewer. */
+    /* full-screen app player */
     body.game-viewer-open {
       display:block !important;
       width:100vw !important;
@@ -410,9 +410,7 @@
       const thumbnailWrap = document.createElement('div');
       thumbnailWrap.className = 'game-thumbnail-wrap';
 
-      // Prefer the repository's root cover.png. Only one thumbnail element is
-      // shown per card; missing covers fall back to the Moonlight site cover
-      // or a simple initials placeholder.
+      // root cover.png first, then the Moonlight cover, then initials
       const image = document.createElement('img');
       image.className = 'game-thumbnail';
       image.alt = project.title + ' cover';

@@ -105,7 +105,7 @@
     logoFallback = heroLogo.querySelector('.home-logo-fallback');
     imageVisibility = logoImage?.style.visibility || '';
     fallbackVisibility = logoFallback?.style.visibility || '';
-    // visibility keeps the image's exact layout dimensions reserved underneath the canvas.
+    // reserve the image layout under the canvas
     if (logoImage && !logoImage.hidden) logoImage.style.visibility = 'hidden';
     if (logoFallback && !logoFallback.hidden) logoFallback.style.visibility = 'hidden';
 
@@ -220,7 +220,7 @@
       const result = canvas.requestPointerLock();
       if (result && typeof result.catch === 'function') result.catch(() => {});
     } catch (_) {
-      // Pointer Lock is unavailable or denied in some browsers; drag and wheel remain available.
+      // pointer lock can be denied; drag and wheel still work
     }
   }
 
@@ -303,8 +303,7 @@
     }
     const currentX = window.scrollX || 0;
     if (currentX !== pongScrollAnchor.x || currentY !== pongScrollAnchor.y) {
-      // Digital Crown scrolling changes the page in some watch browsers instead of emitting wheel events.
-      // Convert that scroll delta into paddle movement, then immediately pin the page back in place.
+      // some watch browsers scroll the page on Digital Crown; use that for the paddle
       pongScrollAnchor.lastY = pongScrollAnchor.y;
       window.scrollTo(pongScrollAnchor.x, pongScrollAnchor.y);
     }
@@ -355,7 +354,7 @@
 
   function updateScore() {
     if (!state || !HIGH_SCORE_GAMES.has(mode)) return;
-    // Pong tracks the player's points in one match; the other games use their run score.
+    // pong counts per-match points; other games count the run score
     const current = Math.max(0, Math.floor(Number(mode === 'pong' ? state.player : state.score) || 0));
     const previous = getHighScore(mode);
     state.highScore = previous;
@@ -367,7 +366,7 @@
     try {
       localStorage.setItem(HIGH_SCORE_STORAGE_KEY, JSON.stringify(highScores));
     } catch (_) {
-      // Keep this session's record visible even when browser storage is unavailable.
+      // keep this session's score visible without storage
     }
   }
 
@@ -745,7 +744,7 @@
   }
 
   function drawSky() {
-    // Intentionally empty: let the site's existing background show through.
+    // let the site background show through
   }
 
   function drawFlappy() {
@@ -902,7 +901,6 @@
 
     if (state.active) {
       const piece = state.active;
-      // Ghost piece shows where the current shape will land.
       let ghostY = piece.y;
       while (canPlaceTetris(piece, 0, ghostY - piece.y + 1)) ghostY++;
       piece.matrix.forEach((line, row) => line.forEach((filled, col) => {
@@ -1220,7 +1218,6 @@
       if(typeof WebAssembly!=='object') throw new Error('This browser does not support WebAssembly.');
       if(typeof Worker!=='function') throw new Error('This browser does not support Web Workers.');
       const workerUrl=new URL(STOCKFISH_WORKER_PATH,document.baseURI);
-      // The matching WASM file sits beside the worker, so GitHub Pages serves both from this site.
       const worker=new Worker(workerUrl.toString(),{name:'Stockfish 19'});
       chessEngineWorker=worker;
       chessEngineProgress='Loading local Stockfish WASM…';
@@ -1369,7 +1366,7 @@
     if(!state||!state.past.length) return;
     cancelChessEngineSearch();
     const past=state.past.slice();
-    // After the bot has replied, undo both its move and the player's previous move.
+    // undo both moves after the bot replies
     const steps=state.turn===1&&past.length>=2?2:1;
     let previous=null;
     for(let i=0;i<steps;i++) previous=past.pop();

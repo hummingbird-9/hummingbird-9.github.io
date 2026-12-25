@@ -12,7 +12,7 @@
   <link rel="shortcut icon" href="img/humming.png?v=20261222-favicon-pixel-bird-v3">
   <link rel="stylesheet" href="navigation.css?v=20261215-shared-header-align-v3">
   <style>
-    /* Puts links to the side */
+    /* side links */
     .home-columns { display:flex; align-items:flex-start; gap:32px; width:min(1220px,100%); margin:0 auto; }
     .home-columns > .release-history { flex:1; min-width:0; }
     .home-columns > .home-links { flex:0 0 250px; overflow-wrap:anywhere; }
@@ -57,7 +57,7 @@
         <li>Added Krillion and The Last Elevator (Fiftieth Floor) as proxy games, with real cover images found online.</li>
         <li>Added a dedicated proxy Worker for proxy games. The games page now gets every proxy game and its <code>cover.png</code> from that Worker.</li>
         <li>Changed game files and covers to load from the 12 CDN part Workers, with cover lookup across all 12 parts and fallback to the catalog part.</li>
-        <li>Stored the game catalog with this site instead of loading it from the games repository or the legacy CDN.</li>
+        <li>Stored the game catalog with this site.</li>
         <li>Added the HummingOS embedded browser view, proxy tab previews, closed-tab restore, relay failover, proxy-routed search suggestions and autocomplete, and kept home search in the current tab.</li>
         <li>Made HummingWeb search use the HummingOS HummingWeb browser, changed the HummingWeb corners to 6px, moved the fullscreen button to the top right, and kept a working new tab when the last tab closes.</li>
         <li>Refreshed the site look with the pixel hummingbird favicon and transparent mascot, added the site Links section and links page header, updated the release history styling, and removed the old about page.</li>
@@ -97,7 +97,7 @@
         <li>improved HummingProxy Scramjet fallback handling while keeping the alpha version as the default</li>
         <li>updated HummingProxy troubleshooting instructions for hard-refreshing and clearing site data</li>
         <li>improved game catalog filtering and cover handling, including placeholders for games with no cover</li>
-        <li>prepared game cover routing across 12 CDN Workers, with legacy fallback kept until each partition is verified</li>
+        <li>prepared game cover routing across 12 CDN Workers</li>
         <li>fixed a broken cover fallback block that prevented the games page from loading</li>
       </ul>
     </details>
@@ -173,7 +173,6 @@
       <ul>
         <li>Added GTA San Andreas to the game library.</li>
         <li>Moved game pages, assets, covers, and downloads to the Cloudflare CDN backed by four Pages projects</li>
-        <li>Added a game source switch for Cloudflare CDN or files served from the GitHub games repository.</li>
         <li>Removed tab titles and favicons from game pages served through the CDN.</li>
         <li>Added Flappy Bird, Chrome style Dino, Snake, and Pong to the main homepage logo, with an Off option to keep the normal logo.</li>
         <li>Made homepage mini games transparent and pixel styled.</li>
@@ -194,7 +193,7 @@
     <details class="release-note"><summary><time datetime="2026-11-05">November 5, 2026</time><span>Game library and player</span></summary><ul><li>Added folder based games, covers, cached listings, search, and other stuffs.</li></ul></details>
     <details class="release-note"><summary><time datetime="2026-11-04">November 4, 2026</time><span>Navigation and HTML discovery</span></summary><ul><li>Improved navigation, static proxy, and game entrypoint.</li></ul></details>
     <details class="release-note"><summary><time datetime="2026-11-01">November 1, 2026</time><span>Game loading and cleanup</span></summary><ul><li>Fixed game launching and covers, and improved iframe cleanup and URL handling.</li></ul></details>
-    <details class="release-note"><summary><time datetime="2026-10-31">October 31, 2026</time><span>Gallery and game discovery</span></summary><ul><li>Improved repository gallery entries, thumbnails, and game discovery.</li></ul></details>
+    <details class="release-note"><summary><time datetime="2026-10-31">October 31, 2026</time><span>Gallery and game discovery</span></summary><ul><li>Improved project gallery entries, thumbnails, and game discovery.</li></ul></details>
     <details class="release-note"><summary><time datetime="2026-10-30">October 30, 2026</time><span>Game and project catalog</span></summary><ul><li>Added Mr Mine and refreshed project resource links</li></ul></details>
     <details class="release-note"><summary><time datetime="2026-10-29">October 29, 2026</time><span>HummingWeb and resource links</span></summary><ul><li>Updated links, proxy search, and CDN handling</li></ul></details>
     <details class="release-note"><summary><time datetime="2026-10-28">October 28, 2026</time><span>HummingWeb and HummingProxy</span></summary><ul><li>Fixed the embedded proxy, page structure, and search behavior.</li></ul></details>
@@ -236,7 +235,6 @@
   <script src="global-utils.js?v=20261225-winter-v7"></script>
   <script src="logo-games/index.js?v=20261210-per-game-folders-v1"></script>
   <script>
-// Gets list from links.htlm
     fetch('links.html', { cache: 'no-cache' })
       .then(response => { if (!response.ok) throw new Error(response.status); return response.text(); })
       .then(html => {
