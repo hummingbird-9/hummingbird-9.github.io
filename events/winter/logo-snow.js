@@ -869,6 +869,30 @@
       return frames[frames.length - 1][1];
     }
 
+    const SNOWMAN_DEAD_KEY = 'hummingbird_winter_snowman_dead_v1';
+
+    function readSnowmanDeath() {
+      try {
+        const raw = localStorage.getItem(SNOWMAN_DEAD_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || typeof data.xf !== 'number' || !Number.isFinite(data.xf)) return null;
+        return { xf: clamp(data.xf, 0, 1) };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveSnowmanDeath(xf) {
+      try {
+        localStorage.setItem(SNOWMAN_DEAD_KEY, JSON.stringify({ xf: clamp(xf, 0, 1), at: Date.now() }));
+      } catch (_) {}
+    }
+
+    function clearSnowmanDeath() {
+      try { localStorage.removeItem(SNOWMAN_DEAD_KEY); } catch (_) {}
+    }
+
     function makeSnowman() {
       return {
         x: snowmanX(),
@@ -1604,6 +1628,7 @@
         s.breakAt = clock;
         s.graveX = clamp(cx, 60, Math.max(60, width - 60));
         s.graveDocY = window.scrollY + height - snowmanFootOffset() - 1;
+        saveSnowmanDeath(s.graveX / Math.max(1, width));
         startNewcomerAssets();
       } else if (stage === 'placer-enter' || stage === 'placer-place' || stage === 'placer-jump' || stage === 'placer-leave') {
         beginCataclysm(cx);
@@ -1733,8 +1758,25 @@
         s.walkRock = 0;
         s.wobble = 0;
         disposeSnowmanRenderer();
-        s.stage = 'revive-wait';
+        s.stage = 'dead';
+        s.reviveMode = '';
+        saveSnowmanDeath(s.graveX / Math.max(1, width));
       }
+    }
+
+    function startReloadRevive() {
+      const s = snowman;
+      if (!s || s.stage !== 'reloaded') return;
+      if (!window.HBCrucifixModel || !window.HBGraveModel || !window.HBFlowersAModel || !window.HBFlowersBModel || !window.HBSnowman3D) {
+        startNewcomerAssets();
+        return;
+      }
+      if (!createProps()) return;
+      plantProps(true);
+      layoutProps();
+      s.reviveMode = 'normal';
+      s.stage = 'revive-wait';
+      startRevive('normal');
     }
 
     function startRevive(mode) {
@@ -1815,14 +1857,20 @@
         s.reviveDone = true;
         if (s.reviveMode === 'normal') finishReviveToActive();
       }
+      if (s.reviveMode === 'cataclysm' && s.reviveT >= s.reviveDur + 0.5) {
+        s.reviveT = 0;
+        s.reviveDone = false;
+      }
     }
 
     function finishReviveToActive() {
       const s = snowman;
+      clearSnowmanDeath();
       s.stage = 'new';
       s.broken = false;
       s.x = clamp(s.graveX, 40, Math.max(40, width - 40));
       s.homeX = s.x;
+      s.side = s.x >= width / 2 ? 1 : -1;
       s.yaw = 0.6;
       s.hideMode = 'none';
       s.burrowed = false;
@@ -1858,6 +1906,8 @@
       const s = snowman;
       if (!s) return;
       plantProps();
+      const deathX = Number.isFinite(s.graveX) && s.graveX > 0 ? s.graveX : (Number.isFinite(preferX) ? preferX : s.x);
+      saveSnowmanDeath(deathX / Math.max(1, width));
       if (Number.isFinite(preferX)) s.x = preferX;
       s.broken = true;
       disposeSnowmanRenderer();
@@ -1975,21 +2025,21 @@
       return true;
     }
 
-    function plantProps() {
+    function plantProps(immediate) {
       const s = snowman;
       if (!s || !graveState) return;
       if (!graveState.planted) {
         graveState.planted = true;
         graveState.carried = false;
-        graveState.placedAt = clock;
-        addPropPuffs(graveState.x, graveState.docY - window.scrollY, 14);
+        graveState.placedAt = immediate ? clock - 2 : clock;
+        if (!immediate) addPropPuffs(graveState.x, graveState.docY - window.scrollY, 14);
       }
       for (const flower of flowerStates) {
         if (flower.planted) continue;
         flower.planted = true;
         flower.carried = false;
-        flower.placedAt = clock + (flower.delay || 0);
-        addPropPuffs(flower.x, flower.docY - window.scrollY, 5);
+        flower.placedAt = immediate ? clock - 2 : clock + (flower.delay || 0);
+        if (!immediate) addPropPuffs(flower.x, flower.docY - window.scrollY, 5);
       }
     }
 
@@ -2416,6 +2466,7 @@
       if (s.stage === 'placer-place') { stepPlacerPlace(dt); return; }
       if (s.stage === 'placer-jump') { stepPlacerJump(dt); return; }
       if (s.stage === 'placer-leave') { stepPlacerLeave(dt); return; }
+      if (s.stage === 'reloaded') { startReloadRevive(); return; }
       if (s.stage === 'revive-wait') { startRevive(s.reviveMode || 'normal'); return; }
       if (s.stage === 'reviving' || s.stage === 'cataclysm') { stepRevive(dt); return; }
       if (!snowmanActive()) return;
@@ -3551,6 +3602,15 @@
     fitCanvas();
     groundBed = buildGroundBed();
     snowman = makeSnowman();
+    const pendingRevive = readSnowmanDeath();
+    if (pendingRevive) {
+      snowman.stage = 'reloaded';
+      snowman.broken = true;
+      snowman.reviveMode = 'normal';
+      snowman.graveX = clamp(pendingRevive.xf * width, 60, Math.max(60, width - 60));
+      snowman.graveDocY = window.scrollY + height - snowmanFootOffset() - 1;
+      snowman.x = snowman.graveX;
+    }
     if (logoImage && logoImage.complete && logoImage.naturalWidth) logoBed = buildLogoBed();
     else if (logoImage) logoImage.addEventListener('load', handleLogoLoad, { once: true });
     initSnowman3D();
