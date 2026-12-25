@@ -7,24 +7,68 @@ const FRAME_ANCESTORS = "'self' https://ghp.hummingbird.rf.gd https://hummingbir
 const KRILLION = {
   key: "krillion",
   name: "Krillion",
+  title: "Krillion",
   prefix: "",
+  launchQuery: "",
   upstreamOrigin: "https://krillion.io",
   upstreamPath: "",
   upstreamHost: "krillion.io",
-  rewriteOrigin: true
+  rewriteOrigin: true,
+  cover: "https://krillion.io/og.png"
 };
 
 const FIFTIETH_FLOOR = {
   key: "fiftieth-floor",
   name: "Fiftieth Floor",
+  title: "The Last Elevator",
   prefix: "/fiftieth-floor",
+  launchQuery: "?lang=en",
   upstreamOrigin: "https://tesaguridesu.com",
   upstreamPath: "/games/fiftieth-floor",
   upstreamHost: "tesaguridesu.com",
-  rewriteOrigin: false
+  rewriteOrigin: false,
+  cover: "https://tesaguridesu.com/games/fiftieth-floor/media/fiftieth-floor-list-en-v1.jpg"
 };
 
 const GAMES = [KRILLION, FIFTIETH_FLOOR];
+
+function coverPathFor(game) {
+  return (game.prefix || "") + "/cover.png";
+}
+
+function publicGames() {
+  return GAMES.map(game => ({
+    game: game.name,
+    key: game.key,
+    name: game.name,
+    title: game.title || game.name,
+    folder: game.name,
+    prefix: game.prefix || "/",
+    launchQuery: game.launchQuery || "",
+    cover: coverPathFor(game),
+    upstream: game.upstreamOrigin + game.upstreamPath
+  }));
+}
+
+async function coverResponse(game, method) {
+  try {
+    const upstream = await fetch(game.cover, {
+      headers: { Accept: "image/*" },
+      cf: { cacheEverything: true, cacheTtl: 86400 }
+    });
+    if (!upstream.ok) throw new Error("HTTP " + upstream.status);
+    const headers = new Headers();
+    headers.set("Content-Type", upstream.headers.get("Content-Type") || "image/png");
+    headers.set("Cache-Control", "public, max-age=86400");
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(method === "HEAD" ? null : upstream.body, { status: 200, headers });
+  } catch (error) {
+    return new Response("Cover unavailable. " + (error?.message || "Unknown error."), {
+      status: 502,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+}
 
 function isTextResponse(type) {
   return /^(?:text\/|application\/(?:javascript|x-javascript|json|manifest\+json|xml)|image\/svg\+xml)/i.test(type || "");
@@ -121,21 +165,20 @@ function rewriteRedirect(location, upstreamUrl, game) {
 export default {
   async fetch(request) {
     const incoming = new URL(request.url);
-    if (incoming.pathname === "/__health") {
+    if (incoming.pathname === "/__health" || incoming.pathname === "/__games") {
       return Response.json({
         ok: true,
         worker: "proxy-games",
-        game: "Krillion",
+        game: KRILLION.name,
         upstream: KRILLION.upstreamOrigin,
-        games: GAMES.map(game => ({
-          game: game.name,
-          key: game.key,
-          prefix: game.prefix || "/",
-          upstream: game.upstreamOrigin + game.upstreamPath
-        }))
+        games: publicGames()
       }, {
         headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
       });
+    }
+    const coverGame = GAMES.find(game => incoming.pathname === coverPathFor(game));
+    if (coverGame && (request.method === "GET" || request.method === "HEAD")) {
+      return coverResponse(coverGame, request.method);
     }
     if (incoming.pathname === FIFTIETH_FLOOR.prefix) {
       const target = new URL(incoming.href);

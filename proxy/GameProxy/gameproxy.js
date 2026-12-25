@@ -1,15 +1,11 @@
 (() => {
     'use strict';
 
-    const CATALOG_URLS = Object.freeze([
-      'https://raw.githubusercontent.com/hummingbird-9/games/main/.cdn/catalog.json',
-      'https://cdn.humming6ird-9.workers.dev/.cdn/catalog.json'
-    ]);
-    const LEGACY_GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
+    const CATALOG_URLS = Object.freeze(['/games-catalog.json']);
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
     ));
-    const CATALOG_CACHE_KEY = 'hummingbird-games-catalog-v10-cdn';
+    const CATALOG_CACHE_KEY = 'hummingbird-games-catalog-v16-krillion-embedded-proxy-cover';
     const LAUNCH_CACHE_PREFIX = 'hummingbird-gameproxy-launch-v1:';
     const WORKER_SCRIPT = '/proxy/HummingEngine/sw-v2-runtime.js';
     const WORKER_SCOPE = '/proxy/HummingEngine/v2/';
@@ -66,7 +62,7 @@
       const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
       return Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length
         ? CDN_PART_ROOTS[part - 1]
-        : LEGACY_GAME_FILES_ROOT;
+        : CDN_PART_ROOTS[0];
     }
 
     function encodePath(path) {

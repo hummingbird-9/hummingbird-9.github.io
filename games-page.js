@@ -4,25 +4,14 @@
     const gameStore = window.HummingbirdGameStore;
     const SITE_SETTINGS_KEY = gameStore.keys.sitePreferences;
 
-    // Game files and covers come from the 12 CDN part Workers. The legacy CDN is
-    // kept only as a fallback for shared catalog and file-list metadata.
-    const LEGACY_GAME_FILES_ROOT = 'https://cdn.humming6ird-9.workers.dev/';
+    // Game files and covers come from the 12 CDN part Workers. The catalog is
+    // stored with this site, and proxy games are listed by the proxy Worker.
     const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
       'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
     ));
-    // Dedicated isolated origins for games that need a game-specific proxy.
-    const PROXY_GAME_WORKERS = Object.freeze({
-      krillion: 'https://proxy-games.humming6ird-9.workers.dev/',
-      'fiftieth-floor': 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/'
-    });
-    const PROXY_GAME_COVERS = Object.freeze({
-      Krillion: 'https://proxy-games.humming6ird-9.workers.dev/og.png',
-      'Fiftieth Floor': 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/media/fiftieth-floor-list-en-v1.jpg'
-    });
-    const CATALOG_URLS = Object.freeze([
-      'https://raw.githubusercontent.com/hummingbird-9/games/main/.cdn/catalog.json',
-      LEGACY_GAME_FILES_ROOT + '.cdn/catalog.json'
-    ]);
+    const PROXY_GAME_ROOT = 'https://proxy-games.humming6ird-9.workers.dev/';
+    const PROXY_GAMES_URL = PROXY_GAME_ROOT + '__games';
+    const CATALOG_URLS = Object.freeze(['games-catalog.json']);
     const PAGE_SIZE = 100;
 
     // Do not show repository infrastructure as a playable game, even from an old saved catalog.
@@ -32,29 +21,48 @@
         !HIDDEN_GAME_FOLDERS.has(game.folder);
     }
 
-    const BUILT_IN_GAMES = Object.freeze([
-      Object.freeze({
-        folder: 'Fiftieth Floor',
-        title: 'The Last Elevator',
-        htmlFiles: ['index.html'],
-        coverPath: '',
-        coverManifestKnown: true,
-        coverUrl: 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/media/fiftieth-floor-list-en-v1.jpg',
-        proxyWorker: 'fiftieth-floor',
-        launchQuery: '?lang=en',
-        searchText: 'fiftieth floor the last elevator'
-      })
-    ]);
+    async function fetchProxyGames() {
+      try {
+        const response = await fetch(PROXY_GAMES_URL, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('The proxy games list returned HTTP ' + response.status + '.');
+        const data = await response.json();
+        if (!data || !Array.isArray(data.games)) return [];
+        return data.games.filter(entry => entry && entry.folder && entry.key).map(entry => {
+          const prefix = typeof entry.prefix === 'string' ? entry.prefix : '/';
+          const base = PROXY_GAME_ROOT + prefix.replace(/^\/+/, '');
+          const proxyRoot = base.endsWith('/') ? base : base + '/';
+          const title = typeof entry.title === 'string' && entry.title ? entry.title : entry.name || entry.folder;
+          return {
+            folder: entry.folder || entry.name || entry.key,
+            title,
+            htmlFiles: ['index.html'],
+            coverPath: '',
+            coverManifestKnown: true,
+            coverUrl: proxyRoot + 'cover.png',
+            proxyRoot,
+            launchQuery: typeof entry.launchQuery === 'string' ? entry.launchQuery : '',
+            searchText: [entry.name, entry.key, title, entry.folder].filter(Boolean).join(' ').toLowerCase()
+          };
+        });
+      } catch (error) {
+        console.warn('Could not load the proxy games list:', error);
+        return [];
+      }
+    }
 
-    function mergeBuiltInGames(list) {
-      const merged = Array.isArray(list) ? list.slice() : [];
-      BUILT_IN_GAMES.forEach(game => {
-        if (!merged.some(item => item && item.folder === game.folder)) merged.push({ ...game });
+    function mergeProxyGames(list, proxyGames) {
+      const proxyFolders = new Set(proxyGames.map(game => game.folder.toLowerCase()));
+      const merged = (Array.isArray(list) ? list : []).filter(game => {
+        if (!game || !game.folder || !proxyGames.length) return true;
+        return !proxyFolders.has(game.folder.toLowerCase()) && !game.proxyWorker;
       });
-      return merged.map(game => {
-        const coverUrl = game && PROXY_GAME_COVERS[game.folder];
-        return coverUrl ? { ...game, coverPath: '', coverUrl, coverManifestKnown: true } : game;
+      proxyGames.forEach(game => {
+        if (!merged.some(item => item && item.folder.toLowerCase() === game.folder.toLowerCase())) merged.push(game);
       });
+      return merged;
     }
 
     const container = document.getElementById('container');
@@ -118,12 +126,11 @@
     }
 
     function proxyGameRoot(game) {
-      const workerKey = game && typeof game.proxyWorker === 'string' ? game.proxyWorker : '';
-      return PROXY_GAME_WORKERS[workerKey] || '';
+      return game && typeof game.proxyRoot === 'string' ? game.proxyRoot : '';
     }
 
     function gameFilesRoot(game) {
-      return (game && game.resolvedCdnRoot) || partRoot(game && (game.cdnPart ?? game.cdn_part)) || LEGACY_GAME_FILES_ROOT;
+      return (game && game.resolvedCdnRoot) || partRoot(game && (game.cdnPart ?? game.cdn_part)) || CDN_PART_ROOTS[0];
     }
 
     function probeRootWithCover(game) {
@@ -158,21 +165,7 @@
         game.resolvedCdnRoot = coverRoot;
         return coverRoot;
       }
-      const entry = Array.isArray(game.htmlFiles) && game.htmlFiles[0] ? game.htmlFiles[0] : 'index.html';
-      for (const root of gamePartRoots(game)) {
-        try {
-          const response = await fetch(root + encodePath(game.folder + '/' + entry), {
-            method: 'HEAD',
-            cache: 'no-store'
-          });
-          if (response.ok) {
-            resolvedGameRoots.set(game.folder, root);
-            game.resolvedCdnRoot = root;
-            return root;
-          }
-        } catch (_) {}
-      }
-      return partRoot(game.cdnPart ?? game.cdn_part) || LEGACY_GAME_FILES_ROOT;
+      return partRoot(game.cdnPart ?? game.cdn_part) || CDN_PART_ROOTS[0];
     }
 
     function gameAssetUrl(game, relativePath) {
@@ -370,10 +363,6 @@
           if (!proxyGameRoot(game)) {
             gamePartRoots(game).forEach(root => coverCandidates.push({ url: root + encodePath(coverPath), root }));
           }
-          // Fallback for covers that are not in a part Worker, such as proxy-game covers.
-          coverCandidates.push({ url: LEGACY_GAME_FILES_ROOT + encodePath(coverPath), root: '' });
-          // Last-resort direct source for covers in the public Games repo.
-          coverCandidates.push({ url: 'https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath), root: '' });
         }
 
         let nextCoverCandidate = 0;
@@ -393,7 +382,8 @@
           addCoverPlaceholder();
         };
         thumbnail.appendChild(img);
-        img.src = coverCandidates[nextCoverCandidate++].url;
+        if (coverCandidates.length) img.src = coverCandidates[nextCoverCandidate++].url;
+        else addCoverPlaceholder();
       }
 
       const bookmarkButton = document.createElement('button');
@@ -502,10 +492,9 @@
     }
 
     async function fetchGameFileList(game) {
-      // Part Workers serve game files; Part 5 serves file-list metadata. Try every
-      // part Worker, then the legacy control endpoint.
+      // Part Workers serve game files; Part 5 serves file-list metadata. Try every part Worker.
       await resolveGameRoot(game);
-      const roots = [...new Set([gameFilesRoot(game), ...gamePartRoots(game), LEGACY_GAME_FILES_ROOT])];
+      const roots = [...new Set([gameFilesRoot(game), ...gamePartRoots(game)])];
       let lastError = '';
       for (const root of roots) {
         try {
@@ -585,9 +574,10 @@
       if (isLoading) return;
       isLoading = true;
       const cached = gameStore.readCatalogCache();
+      const proxyGames = await fetchProxyGames();
 
       if (cached && Array.isArray(cached.games) && cached.games.length) {
-        games = mergeBuiltInGames(cached.games.filter(isDisplayableGame));
+        games = mergeProxyGames(cached.games.filter(isDisplayableGame), proxyGames);
         applySearch();
       }
 
@@ -632,7 +622,7 @@
                 : (game.folder + ' ' + title).toLowerCase()
             };
           });
-        games = mergeBuiltInGames(catalogGames);
+        games = mergeProxyGames(catalogGames, proxyGames);
 
         const compactGames = catalogGames.map(({ files, ...game }) => game);
         if (!gameStore.writeCatalogCache({ savedAt: Date.now(), games: compactGames })) {
@@ -645,12 +635,12 @@
       } catch (error) {
         console.error('Game catalog load failed:', error);
         if (cached && Array.isArray(cached.games) && cached.games.length) {
-          games = mergeBuiltInGames(cached.games.filter(isDisplayableGame));
+          games = mergeProxyGames(cached.games.filter(isDisplayableGame), proxyGames);
           applySearch();
           setStatus('Could not refresh the game catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN part Workers.');
           openGameFromAddress();
         } else {
-          games = mergeBuiltInGames([]);
+          games = mergeProxyGames([], proxyGames);
           applySearch();
           renderGames();
           setStatus('Could not load the game catalog: ' + error.message);
