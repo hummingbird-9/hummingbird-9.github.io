@@ -85,12 +85,10 @@
 (() => {
   'use strict';
   const scriptUrl = document.currentScript?.src
-    || new URL('events/winter/snowing-lake.js', location.href).href;
+    || new URL('backgrounds/moving/snowing-lake/snowing-lake.js', location.href).href;
   const folderUrl = new URL('.', scriptUrl);
   let root = null;
   let disposeEffect = null;
-  let disposeLogoSnow = null;
-  let logoLoading = false;
   let activeKey = '';
   let currentSettings = null;
 
@@ -99,33 +97,9 @@
       try { disposeEffect(); } catch (error) { console.info('Could not stop Snowing Lake:', error); }
     }
     disposeEffect = null;
-    if (typeof disposeLogoSnow === 'function') {
-      try { disposeLogoSnow(); } catch (error) { console.info('Could not stop Snowing Lake logo snow:', error); }
-    }
-    disposeLogoSnow = null;
     root?.remove();
     root = null;
     activeKey = '';
-  }
-
-  function ensureLogoSnow() {
-    if (typeof window.HBSnowingLakeLogoSnow === 'function') {
-      disposeLogoSnow = window.HBSnowingLakeLogoSnow();
-      return;
-    }
-    if (logoLoading) return;
-    logoLoading = true;
-    const script = document.createElement('script');
-    script.src = new URL('logo-snow.js?v=20261224-events-winter-v1', folderUrl).href;
-    script.async = true;
-    script.addEventListener('load', () => {
-      logoLoading = false;
-      if (!activeKey || document.body.classList.contains('game-viewer-open')) return;
-      if (typeof window.HBSnowingLakeLogoSnow !== 'function') return;
-      disposeLogoSnow = window.HBSnowingLakeLogoSnow();
-    }, { once: true });
-    script.addEventListener('error', () => { logoLoading = false; }, { once: true });
-    document.head.appendChild(script);
   }
 
   function apply(settings) {
@@ -167,7 +141,6 @@
     canvas.setAttribute('aria-hidden', 'true');
     root.appendChild(canvas);
     disposeEffect = window.HBSnowingLakeEffect(canvas);
-    ensureLogoSnow();
   }
 
   window.HBBackgroundRuntime = {

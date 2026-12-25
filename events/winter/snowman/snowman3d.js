@@ -89,6 +89,7 @@
     'varying vec2 vUv;',
     'varying float vShade;',
     'uniform sampler2D uTex;',
+    'uniform float uWhiten;',
     'void main() {',
     '  vec4 c = texture2D(uTex, vUv);',
     '  if (c.a < 0.05) discard;',
@@ -96,15 +97,17 @@
     '  float mn = min(c.r, min(c.g, c.b));',
     '  float sat = (mx - mn) / max(mx, 0.001);',
     '  float snow = smoothstep(0.48, 0.76, mx) * (1.0 - smoothstep(0.12, 0.34, sat));',
-    '  vec3 white = mix(c.rgb, vec3(1.04), 0.62 * snow);',
+    '  vec3 white = mix(c.rgb, vec3(1.04), uWhiten * snow);',
     '  gl_FragColor = vec4(clamp(white * vShade, 0.0, 1.0), c.a);',
     '}'
   ].join('\n');
 
   window.HBSnowman3D = {
-    create(canvas, model, baseUrl, onReady) {
+    create(canvas, model, baseUrl, onReady, options) {
       const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
       if (!gl || !model || !model.parts) return null;
+      const settings = options || {};
+      const whiten = Number.isFinite(settings.whiten) ? settings.whiten : 0.62;
 
       const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
       const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
@@ -128,7 +131,8 @@
         view: gl.getUniformLocation(program, 'uView'),
         proj: gl.getUniformLocation(program, 'uProj'),
         light: gl.getUniformLocation(program, 'uLight'),
-        tex: gl.getUniformLocation(program, 'uTex')
+        tex: gl.getUniformLocation(program, 'uTex'),
+        whiten: gl.getUniformLocation(program, 'uWhiten')
       };
 
       const parts = model.parts.map(part => {
@@ -242,6 +246,7 @@
           gl.uniformMatrix4fv(uniforms.model, false, buildModel(pose));
           gl.uniform3f(uniforms.light, 0.35, 0.85, 0.75);
           gl.uniform1i(uniforms.tex, 0);
+          gl.uniform1f(uniforms.whiten, whiten);
           gl.activeTexture(gl.TEXTURE0);
           for (const part of parts) {
             gl.bindBuffer(gl.ARRAY_BUFFER, part.buffers.pos);

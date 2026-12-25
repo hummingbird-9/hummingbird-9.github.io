@@ -10,6 +10,7 @@
   const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v3';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
+  const RUNTIME_VERSION = '20261224-winter-v2';
   const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
   const BACKGROUND_IMAGE_STORE_NAME = 'images';
   let siteAppearanceChannel = null;
@@ -500,6 +501,10 @@
 
   let backgroundRuntimeLoadingKey = '';
   let backgroundRuntimeStyleLink = null;
+  let eventOverlay = null;
+  let eventOverlayLoadingKey = '';
+  let eventOverlayStyleLink = null;
+  const loadedEventOverlayScripts = new Set();
 
   function eventEnabled(id) {
     if (!id) return true;
@@ -608,14 +613,32 @@
   function loadEventsCatalog() {
     if (eventsCatalogLoaded) return Promise.resolve(eventsCatalog);
     if (eventsCatalogPromise) return eventsCatalogPromise;
-    eventsCatalogPromise = fetch(new URL('events/events.json', SITE_ROOT_URL).href, { cache: 'no-cache' })
-      .then(response => {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json();
-      })
+    const readJson = url => fetch(url, { cache: 'no-cache' }).then(response => {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    });
+    eventsCatalogPromise = readJson(new URL('events/events.json', SITE_ROOT_URL).href)
       .then(data => {
         const listed = Array.isArray(data?.events) ? data.events : [];
-        eventsCatalog = listed.filter(event => event && typeof event.id === 'string' && /^[a-z0-9-]+$/.test(event.id) && typeof event.name === 'string' && event.name.trim());
+        const entries = listed.map(entry => {
+          if (typeof entry === 'string') return { folder: entry };
+          if (entry && typeof entry === 'object') return entry;
+          return null;
+        }).filter(entry => entry && typeof entry.folder === 'string' && /^[a-z0-9-]+$/.test(entry.folder));
+        return Promise.all(entries.map(entry => readJson(new URL('events/' + entry.folder + '/event.json', SITE_ROOT_URL).href)
+          .catch(error => {
+            console.warn('Could not read event config for ' + entry.folder + ':', error);
+            return null;
+          })
+          .then(config => ({ ...entry, ...(config && typeof config === 'object' ? config : {}) }))));
+      })
+      .then(list => {
+        eventsCatalog = list.map(event => ({
+          ...event,
+          id: typeof event.id === 'string' ? event.id : event.folder
+        })).filter(event => event && typeof event.id === 'string' && /^[a-z0-9-]+$/.test(event.id)
+          && typeof event.folder === 'string' && /^[a-z0-9-]+$/.test(event.folder)
+          && typeof event.name === 'string' && event.name.trim());
       })
       .catch(error => {
         eventsCatalog = [];
@@ -628,6 +651,88 @@
         applySettings();
       });
     return eventsCatalogPromise;
+  }
+
+  function activeEventOverlaySpec() {
+    if (settings.backgroundStyle !== 'moving') return null;
+    if (settings.reducedMotion || settings.lightweight) return null;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    const moving = movingBackgroundFor(effectiveMovingBackground());
+    if (!moving || !moving.eventId) return null;
+    const event = eventsCatalog.find(entry => entry.id === moving.eventId);
+    if (!event || !eventEnabled(event.id)) return null;
+    const overlay = event.overlay;
+    if (!overlay || typeof overlay !== 'object' || typeof overlay.script !== 'string' || !overlay.script) return null;
+    return {
+      key: 'event-overlay:' + event.id,
+      script: overlay.script,
+      stylesheet: typeof overlay.stylesheet === 'string' ? overlay.stylesheet : '',
+      factory: typeof overlay.factory === 'string' ? overlay.factory : ''
+    };
+  }
+
+  function stopEventOverlay() {
+    if (eventOverlay && typeof eventOverlay.dispose === 'function') {
+      try { eventOverlay.dispose(); } catch (error) { console.info('Could not stop event overlay:', error); }
+    }
+    eventOverlay = null;
+    eventOverlayLoadingKey = '';
+  }
+
+  function startEventOverlay(spec) {
+    const factory = spec.factory ? window[spec.factory] : null;
+    if (typeof factory !== 'function') return false;
+    try {
+      const dispose = factory();
+      eventOverlay = { key: spec.key, script: spec.script, dispose: typeof dispose === 'function' ? dispose : null };
+    } catch (error) {
+      console.warn('Event overlay could not start:', error);
+      return false;
+    }
+    return true;
+  }
+
+  function syncEventOverlay() {
+    const spec = activeEventOverlaySpec();
+    if (!spec) { stopEventOverlay(); return; }
+    if (eventOverlay && eventOverlay.key === spec.key && eventOverlay.script === spec.script) return;
+    if (eventOverlayLoadingKey === spec.key) return;
+    if (loadedEventOverlayScripts.has(spec.script) && startEventOverlay(spec)) return;
+    stopEventOverlay();
+    eventOverlayLoadingKey = spec.key;
+    const loadScript = () => {
+      if (eventOverlayLoadingKey !== spec.key) return;
+      const script = document.createElement('script');
+      script.src = new URL(spec.script + '?v=' + RUNTIME_VERSION, SITE_ROOT_URL).href;
+      script.async = true;
+      script.dataset.hbEventOverlay = spec.key;
+      script.onload = () => {
+        loadedEventOverlayScripts.add(spec.script);
+        if (eventOverlayLoadingKey !== spec.key) return;
+        eventOverlayLoadingKey = '';
+        startEventOverlay(spec);
+      };
+      script.onerror = () => {
+        if (eventOverlayLoadingKey === spec.key) eventOverlayLoadingKey = '';
+        console.warn('Event overlay could not be loaded:', spec.script);
+      };
+      document.head.appendChild(script);
+    };
+    if (!spec.stylesheet) {
+      loadScript();
+      return;
+    }
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = new URL(spec.stylesheet + '?v=' + RUNTIME_VERSION, SITE_ROOT_URL).href;
+    stylesheet.dataset.hbEventOverlayStyle = spec.key;
+    stylesheet.onload = loadScript;
+    stylesheet.onerror = () => {
+      if (eventOverlayLoadingKey === spec.key) eventOverlayLoadingKey = '';
+      console.warn('Event overlay styles could not be loaded:', spec.stylesheet);
+    };
+    eventOverlayStyleLink = stylesheet;
+    document.head.appendChild(stylesheet);
   }
 
   function effectiveBackgroundStyle() {
@@ -692,7 +797,7 @@
       if (backgroundRuntimeLoadingKey !== spec.key) return;
       if (settings.backgroundStyle !== 'moving' && spec.key !== 'image') return;
       const script = document.createElement('script');
-      script.src = new URL(spec.script + '?v=20261224-events-winter-v1', SITE_ROOT_URL).href;
+      script.src = new URL(spec.script + '?v=' + RUNTIME_VERSION, SITE_ROOT_URL).href;
       script.async = true;
       script.dataset.hbBackgroundRuntime = spec.key;
       script.onload = () => {
@@ -723,7 +828,7 @@
     }
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = new URL(spec.stylesheet + '?v=20261224-events-winter-v1', SITE_ROOT_URL).href;
+    stylesheet.href = new URL(spec.stylesheet + '?v=' + RUNTIME_VERSION, SITE_ROOT_URL).href;
     stylesheet.dataset.hbBackgroundRuntimeStyle = spec.key;
     stylesheet.onload = loadScript;
     stylesheet.onerror = () => {
@@ -1019,6 +1124,7 @@
     applyBackgroundReadability(body);
     syncGradientBackdrop(body);
     ensureMovingBackgroundRuntime();
+    syncEventOverlay();
     const browserThemeColor = document.querySelector('meta[name="theme-color"]');
     if (browserThemeColor) browserThemeColor.content = backgroundSampleColor();
     document.documentElement.style.setProperty('--font-scale', String(clamp(settings.fontScale, 85, 130) / 100));

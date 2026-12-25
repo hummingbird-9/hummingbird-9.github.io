@@ -56,7 +56,17 @@
     const JUMP_SX = [[0, 1.55], [0.06, 1.32], [0.16, 0.9], [0.28, 1], [0.44, 1], [0.46, 1.8], [0.52, 1.72], [0.66, 1.4], [0.8, 1.06], [0.9, 0.95], [1, 1]];
     const JUMP_SY = [[0, 0.42], [0.06, 0.68], [0.16, 1.12], [0.28, 1], [0.44, 0.96], [0.46, 0.3], [0.52, 0.34], [0.66, 0.62], [0.8, 0.92], [0.9, 1.05], [1, 1]];
     const RISE_FRAMES = [[0, 0], [0.16, 0.14], [0.3, 0.14], [0.46, 0.5], [0.58, 0.5], [0.7, 0.86], [0.82, 0.86], [1, 1]];
-    const SNOWMAN3D_VERSION = '20261224-snowman3d-v1';
+    const SNOWMAN3D_VERSION = '20261224-winter-v2';
+    const BURROW_EXTRA_MIN = 0.88;
+    const BURROW_EXTRA_RANGE = 0.14;
+    const HIDE_HOLD_MIN = 3.4;
+    const HIDE_HOLD_RANGE = 1.2;
+    const CLIMB_MIN = 0.16;
+    const CLIMB_MAX = 0.96;
+    const CLIMB_SPEED = 2.2;
+    const GRAVE_DELAY = 0.9;
+    const NEWCOMER_DELAY = 2.0;
+    const SWARM_DURATION = 16;
 
     const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
     const radiusOf = area => Math.sqrt(Math.max(0, area) / Math.PI);
@@ -96,6 +106,11 @@
     let snowballCanvas = null;
     let snowballRenderer = null;
     let snowmanLoading = false;
+    let newcomerAssetsStarted = false;
+    let graveState = null;
+    let flowerStates = [];
+    let burrowSpace = null;
+    let swarm = null;
     let snowmanPpu = 204;
     let snowmanW = 240;
     let snowmanH = 300;
@@ -283,7 +298,7 @@
         try { nodes = document.querySelectorAll(selector); } catch (_) { continue; }
         for (const el of nodes) {
           if (seen.has(el)) continue;
-          if (el.closest('#hbLogoSnowCanvas, #hbSnowman3D, #hbMovingBackground')) continue;
+          if (el.closest('#hbLogoSnowCanvas, #hbSnowball3D, #hbSnowman3D, .hb-winter-prop-canvas, #hbMovingBackground, #hbHummingbirdSwarm')) continue;
           seen.add(el);
           list.push(el);
         }
@@ -839,10 +854,6 @@
       syncChildren(root);
     }
 
-    function snowmanX() {
-      return width - Math.max(58, Math.min(96, width * 0.14));
-    }
-
     function keyframes(t, frames) {
       if (t <= frames[0][0]) return frames[0][1];
       for (let i = 1; i < frames.length; i++) {
@@ -858,16 +869,43 @@
     function makeSnowman() {
       return {
         x: snowmanX(),
+        homeX: snowmanX(),
+        side: 1,
+        stage: 'original',
         broken: false,
+        breakAt: 0,
+        graveAt: 0,
+        newcomerAt: 0,
+        graveX: 0,
+        graveDocY: 0,
+        newcomerFromX: 0,
+        newcomerTargetX: 0,
+        walkT: 0,
+        walkDur: 2,
+        walkBob: 0,
+        walkRock: 0,
         yaw: 0.7,
         jumpY: 0,
         jumpT: -1,
         jumpDur: 0.62,
         hide: 0,
         hideMode: 'none',
+        burrowed: false,
+        burrow: 0,
+        climbY: 0,
+        climbTarget: 0,
+        climbNextAt: 0,
+        climbDodgeAt: 0,
+        sinkFromDocY: 0,
+        burrowDocY: 0,
+        burrowFromScrollY: 0,
+        burrowExtra: 0,
+        sinkDur: 0.34,
         hideHold: 0,
-        hideT: 0,
-        riseDur: 2.4,
+        riseT: 0,
+        riseDur: 2.1,
+        riseFromClimb: 0,
+        lookedHold: false,
         flipT: -1,
         flipDur: 0.95,
         flipPitch: 0,
@@ -881,7 +919,9 @@
         showKind: '',
         showT: 0,
         showDur: 0,
-        nextShowAt: 1.2
+        nextShowAt: 1.2,
+        swarmAt: 0,
+        swarmStarted: false
       };
     }
 
@@ -920,7 +960,7 @@
           document.body.appendChild(surface);
           const renderer = window.HBSnowman3D.create(surface, window.HBSnowmanModel, base, () => {
             if (!stopped) drawSnowman3D();
-          });
+          }, { whiten: 0.62 });
           if (renderer) {
             snowmanCanvas = surface;
             snowmanRenderer = renderer;
@@ -944,23 +984,288 @@
       });
     }
 
+    function snowmanActive() {
+      return Boolean(snowman && !snowman.broken && (snowman.stage === 'original' || snowman.stage === 'new'));
+    }
+
+    function wallInsetX() {
+      return Math.max(58, Math.min(96, width * 0.14));
+    }
+
+    function snowmanX(side = 1) {
+      const inset = wallInsetX();
+      return side < 0 ? inset : width - inset;
+    }
+
+    function wallTargetX(side) {
+      return snowmanX(side);
+    }
+
+    function snowmanFootOffset() {
+      return snowmanPpu * 0.07;
+    }
+
+    function easeOutBack(t) {
+      const value = clamp(t, 0, 1);
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(value - 1, 3) + c1 * Math.pow(value - 1, 2);
+    }
+
+    function snowmanBaseY() {
+      const s = snowman;
+      if (!s) return height;
+      const foot = snowmanFootOffset();
+      let baseY = height - foot;
+      if (s.burrowed) {
+        const targetDocY = s.burrowDocY;
+        if (s.hideMode === 'sinking') {
+          const t = clamp(s.burrow, 0, 1);
+          const eased = t * t * (3 - 2 * t);
+          baseY = s.sinkFromDocY + (targetDocY - s.sinkFromDocY) * eased - window.scrollY;
+        } else {
+          baseY = targetDocY - window.scrollY;
+        }
+      }
+      return baseY - (s.climbY || 0) * snowmanPpu;
+    }
+
+    function ensureBurrowSpace(extra, fromScrollY) {
+      if (!burrowSpace) {
+        burrowSpace = document.createElement('div');
+        burrowSpace.id = 'hbSnowmanBurrowSpace';
+        burrowSpace.setAttribute('aria-hidden', 'true');
+        burrowSpace.style.height = '0px';
+        document.body.appendChild(burrowSpace);
+      }
+      const target = fromScrollY + extra + height;
+      const needed = target - document.documentElement.scrollHeight;
+      if (needed <= 4) { removeBurrowSpace(); return; }
+      burrowSpace.style.height = Math.ceil(needed) + 'px';
+      const shortfall = target - document.documentElement.scrollHeight;
+      if (shortfall > 0) burrowSpace.style.height = Math.ceil(needed + shortfall) + 'px';
+    }
+
+    function removeBurrowSpace() {
+      burrowSpace?.remove();
+      burrowSpace = null;
+    }
+
+    function startBurrow() {
+      const s = snowman;
+      if (!s || s.hideMode !== 'none') return;
+      const extra = Math.round(height * (BURROW_EXTRA_MIN + Math.random() * BURROW_EXTRA_RANGE));
+      s.burrowFromScrollY = window.scrollY;
+      s.burrowExtra = extra;
+      s.sinkFromDocY = window.scrollY + height - snowmanFootOffset();
+      s.burrowDocY = s.sinkFromDocY + extra;
+      ensureBurrowSpace(extra, s.burrowFromScrollY);
+      s.hideMode = 'sinking';
+      s.burrowed = true;
+      s.burrow = 0;
+      s.hide = 0;
+      s.sinkDur = 0.34;
+      s.climbY = 0;
+      s.climbTarget = 0;
+      s.side = s.x >= width / 2 ? 1 : -1;
+      s.jumpT = -1;
+      s.jumpY = 0;
+      s.flipT = -1;
+      s.flipPitch = 0;
+      s.flipY = 0;
+      s.dodgeAt = -1;
+      s.dodgeKind = '';
+      s.showKind = '';
+      s.showT = 0;
+      s.wobble = 0;
+      s.wobbleV = 0;
+      s.lookedHold = false;
+    }
+
+    function finishClimb() {
+      const s = snowman;
+      s.hideMode = 'none';
+      s.hide = 0;
+      s.burrow = 0;
+      s.burrowed = false;
+      s.climbY = 0;
+      s.climbTarget = 0;
+      s.side = s.x >= width / 2 ? 1 : -1;
+      s.x = wallTargetX(s.side);
+      s.homeX = s.x;
+      removeBurrowSpace();
+      s.wobble = 0;
+      s.wobbleV = 0;
+      s.squashX = 0.88;
+      s.squashY = 1.14;
+      s.nextShowAt = clock + 1.4;
+      s.hideHold = 0;
+      s.riseT = 0;
+      s.lookedHold = false;
+    }
+
+    function climbThreat() {
+      const s = snowman;
+      if (!s || !snowmanActive()) return null;
+      const ppu = snowmanPpu;
+      const baseY = snowmanBaseY();
+      const cx = s.x;
+      const cy = baseY - ppu * 0.52;
+      const bodyR = ppu * 0.28;
+      let best = null;
+      for (const root of roots()) {
+        if (root.gone || root.parent) continue;
+        const r = root.r;
+        if (r < 12) continue;
+        if (root.mode === 'air') {
+          if (root.vy <= 0) continue;
+          const dy = cy - root.y;
+          const tti = dy / Math.max(80, root.vy);
+          if (tti < -0.02 || tti > 0.7) continue;
+          const px = root.x + root.vx * tti;
+          if (Math.abs(px - cx) > r + bodyR + 22) continue;
+          if (!best || tti < best.tti) best = { tti, x: px, y: cy, r, mode: 'air' };
+        } else if (root.mode === 'bed' && root.bedId === 'ground' && s.climbY < 0.62) {
+          const speed = root.groundSpeed || 0;
+          const dir = root.groundDir || 0;
+          if (speed < 30 || dir === 0) continue;
+          const dist = cx - root.x;
+          if (dist * dir <= 0) continue;
+          const gap = Math.abs(dist) - r - bodyR;
+          const ttc = gap / speed;
+          if (ttc < -0.05 || ttc > 0.62) continue;
+          if (!best || ttc < best.tti) best = { tti: ttc, x: root.x + dir * Math.abs(dist), y: height - r, r, mode: 'ground' };
+        }
+      }
+      return best;
+    }
+
+    function updateClimb(dt) {
+      const s = snowman;
+      const ppu = snowmanPpu;
+      const targetX = wallTargetX(s.side);
+      const dx = targetX - s.x;
+      const threat = climbThreat();
+      const dodging = Boolean(threat && clock >= (s.climbDodgeAt || 0));
+      if (dodging) {
+        const bodyCenterY = snowmanBaseY() - ppu * 0.52;
+        if (Math.abs(threat.x - s.x) < threat.r + ppu * 0.44 + 36) s.side *= -1;
+        const climbUp = threat.mode === 'ground' || threat.y > bodyCenterY;
+        s.climbTarget = climbUp ? CLIMB_MAX : CLIMB_MIN;
+        s.climbDodgeAt = clock + 0.38;
+        s.hideHold = Math.max(s.hideHold || 0, 0.9);
+        s.wobbleV += (Math.random() < 0.5 ? -1 : 1) * 2.8;
+      }
+      const scurry = Math.abs(targetX - s.x) > 40 ? Math.max(1050, width * 1.35) : 900;
+      const step = scurry * dt;
+      s.x += clamp(dx, -step, step);
+      if (s.hideMode === 'hidden') {
+        if (clock >= (s.climbNextAt || 0) && !dodging) {
+          s.climbTarget = CLIMB_MIN + 0.12 + Math.random() * (CLIMB_MAX - CLIMB_MIN - 0.18);
+          s.climbNextAt = clock + 0.7 + Math.random() * 0.8;
+        }
+        s.yaw += dt * 3.6;
+        s.climbY += clamp(s.climbTarget - s.climbY, -CLIMB_SPEED * dt, CLIMB_SPEED * dt);
+        s.hideHold -= dt;
+        if (!s.lookedHold && window.scrollY > s.burrowFromScrollY + 30) {
+          s.lookedHold = true;
+          s.hideHold = Math.max(s.hideHold, 1.8);
+        }
+        if (s.hideHold <= 0 && !threat) {
+          s.hideMode = 'rising';
+          s.riseT = 0;
+          s.riseDur = 1.85 + Math.random() * 0.45;
+          s.riseFromClimb = s.climbY;
+        }
+      } else if (s.hideMode === 'rising') {
+        s.riseT += dt;
+        const u = Math.min(1, s.riseT / s.riseDur);
+        s.yaw += dt * 5;
+        s.wobbleV += (Math.random() - 0.5) * 16 * dt;
+        if (!dodging) s.climbTarget = Math.max(0, s.riseFromClimb * (1 - keyframes(u, RISE_FRAMES)));
+        s.climbY += clamp(s.climbTarget - s.climbY, -CLIMB_SPEED * 1.15 * dt, CLIMB_SPEED * 1.15 * dt);
+        if (u >= 1) finishClimb();
+      }
+      s.x = clamp(s.x, 36, width - 36);
+    }
+
+    function updateSnowmanCanvasPosition() {
+      if (!snowmanCanvas || !snowman) return;
+      const baseY = snowmanBaseY();
+      const foot = snowmanFootOffset();
+      const left = Math.round(snowman.x - snowmanW / 2);
+      const top = Math.round(baseY + foot - snowmanH);
+      const transform = `translate3d(${left}px, ${top}px, 0)`;
+      if (snowmanCanvas.style.transform !== transform) snowmanCanvas.style.transform = transform;
+    }
+
+    function disposeSnowmanRenderer() {
+      if (snowmanRenderer) {
+        try { snowmanRenderer.dispose(); } catch (_) {}
+        snowmanRenderer = null;
+      }
+      if (snowmanCanvas) {
+        snowmanCanvas.remove();
+        snowmanCanvas = null;
+      }
+    }
+
+    function startNewcomerAssets() {
+      if (newcomerAssetsStarted) return;
+      newcomerAssetsStarted = true;
+      const base = new URL('snowman/', SNOW_FOLDER_URL).href;
+      const files = ['snowman3d.js', 'newcomer-model.js', 'grave-model.js', 'flowers-a-model.js', 'flowers-b-model.js'];
+      Promise.all(files.map(file => loadScriptOnce(new URL(file + '?v=' + SNOWMAN3D_VERSION, base).href))).then(() => {
+        if (stopped) return;
+        if (snowman && (snowman.stage === 'aftermath' || snowman.stage === 'newcomer' || snowman.stage === 'new')) {
+          ensureNewcomerRenderer();
+        }
+      });
+    }
+
+    function ensureNewcomerRenderer() {
+      if (snowmanCanvas && snowmanRenderer) return true;
+      if (!window.HBSnowman3D || !window.HBNewcomerModel) {
+        startNewcomerAssets();
+        return false;
+      }
+      disposeSnowmanRenderer();
+      const base = new URL('snowman/', SNOW_FOLDER_URL).href;
+      const surface = document.createElement('canvas');
+      surface.id = 'hbSnowman3D';
+      surface.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(surface);
+      const renderer = window.HBSnowman3D.create(surface, window.HBNewcomerModel, base, () => {
+        if (!stopped) drawSnowman3D();
+      }, { whiten: 0.32 });
+      if (!renderer) {
+        surface.remove();
+        return false;
+      }
+      snowmanCanvas = surface;
+      snowmanRenderer = renderer;
+      layoutSnowmanCanvas();
+      return true;
+    }
+
     function layoutSnowmanCanvas() {
       if (!snowman) return;
-      snowman.x = snowmanX();
       if (snowballRenderer && snowballCanvas) {
         snowballRenderer.resize(width, height, window.devicePixelRatio || 1);
       }
-      if (!snowmanCanvas || !snowmanRenderer) return;
-      snowmanW = clamp(Math.round(width * 0.54), 200, 250);
-      snowmanH = clamp(Math.round(height * 0.46), 250, 310);
-      snowmanCanvas.style.left = Math.round(snowman.x - snowmanW / 2) + 'px';
-      snowmanPpu = snowmanRenderer.resize(snowmanW, snowmanH, window.devicePixelRatio || 1) || snowmanPpu;
+      if (snowmanCanvas && snowmanRenderer) {
+        snowmanW = clamp(Math.round(width * 0.54), 200, 250);
+        snowmanH = clamp(Math.round(height * 0.46), 250, 310);
+        snowmanPpu = snowmanRenderer.resize(snowmanW, snowmanH, window.devicePixelRatio || 1) || snowmanPpu;
+      }
+      updateSnowmanCanvasPosition();
+      layoutProps();
     }
 
     function snowmanColliders() {
       const s = snowman;
       const ppu = snowmanPpu;
-      const baseY = height - ppu * 0.07 + s.hide * ppu * 1.22 - s.jumpY * ppu;
+      const baseY = snowmanBaseY() - s.jumpY * ppu;
       const lean = s.wobble * ppu * 0.3;
       return [
         { x: s.x + lean * 0.2, y: baseY - ppu * 0.24, r: ppu * 0.25 },
@@ -971,7 +1276,7 @@
 
     function hitSnowman(root, prevBottom) {
       const s = snowman;
-      if (!s || s.broken || root.gone || s.hide > 0.72) return;
+      if (!snowmanActive() || root.gone) return;
       let best = null;
       for (const part of snowmanColliders()) {
         const dx = root.x - part.x;
@@ -1026,7 +1331,9 @@
 
     function groundHitSnowman(root, dx) {
       const s = snowman;
-      if (!s || s.broken || root.gone) return;
+      if (!snowmanActive() || root.gone) return;
+      if (s.hideMode !== 'none' || s.burrowed) return;
+      if (Math.abs(snowmanBaseY() - (height - snowmanFootOffset())) > snowmanPpu * 0.4) return;
       const move = dx || 0;
       const dist = Math.abs(root.x - s.x);
       const speed = Math.max(Math.abs(root.vx), Math.abs(move) * 55);
@@ -1036,7 +1343,6 @@
       }
       const reach = snowmanPpu * 0.2 + root.r * 0.45;
       if (dist > reach) return;
-      if (s.hide > 0.25 || s.hideMode === 'sinking' || s.hideMode === 'hidden') return;
       const side = root.x >= s.x ? 1 : -1;
       const jumping = s.jumpT >= 0;
       if (jumping) {
@@ -1102,16 +1408,31 @@
 
     function breakSnowman(ball) {
       const s = snowman;
-      if (!s || s.broken) return;
+      if (!s || !snowmanActive()) return;
+      const stage = s.stage;
+      const baseY = snowmanBaseY() - s.jumpY * snowmanPpu;
+      const cx = s.x;
+      const cy = baseY - snowmanPpu * 0.48;
       s.broken = true;
       s.dodgeAt = -1;
+      s.dodgeKind = '';
       s.hideMode = 'none';
+      s.hide = 0;
+      s.burrow = 0;
+      s.burrowed = false;
+      s.climbY = 0;
+      s.climbTarget = 0;
+      s.jumpT = -1;
+      s.jumpY = 0;
+      s.flipT = -1;
+      s.flipPitch = 0;
+      s.flipY = 0;
+      s.showKind = '';
+      removeBurrowSpace();
       shakeTime = 0.45;
-      const cx = s.x;
-      const cy = height - snowmanPpu * 0.48;
       const boost = ball ? Math.min(600, Math.abs(ball.vy) * 0.25) : 0;
       for (let n = 0; n < 130; n++) {
-        const y = height - snowmanPpu * (0.04 + Math.random() * 0.96);
+        const y = baseY - snowmanPpu * (0.04 + Math.random() * 0.96);
         const spread = snowmanPpu * (0.08 + 0.2 * Math.random());
         const x = cx + (Math.random() - 0.5) * 2 * spread;
         const angle = Math.atan2(y - cy, x - cx) + (Math.random() - 0.5) * 0.8;
@@ -1130,12 +1451,12 @@
         });
       }
       const bits = [
-        { kind: 'hat', x: cx, y: height - snowmanPpu * 0.94, r: snowmanPpu * 0.11 },
-        { kind: 'carrot', x: cx + snowmanPpu * 0.06, y: height - snowmanPpu * 0.62, r: snowmanPpu * 0.035 },
-        { kind: 'coal', x: cx - snowmanPpu * 0.05, y: height - snowmanPpu * 0.78, r: 2.2 },
-        { kind: 'coal', x: cx + snowmanPpu * 0.04, y: height - snowmanPpu * 0.74, r: 2.2 },
-        { kind: 'coal', x: cx, y: height - snowmanPpu * 0.42, r: 2.4 },
-        { kind: 'coal', x: cx, y: height - snowmanPpu * 0.28, r: 2.6 }
+        { kind: 'hat', x: cx, y: baseY - snowmanPpu * 0.94, r: snowmanPpu * 0.11 },
+        { kind: 'carrot', x: cx + snowmanPpu * 0.06, y: baseY - snowmanPpu * 0.62, r: snowmanPpu * 0.035 },
+        { kind: 'coal', x: cx - snowmanPpu * 0.05, y: baseY - snowmanPpu * 0.78, r: 2.2 },
+        { kind: 'coal', x: cx + snowmanPpu * 0.04, y: baseY - snowmanPpu * 0.74, r: 2.2 },
+        { kind: 'coal', x: cx, y: baseY - snowmanPpu * 0.42, r: 2.4 },
+        { kind: 'coal', x: cx, y: baseY - snowmanPpu * 0.28, r: 2.6 }
       ];
       for (const bit of bits) {
         const dx = bit.x - cx;
@@ -1174,12 +1495,434 @@
         ball.vy *= 0.55;
         ball.vx *= 0.5;
       }
-      if (snowmanCanvas) snowmanCanvas.style.visibility = 'hidden';
+      disposeSnowmanRenderer();
+      if (stage === 'original') {
+        s.stage = 'aftermath';
+        s.breakAt = clock;
+        s.graveAt = clock + GRAVE_DELAY;
+        s.newcomerAt = clock + NEWCOMER_DELAY;
+        s.graveX = clamp(cx, 60, Math.max(60, width - 60));
+        s.graveDocY = window.scrollY + height - snowmanFootOffset() - 1;
+        startNewcomerAssets();
+      } else {
+        s.stage = 'swarm';
+        s.swarmAt = clock + 0.55;
+        s.swarmStarted = false;
+      }
+    }
+
+    function stepNewcomerWalk(dt) {
+      const s = snowman;
+      s.walkT += dt;
+      const u = Math.min(1, s.walkT / s.walkDur);
+      const eased = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      s.x = s.newcomerFromX + (s.newcomerTargetX - s.newcomerFromX) * eased;
+      const stride = u * s.walkDur * 6.2;
+      const moving = u < 1 ? 1 : 0;
+      s.walkBob = Math.abs(Math.sin(stride)) * 0.06 * moving;
+      s.walkRock = Math.sin(stride) * 0.14 * moving;
+      s.wobble = s.walkRock;
+      if (u >= 1) {
+        s.x = s.newcomerTargetX;
+        s.homeX = s.x;
+        s.walkBob = 0;
+        s.walkRock = 0;
+        s.wobble = 0;
+        s.wobbleV = 0;
+        s.stage = 'new';
+        s.broken = false;
+        s.squashX = 1.12;
+        s.squashY = 0.86;
+        s.showKind = '';
+        s.showT = 0;
+        s.nextShowAt = clock + 1.3;
+      }
+    }
+
+    function startNewcomerArrival() {
+      const s = snowman;
+      if (!s || s.stage !== 'aftermath') return;
+      if (!ensureNewcomerRenderer()) return;
+      const sep = Math.max(snowmanW * 0.36, 108) + (graveState ? graveState.w * 0.36 : 78);
+      const minX = Math.max(46, snowmanW * 0.32);
+      let target = s.graveX - sep;
+      let side = -1;
+      if (target < minX) {
+        side = 1;
+        target = s.graveX + sep;
+      }
+      target = clamp(target, minX, Math.max(minX, width - minX));
+      s.newcomerTargetX = target;
+      s.newcomerFromX = target >= width / 2 ? width + snowmanW * 0.55 + 24 : -snowmanW * 0.55 - 24;
+      s.x = s.newcomerFromX;
+      s.side = target >= width / 2 ? 1 : -1;
+      s.walkT = 0;
+      s.walkDur = clamp(Math.abs(target - s.newcomerFromX) / 320, 1.3, 2.5);
+      s.walkBob = 0;
+      s.walkRock = 0;
+      s.stage = 'newcomer';
+      s.broken = false;
+      s.hideMode = 'none';
+      s.burrowed = false;
+      s.climbY = 0;
+      s.climbTarget = 0;
+      s.dodgeAt = -1;
+      s.dodgeKind = '';
+      s.yaw = 0.62;
+      snowmanPpu = snowmanRenderer.resize(snowmanW, snowmanH, window.devicePixelRatio || 1) || snowmanPpu;
+      updateSnowmanCanvasPosition();
+    }
+
+    function makePropCanvas(id) {
+      const canvas = document.createElement('canvas');
+      canvas.id = id;
+      canvas.className = 'hb-winter-prop-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(canvas);
+      return canvas;
+    }
+
+    function addPropPuffs(x, baseScreenY, amount) {
+      if (baseScreenY < -80 || baseScreenY > height + 120) return;
+      for (let n = 0; n < amount; n++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+        const speed = 30 + Math.random() * 130;
+        const life = 0.45 + Math.random() * 0.4;
+        puffs.push({
+          x: x + (Math.random() - 0.5) * 50,
+          y: baseScreenY - 6 + (Math.random() - 0.5) * 10,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 30,
+          r: 6 + Math.random() * 12,
+          grow: 24 + Math.random() * 44,
+          life,
+          max: life
+        });
+      }
+    }
+
+    function placeGraveAndFlowers() {
+      const s = snowman;
+      if (!s || graveState) return;
+      if (!window.HBSnowman3D || !window.HBGraveModel || !window.HBFlowersAModel || !window.HBFlowersBModel) {
+        startNewcomerAssets();
+        return;
+      }
+      const base = new URL('snowman/', SNOW_FOLDER_URL).href;
+      const gravePpu = snowmanPpu * 0.74;
+      const graveSize = Math.max(120, Math.round(gravePpu * 1.4712));
+      const graveX = clamp(s.graveX, graveSize * 0.3, Math.max(graveSize * 0.3, width - graveSize * 0.3));
+      const graveCanvas = makePropCanvas('hbGrave3D');
+      const graveRenderer = window.HBSnowman3D.create(graveCanvas, window.HBGraveModel, base, () => {
+        if (!stopped) drawProps();
+      }, { whiten: 0.1 });
+      if (!graveRenderer) {
+        graveCanvas.remove();
+        return;
+      }
+      const actualGravePpu = graveRenderer.resize(graveSize, graveSize, window.devicePixelRatio || 1) || gravePpu;
+      graveState = {
+        canvas: graveCanvas,
+        renderer: graveRenderer,
+        x: graveX,
+        docY: s.graveDocY,
+        ppu: actualGravePpu,
+        w: graveSize,
+        h: graveSize,
+        placedAt: clock,
+        yaw: 0
+      };
+      const flowerSize = Math.max(68, Math.round(snowmanPpu * 0.46 * 1.4712));
+      const offset = graveSize * 0.36 + flowerSize * 0.26;
+      const margin = flowerSize * 0.24;
+      const leftPos = graveX - offset;
+      const rightPos = graveX + offset;
+      let posA = leftPos >= margin ? leftPos : null;
+      let posB = rightPos <= width - margin ? rightPos : null;
+      if (posA === null) posA = clamp(graveX + offset + flowerSize * 0.45, margin, width - margin);
+      if (posB === null) {
+        const behind = posA - flowerSize * 0.62;
+        posB = behind >= margin ? behind : Math.min(width - margin, posA + flowerSize * 0.62);
+      }
+      const flowerDefs = [
+        { id: 'hbFlower3DA', model: window.HBFlowersAModel, x: posA, delay: 0.08, yaw: 0.15, mirror: 1 },
+        { id: 'hbFlower3DB', model: window.HBFlowersBModel, x: posB, delay: 0.24, yaw: -0.2, mirror: -1 }
+      ];
+      for (const def of flowerDefs) {
+        const canvas = makePropCanvas(def.id);
+        const renderer = window.HBSnowman3D.create(canvas, def.model, base, () => {
+          if (!stopped) drawProps();
+        }, { whiten: 0 });
+        if (!renderer) {
+          canvas.remove();
+          continue;
+        }
+        const ppu = renderer.resize(flowerSize, flowerSize, window.devicePixelRatio || 1) || snowmanPpu * 0.46;
+        flowerStates.push({
+          canvas,
+          renderer,
+          x: clamp(def.x, margin, Math.max(margin, width - margin)),
+          docY: s.graveDocY + 2,
+          ppu,
+          w: flowerSize,
+          h: flowerSize,
+          placedAt: clock + def.delay,
+          yaw: def.yaw,
+          mirror: def.mirror
+        });
+      }
+      const screenBaseY = s.graveDocY - window.scrollY;
+      addPropPuffs(graveX, screenBaseY, 12);
+      addPropPuffs(posA, s.graveDocY + 2 - window.scrollY, 5);
+      addPropPuffs(posB, s.graveDocY + 2 - window.scrollY, 5);
+    }
+
+    function layoutProps() {
+      const resizeProp = (state, factor) => {
+        const ppu = snowmanPpu * factor;
+        const size = Math.max(68, Math.round(ppu * 1.4712));
+        state.ppu = state.renderer.resize(size, size, window.devicePixelRatio || 1) || ppu;
+        state.w = size;
+        state.h = size;
+      };
+      if (graveState) resizeProp(graveState, 0.74);
+      for (const flower of flowerStates) resizeProp(flower, 0.46);
+    }
+
+    function positionPropCanvas(state, baseScreenY) {
+      const left = Math.round(state.x - state.w / 2);
+      const top = Math.round(baseScreenY + state.ppu * 0.07 - state.h);
+      const transform = `translate3d(${left}px, ${top}px, 0)`;
+      if (state.canvas.style.transform !== transform) state.canvas.style.transform = transform;
+      const visible = baseScreenY > -state.h - 80 && top < height + 80;
+      const visibility = visible ? 'visible' : 'hidden';
+      if (state.canvas.style.visibility !== visibility) state.canvas.style.visibility = visibility;
+      return visible;
+    }
+
+    function drawProps() {
+      const drawState = (state, popDur, sway, flip) => {
+        const baseScreenY = state.docY - window.scrollY;
+        if (!positionPropCanvas(state, baseScreenY)) return;
+        const t = clamp((clock - state.placedAt) / popDur, 0, 1);
+        const pop = t >= 1 ? 1 : easeOutBack(t);
+        const scaleY = Math.max(0.02, pop);
+        const scaleX = (1 + (1 - Math.min(1, pop)) * 0.18) * flip;
+        state.renderer.render({
+          x: 0,
+          y: 0,
+          yaw: state.yaw + Math.sin(clock * 1.4 + state.x * 0.01) * sway,
+          pitch: 0,
+          roll: Math.sin(clock * 1.7 + state.x * 0.013) * sway,
+          scaleX,
+          scaleY,
+          scaleZ: 1,
+          visible: true
+        });
+      };
+      if (graveState) drawState(graveState, 0.55, 0.025, 1);
+      for (const flower of flowerStates) drawState(flower, 0.5, 0.02, flower.mirror);
+    }
+
+    function startHummingbirdSwarm() {
+      if (swarm) return;
+      const surface = document.createElement('canvas');
+      surface.id = 'hbHummingbirdSwarm';
+      surface.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(surface);
+      const sctx = surface.getContext('2d');
+      if (!sctx) { surface.remove(); return; }
+      const state = {
+        canvas: surface,
+        ctx: sctx,
+        image: null,
+        ready: false,
+        birds: [],
+        t: 0,
+        entry: 2.2,
+        exit: 3.2,
+        duration: SWARM_DURATION,
+        pointerX: width / 2,
+        pointerY: height * 0.42,
+        pointerMoved: false,
+        ratio: 1
+      };
+      const image = new Image();
+      image.decoding = 'async';
+      image.addEventListener('load', () => {
+        state.image = image;
+        state.ready = true;
+      }, { once: true });
+      image.src = new URL('../../img/humming.png', SNOW_FOLDER_URL).href;
+      swarm = state;
+      spawnSwarmBirds(state);
+      resizeSwarmCanvas(state);
+      shakeTime = Math.max(shakeTime, 0.6);
+    }
+
+    function spawnSwarmBirds(state) {
+      const count = clamp(Math.round((width * height) / 1350), 520, 920);
+      const cols = Math.ceil(Math.sqrt(count * (width / Math.max(1, height))));
+      const rows = Math.ceil(count / cols);
+      const cellW = width / cols;
+      const cellH = height / rows;
+      state.birds = [];
+      for (let i = 0; i < count; i++) {
+        const edge = i % 4;
+        let x, y;
+        if (edge === 0) { x = -30 - Math.random() * 90; y = Math.random() * height; }
+        else if (edge === 1) { x = width + 30 + Math.random() * 90; y = Math.random() * height; }
+        else if (edge === 2) { x = Math.random() * width; y = -30 - Math.random() * 90; }
+        else { x = Math.random() * width; y = height + 30 + Math.random() * 90; }
+        const gx = (i % cols + 0.5) * cellW + (Math.random() - 0.5) * cellW * 1.1;
+        const gy = (Math.floor(i / cols) + 0.5) * cellH + (Math.random() - 0.5) * cellH * 1.1;
+        const size = 16 + Math.pow(Math.random(), 1.7) * 62;
+        state.birds.push({
+          x,
+          y,
+          vx: (gx - x) * 0.4 + (Math.random() - 0.5) * 200,
+          vy: (gy - y) * 0.4 + (Math.random() - 0.5) * 200,
+          cellX: clamp(gx, -40, width + 40),
+          cellY: clamp(gy, -40, height + 40),
+          size,
+          orbitAngle: Math.random() * TAU,
+          orbitSpeed: (0.7 + Math.random() * 1.9) * (Math.random() < 0.5 ? -1 : 1),
+          orbitRadius: 24 + Math.random() * Math.max(width, height) * 0.42,
+          chase: Math.random() < 0.62,
+          phase: Math.random() * TAU,
+          wobble: 0.6 + Math.random() * 1.6,
+          delay: Math.random() * 0.55,
+          dartAt: 2 + Math.random() * 8,
+          alpha: 0.82 + Math.random() * 0.18
+        });
+      }
+    }
+
+    function resizeSwarmCanvas(state) {
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      state.ratio = ratio;
+      const pw = Math.max(1, Math.round(width * ratio));
+      const ph = Math.max(1, Math.round(height * ratio));
+      if (state.canvas.width !== pw || state.canvas.height !== ph) {
+        state.canvas.width = pw;
+        state.canvas.height = ph;
+      }
+      state.canvas.style.width = width + 'px';
+      state.canvas.style.height = height + 'px';
+    }
+
+    function stepSwarm(dt) {
+      if (!swarm) return;
+      const state = swarm;
+      const sctx = state.ctx;
+      if (pausedFrame) {
+        if (state.canvas.style.visibility !== 'hidden') state.canvas.style.visibility = 'hidden';
+        return;
+      }
+      if (state.canvas.style.visibility !== 'visible') state.canvas.style.visibility = 'visible';
+      state.t += dt;
+      const t = state.t;
+      if (t >= state.duration) {
+        state.canvas.remove();
+        swarm = null;
+        return;
+      }
+      const exiting = t > state.duration - state.exit;
+      const exitT = exiting ? clamp((t - (state.duration - state.exit)) / state.exit, 0, 1) : 0;
+      const chaseX = state.pointerMoved ? state.pointerX : width / 2 + Math.sin(t * 0.7) * width * 0.16;
+      const chaseY = state.pointerMoved ? state.pointerY : height * 0.42 + Math.cos(t * 0.9) * height * 0.12;
+      const centerX = width / 2 + Math.sin(t * 0.7) * width * 0.16;
+      const centerY = height * 0.42 + Math.cos(t * 0.9) * height * 0.12;
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
+      sctx.imageSmoothingEnabled = true;
+      for (const bird of state.birds) {
+        if (t < bird.delay) continue;
+        bird.phase += dt * bird.wobble * 3.4;
+        bird.orbitAngle += bird.orbitSpeed * dt;
+        let tx, ty, stiffness, maxSpeed;
+        if (exiting) {
+          const dx = bird.x - centerX;
+          const dy = bird.y - centerY;
+          const dist = Math.hypot(dx, dy) || 1;
+          tx = bird.x + (dx / dist) * 900;
+          ty = bird.y + (dy / dist) * 900;
+          stiffness = 3.2 + exitT * 5;
+          maxSpeed = 1500 + exitT * 2200;
+        } else if (t < state.entry) {
+          tx = bird.cellX + Math.sin(bird.phase * 1.3) * 26;
+          ty = bird.cellY + Math.cos(bird.phase) * 26;
+          stiffness = 5.2;
+          maxSpeed = 1250;
+        } else {
+          if (bird.dartAt && t > bird.dartAt) {
+            bird.dartAt = t + 2.4 + Math.random() * 5;
+            bird.orbitSpeed = (0.8 + Math.random() * 2.2) * (Math.random() < 0.5 ? -1 : 1);
+            bird.orbitRadius = 26 + Math.random() * Math.max(width, height) * 0.46;
+          }
+          if (bird.chase) {
+            const r = bird.orbitRadius * (0.55 + 0.45 * Math.sin(bird.phase * 0.23 + bird.orbitAngle * 0.4));
+            tx = chaseX + Math.cos(bird.orbitAngle + bird.phase * 0.15) * r;
+            ty = chaseY + Math.sin(bird.orbitAngle + bird.phase * 0.15) * r * 0.72;
+            stiffness = 4.6;
+            maxSpeed = 760;
+          } else {
+            tx = bird.cellX + Math.sin(bird.phase * 1.7 + bird.orbitAngle) * 55;
+            ty = bird.cellY + Math.cos(bird.phase * 1.3) * 55;
+            stiffness = 4.2;
+            maxSpeed = 640;
+          }
+        }
+        bird.vx += (tx - bird.x) * stiffness * dt;
+        bird.vy += (ty - bird.y) * stiffness * dt;
+        bird.vx += Math.sin(bird.phase * 2.1) * 90 * dt;
+        bird.vy += Math.cos(bird.phase * 1.7) * 90 * dt;
+        const drag = Math.exp(-dt * 2.1);
+        bird.vx *= drag;
+        bird.vy *= drag;
+        const speed = Math.hypot(bird.vx, bird.vy);
+        if (speed > maxSpeed) {
+          bird.vx = bird.vx / speed * maxSpeed;
+          bird.vy = bird.vy / speed * maxSpeed;
+        }
+        bird.x += bird.vx * dt;
+        bird.y += bird.vy * dt;
+        if (!state.ready || !state.image) continue;
+        const heading = Math.atan2(bird.vy, bird.vx);
+        const movingRight = bird.vx >= 0;
+        const alpha = heading + (movingRight ? 0 : -Math.PI) + Math.sin(bird.phase * 1.4) * 0.16;
+        const fx = movingRight ? -1 : 1;
+        const scale = (bird.size / 128) * state.ratio * 1.08;
+        const cosA = Math.cos(alpha);
+        const sinA = Math.sin(alpha);
+        sctx.globalAlpha = bird.alpha * (exiting ? 1 - exitT * 0.35 : 1);
+        sctx.setTransform(cosA * scale * fx, sinA * scale * fx, -sinA * scale, cosA * scale, bird.x * state.ratio, bird.y * state.ratio);
+        sctx.drawImage(state.image, -64, -64, 128, 128);
+      }
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.globalAlpha = 1;
     }
 
     function stepSnowman(dt) {
       const s = snowman;
-      if (!s || s.broken) return;
+      if (!s) return;
+      if (s.stage === 'aftermath') {
+        if (!graveState && clock >= s.graveAt) placeGraveAndFlowers();
+        if (clock >= s.newcomerAt && graveState && ensureNewcomerRenderer()) startNewcomerArrival();
+        return;
+      }
+      if (s.stage === 'newcomer') {
+        stepNewcomerWalk(dt);
+        return;
+      }
+      if (s.stage === 'swarm') {
+        if (!s.swarmStarted && clock >= s.swarmAt) {
+          s.swarmStarted = true;
+          startHummingbirdSwarm();
+        }
+        return;
+      }
+      if (!snowmanActive()) return;
       s.yaw += dt * 0.7;
       for (const root of roots()) {
         if (root.gone || root.mode !== 'bed' || root.bedId !== 'ground') {
@@ -1245,52 +1988,22 @@
         }
       }
       if (s.hideMode === 'sinking') {
-        s.hide += dt / 0.13;
+        s.burrow = Math.min(1, s.burrow + dt / s.sinkDur);
         s.yaw += dt * 7;
-        if (s.hide >= 1) {
+        s.x += (wallTargetX(s.side) - s.x) * Math.min(1, dt * 7);
+        if (s.burrow >= 1) {
+          s.burrow = 1;
           s.hide = 1;
           s.hideMode = 'hidden';
-          s.hideHold = 0.28 + Math.random() * 0.35;
+          s.hideHold = HIDE_HOLD_MIN + Math.random() * HIDE_HOLD_RANGE;
+          s.climbY = 0.12;
+          s.climbTarget = 0.28 + Math.random() * 0.3;
+          s.climbNextAt = clock + 0.55;
+          s.climbDodgeAt = 0;
+          s.lookedHold = false;
         }
-      } else if (s.hideMode === 'hidden') {
-        s.hideHold -= dt;
-        let bigNear = false;
-        for (const root of roots()) {
-          if (root.gone || root.r < SMASH_RADIUS) continue;
-          if (root.mode === 'air' && root.vy > 0 && Math.abs(root.x - s.x) < 90) { bigNear = true; break; }
-          if (root.mode === 'bed' && root.bedId === 'ground' && Math.abs(root.x - s.x) < 110) {
-            const dir = root.groundDir || 0;
-            const toward = (dir > 0 && root.x < s.x) || (dir < 0 && root.x > s.x);
-            if (toward && (root.groundSpeed || 0) > 30) { bigNear = true; break; }
-          }
-        }
-        if (s.hideHold <= 0 && !bigNear) {
-          s.hideMode = 'rising';
-          s.hideT = 0;
-          s.riseDur = 2.2 + Math.random() * 0.8;
-        }
-      } else if (s.hideMode === 'rising') {
-        s.hideT += dt;
-        const u = Math.min(1, s.hideT / s.riseDur);
-        s.hide = 1 - keyframes(u, RISE_FRAMES);
-        s.yaw += dt * 5.5;
-        s.wobbleV += (Math.random() - 0.5) * 18 * dt;
-        if (u >= 1) {
-          s.hide = 0;
-          s.hideMode = 'none';
-          s.wobble = 0;
-          s.wobbleV = 0;
-          s.squashX = 1.14;
-          s.squashY = 0.88;
-          s.nextShowAt = clock + 0.5;
-          for (const root of roots()) {
-            if (root.gone || root.parent) continue;
-            if (root.mode !== 'bed' || root.bedId !== 'ground') continue;
-            if (Math.abs(root.x - s.x) < 40 + root.r * 0.5) {
-              root.vx = (root.x >= s.x ? 1 : -1) * Math.max(200, Math.abs(root.vx));
-            }
-          }
-        }
+      } else if (s.hideMode === 'hidden' || s.hideMode === 'rising') {
+        updateClimb(dt);
       }
       if (s.jumpT < 0) {
         s.squashX += (1 - s.squashX) * Math.min(1, dt * 14);
@@ -1345,7 +2058,7 @@
       if (s.dodgeAt >= 0 && clock >= s.dodgeAt) {
         s.dodgeAt = -1;
         if (s.dodgeKind === 'hide' && s.hideMode === 'none') {
-          s.hideMode = 'sinking';
+          startBurrow();
         } else if (s.dodgeKind === 'jump' && s.jumpT < 0 && s.flipT < 0) {
           s.jumpT = 0;
           s.jumpY = 0;
@@ -1360,10 +2073,27 @@
       let yaw = s.yaw;
       let pitch = s.flipPitch;
       let roll = s.wobble;
-      let y = s.jumpY + s.flipY - s.hide * 1.22;
+      let y = s.jumpY + s.flipY;
       let sx = s.squashX;
       let sy = s.squashY;
-      if (s.showKind) {
+      if (s.stage === 'newcomer') {
+        y += s.walkBob || 0;
+        roll += (s.walkRock || 0) + Math.sin(clock * 4.5) * 0.06;
+        yaw = 0.62 + Math.sin((s.walkT || 0) * 5.2) * 0.22;
+      }
+      if (s.hideMode === 'hidden' || s.hideMode === 'rising') {
+        const climbMotion = Math.sin(clock * 8.5);
+        roll += s.side * 0.16 + climbMotion * 0.07;
+        yaw += Math.sin(clock * 3.2) * 0.28;
+        y += Math.abs(Math.sin(clock * 7.4)) * 0.035;
+        sx *= 1 + 0.035 * climbMotion;
+        sy *= 1 - 0.025 * climbMotion;
+        pitch += Math.sin(clock * 6.1) * 0.06;
+      } else if (s.hideMode === 'sinking') {
+        roll += s.side * 0.2;
+        yaw += clock * 2.2;
+      }
+      if (s.showKind && s.hideMode === 'none' && s.stage !== 'newcomer') {
         const t = s.showT;
         if (s.showKind === 'spin') {
           const u = clamp(t / s.showDur, 0, 1);
@@ -1396,10 +2126,11 @@
 
     function drawSnowman3D() {
       if (!snowmanRenderer || !snowmanCanvas || !snowman) return;
-      const visible = !snowman.broken;
+      const visible = snowmanRenderer.ready && (snowman.stage === 'original' || snowman.stage === 'new' || snowman.stage === 'newcomer');
       const visibility = visible ? 'visible' : 'hidden';
       if (snowmanCanvas.style.visibility !== visibility) snowmanCanvas.style.visibility = visibility;
       if (!visible) return;
+      updateSnowmanCanvasPosition();
       snowmanRenderer.render(snowmanPose());
     }
 
@@ -1763,6 +2494,11 @@
 
     function onPointerMove(event) {
       if (stopped) return;
+      if (swarm) {
+        swarm.pointerX = event.clientX;
+        swarm.pointerY = event.clientY;
+        swarm.pointerMoved = true;
+      }
       if (held) {
         if (activePointerId !== null && event.pointerId !== activePointerId) return;
         if (event.cancelable) event.preventDefault();
@@ -1780,15 +2516,19 @@
       if (stopped || pausedFrame || held) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       pointerPressed = true;
+      if (swarm) {
+        swarm.pointerX = event.clientX;
+        swarm.pointerY = event.clientY;
+        swarm.pointerMoved = true;
+      }
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('#siteHeader, .site-header')) return;
       const s = snowman;
-      if (s && !s.broken && s.hide < 0.25) {
+      if (snowmanActive() && s.hideMode === 'none') {
         const halfW = Math.max(38, snowmanPpu * 0.3);
-        const jumpPx = s.jumpY * snowmanPpu;
-        const hidePx = s.hide * 1.22 * snowmanPpu;
-        const top = height - snowmanPpu * 1.04 - jumpPx + hidePx;
-        const bottom = height - hidePx;
+        const baseY = snowmanBaseY() - s.jumpY * snowmanPpu;
+        const top = baseY - snowmanPpu * 1.04;
+        const bottom = baseY;
         const x = event.clientX;
         const y = event.clientY;
         if (x >= s.x - halfW && x <= s.x + halfW && y >= top && y <= bottom) {
@@ -1918,6 +2658,10 @@
       activeSurfaceEls = [];
       syncTabBeds();
       rehomeBalls();
+      if (snowman && !snowman.burrowed && snowman.stage !== 'newcomer') {
+        snowman.x = clamp(snowman.x, 36, Math.max(36, width - 36));
+      }
+      if (swarm) resizeSwarmCanvas(swarm);
       lastPointer = null;
       travel = 0;
       sweepSpeed = 0;
@@ -1963,6 +2707,9 @@
         travel = 0;
         if (snowmanCanvas) snowmanCanvas.style.visibility = 'hidden';
         if (snowballCanvas) snowballCanvas.style.visibility = 'hidden';
+        if (graveState) graveState.canvas.style.visibility = 'hidden';
+        for (const flower of flowerStates) flower.canvas.style.visibility = 'hidden';
+        if (swarm) swarm.canvas.style.visibility = 'hidden';
         if (!clearedWhilePaused) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1987,10 +2734,12 @@
       stepSnowman(dt);
       stepLumps(dt);
       stepEffects(dt);
+      stepSwarm(dt);
       balls = balls.filter(ball => !ball.gone);
       draw();
       drawSnowman3D();
       drawSnowballs3D();
+      drawProps();
     }
 
     // ---------- Drawing ----------
@@ -2300,6 +3049,11 @@
       held = null;
       activePointerId = null;
       setCursor('');
+      if (graveState) { try { graveState.renderer.dispose(); } catch (_) {} graveState.canvas.remove(); graveState = null; }
+      for (const flower of flowerStates) { try { flower.renderer.dispose(); } catch (_) {} flower.canvas.remove(); }
+      flowerStates = [];
+      removeBurrowSpace();
+      if (swarm) { swarm.canvas.remove(); swarm = null; }
       if (snowmanRenderer) { try { snowmanRenderer.dispose(); } catch (_) {} snowmanRenderer = null; }
       if (snowmanCanvas) { snowmanCanvas.remove(); snowmanCanvas = null; }
       if (snowballRenderer) { try { snowballRenderer.dispose(); } catch (_) {} snowballRenderer = null; }

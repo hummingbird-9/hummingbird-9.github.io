@@ -46,34 +46,3 @@ body.game-viewer-open #hbMovingBackground { opacity:0; }
   z-index:2;
   filter:blur(.4px);
 }
-
-/* Interactive snow on the homepage logo sits above the page but below the site header. */
-#hbLogoSnowCanvas {
-  position:fixed;
-  inset:0;
-  z-index:9000;
-  display:block;
-  width:100vw;
-  height:100vh;
-  pointer-events:none;
-  user-select:none;
-  -webkit-user-select:none;
-}
-#hbSnowball3D {
-  position:fixed;
-  inset:0;
-  z-index:9001;
-  display:block;
-  pointer-events:none;
-  user-select:none;
-  -webkit-user-select:none;
-}
-#hbSnowman3D {
-  position:fixed;
-  bottom:0;
-  z-index:9002;
-  display:block;
-  pointer-events:none;
-  user-select:none;
-  -webkit-user-select:none;
-}
