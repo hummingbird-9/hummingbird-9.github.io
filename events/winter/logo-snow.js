@@ -56,7 +56,7 @@
     const JUMP_SX = [[0, 1.55], [0.06, 1.32], [0.16, 0.9], [0.28, 1], [0.44, 1], [0.46, 1.8], [0.52, 1.72], [0.66, 1.4], [0.8, 1.06], [0.9, 0.95], [1, 1]];
     const JUMP_SY = [[0, 0.42], [0.06, 0.68], [0.16, 1.12], [0.28, 1], [0.44, 0.96], [0.46, 0.3], [0.52, 0.34], [0.66, 0.62], [0.8, 0.92], [0.9, 1.05], [1, 1]];
     const RISE_FRAMES = [[0, 0], [0.16, 0.14], [0.3, 0.14], [0.46, 0.5], [0.58, 0.5], [0.7, 0.86], [0.82, 0.86], [1, 1]];
-    const SNOWMAN3D_VERSION = '20261225-winter-v4';
+    const SNOWMAN3D_VERSION = '20261225-winter-v5';
     const BURROW_EXTRA_MIN = 0.88;
     const BURROW_EXTRA_RANGE = 0.14;
     const HIDE_HOLD_MIN = 3.4;
@@ -595,7 +595,7 @@
         return true;
       }
       root.y = sample.surf - root.r;
-      if (root.bedId === 'ground') groundHitSnowman(root, dx);
+      groundHitSnowman(root, dx);
       syncChildren(root);
       return true;
     }
@@ -1474,6 +1474,8 @@
       if (!snowmanHittable() || root.gone) return;
       if (s.hideMode !== 'none' || s.burrowed) return;
       if (Math.abs(snowmanBaseY() - (height - snowmanFootOffset())) > snowmanPpu * 0.4) return;
+      const bodyBaseY = snowmanBaseY() - s.jumpY * snowmanPpu;
+      if (root.y + root.r < bodyBaseY - snowmanPpu * 1.12 || root.y - root.r > bodyBaseY + snowmanPpu * 0.18) return;
       const move = dx || 0;
       const speed = Math.max(Math.abs(root.vx), Math.abs(move) * 55);
       const prevX = root.x - move;
