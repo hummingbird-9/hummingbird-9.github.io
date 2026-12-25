@@ -2240,7 +2240,7 @@
       if (crucifixState.canvas.style.visibility !== 'visible') crucifixState.canvas.style.visibility = 'visible';
       const spinSpeed = p < 1 ? 7.5 : 4.2;
       const yaw = clock * spinSpeed + Math.sin(clock * 7.3) * 0.18;
-      const roll = Math.sin(clock * 9.7) * 0.16 + Math.sin(clock * 3.1) * 0.1;
+      const roll = Math.PI + Math.sin(clock * 9.7) * 0.16 + Math.sin(clock * 3.1) * 0.1;
       const pitch = Math.sin(clock * 5.3) * 0.12;
       crucifixState.renderer.render({ x: 0, y: 0, yaw, pitch, roll, scaleX: scale, scaleY: scale, scaleZ: scale, visible: true });
     }

@@ -100,15 +100,79 @@
         : '';
     }
 
+    const PART5_ROOT = CDN_PART_ROOTS[4];
+    const resolvedGameRoots = new Map();
+
+    function gamePartRoots(game) {
+      const roots = [];
+      [game && game.cdnPart, game && game.cdn_part, game && game.coverPart, game && game.cover_part].forEach(key => {
+        const root = partRoot(key);
+        if (root && !roots.includes(root)) roots.push(root);
+      });
+      // Part 5 also mirrors some covers, so try the other parts before it.
+      CDN_PART_ROOTS.forEach(root => {
+        if (root !== PART5_ROOT && !roots.includes(root)) roots.push(root);
+      });
+      if (!roots.includes(PART5_ROOT)) roots.push(PART5_ROOT);
+      return roots;
+    }
+
     function proxyGameRoot(game) {
       const workerKey = game && typeof game.proxyWorker === 'string' ? game.proxyWorker : '';
       return PROXY_GAME_WORKERS[workerKey] || '';
     }
 
     function gameFilesRoot(game) {
-      // Each game folder is served by its assigned CDN part Worker. Part 5 stays on
-      // cdn-pt5, and dedicated proxy games are routed before this helper is used.
-      return partRoot(game && (game.cdnPart ?? game.cdn_part)) || LEGACY_GAME_FILES_ROOT;
+      return (game && game.resolvedCdnRoot) || partRoot(game && (game.cdnPart ?? game.cdn_part)) || LEGACY_GAME_FILES_ROOT;
+    }
+
+    function probeRootWithCover(game) {
+      return new Promise(resolve => {
+        const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
+        if (!declaredCoverPath) { resolve(''); return; }
+        const coverPath = game.folder + '/' + declaredCoverPath;
+        const roots = gamePartRoots(game);
+        let index = 0;
+        const tryNext = () => {
+          if (index >= roots.length) { resolve(''); return; }
+          const root = roots[index++];
+          const img = new Image();
+          img.onload = () => resolve(root);
+          img.onerror = tryNext;
+          img.src = root + encodePath(coverPath);
+        };
+        tryNext();
+      });
+    }
+
+    async function resolveGameRoot(game) {
+      if (!game || !game.folder || proxyGameRoot(game)) return '';
+      const cached = resolvedGameRoots.get(game.folder);
+      if (cached) {
+        game.resolvedCdnRoot = cached;
+        return cached;
+      }
+      const coverRoot = await probeRootWithCover(game);
+      if (coverRoot) {
+        resolvedGameRoots.set(game.folder, coverRoot);
+        game.resolvedCdnRoot = coverRoot;
+        return coverRoot;
+      }
+      const entry = Array.isArray(game.htmlFiles) && game.htmlFiles[0] ? game.htmlFiles[0] : 'index.html';
+      for (const root of gamePartRoots(game)) {
+        try {
+          const response = await fetch(root + encodePath(game.folder + '/' + entry), {
+            method: 'HEAD',
+            cache: 'no-store'
+          });
+          if (response.ok) {
+            resolvedGameRoots.set(game.folder, root);
+            game.resolvedCdnRoot = root;
+            return root;
+          }
+        } catch (_) {}
+      }
+      return partRoot(game.cdnPart ?? game.cdn_part) || LEGACY_GAME_FILES_ROOT;
     }
 
     function gameAssetUrl(game, relativePath) {
@@ -298,31 +362,38 @@
         img.alt = game.title + ' cover';
         const coverCandidates = [];
         if (directCoverUrl) {
-          coverCandidates.push(directCoverUrl);
+          coverCandidates.push({ url: directCoverUrl, root: '' });
         } else {
           const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
-          // Covers live in the same CDN part Worker as the game folder. Skip the part
-          // Worker for dedicated proxy games because their folders are not uploaded there.
-          const configuredCoverPart = game.cdnPart ?? game.cdn_part ?? game.coverPart ?? game.cover_part ?? '';
-          const coverRoot = proxyGameRoot(game) ? '' : partRoot(configuredCoverPart);
-          if (coverRoot) coverCandidates.push(coverRoot + encodePath(coverPath));
+          // Look for the cover in every CDN part Worker, starting with the catalog's part.
+          // Skip the part Workers for dedicated proxy games because their folders are not uploaded there.
+          if (!proxyGameRoot(game)) {
+            gamePartRoots(game).forEach(root => coverCandidates.push({ url: root + encodePath(coverPath), root }));
+          }
           // Fallback for covers that are not in a part Worker, such as proxy-game covers.
-          coverCandidates.push(LEGACY_GAME_FILES_ROOT + encodePath(coverPath));
+          coverCandidates.push({ url: LEGACY_GAME_FILES_ROOT + encodePath(coverPath), root: '' });
           // Last-resort direct source for covers in the public Games repo.
-          coverCandidates.push('https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath));
+          coverCandidates.push({ url: 'https://raw.githubusercontent.com/hummingbird-9/games/main/' + encodePath(coverPath), root: '' });
         }
 
         let nextCoverCandidate = 0;
+        img.onload = () => {
+          const loaded = coverCandidates.find(candidate => candidate.url === img.getAttribute('src'));
+          if (loaded && loaded.root && !resolvedGameRoots.has(game.folder)) {
+            resolvedGameRoots.set(game.folder, loaded.root);
+            game.resolvedCdnRoot = loaded.root;
+          }
+        };
         img.onerror = () => {
           if (nextCoverCandidate < coverCandidates.length) {
-            img.src = coverCandidates[nextCoverCandidate++];
+            img.src = coverCandidates[nextCoverCandidate++].url;
             return;
           }
           img.remove();
           addCoverPlaceholder();
         };
         thumbnail.appendChild(img);
-        img.src = coverCandidates[nextCoverCandidate++];
+        img.src = coverCandidates[nextCoverCandidate++].url;
       }
 
       const bookmarkButton = document.createElement('button');
@@ -431,10 +502,10 @@
     }
 
     async function fetchGameFileList(game) {
-      // New part Workers serve game files, not .cdn/file-list metadata. Try the
-      // game's part Worker first (Part 5 serves file lists there), then the legacy
-      // control endpoint.
-      const roots = [...new Set([gameFilesRoot(game), LEGACY_GAME_FILES_ROOT])];
+      // Part Workers serve game files; Part 5 serves file-list metadata. Try every
+      // part Worker, then the legacy control endpoint.
+      await resolveGameRoot(game);
+      const roots = [...new Set([gameFilesRoot(game), ...gamePartRoots(game), LEGACY_GAME_FILES_ROOT])];
       let lastError = '';
       for (const root of roots) {
         try {
@@ -457,6 +528,7 @@
       const originalLabel = button.textContent;
       button.disabled = true;
       try {
+        await resolveGameRoot(game);
         if (!Array.isArray(game.files) || !game.files.length) game.files = await fetchGameFileList(game);
         if (!game.files.length) throw new Error('No files were found in this game folder.');
         const JSZip = await loadZipLibrary();
@@ -614,11 +686,14 @@
       return frame;
     }
 
-    function loadActiveHtml() {
+    async function loadActiveHtml() {
       if (!activeGame) return;
       const game = activeGame;
       activeHtml = htmlSelector.value || 'index.html';
       updateGameAddress(game, activeHtml);
+      const token = ++activeLoadToken;
+      if (!proxyGameRoot(game)) await resolveGameRoot(game);
+      if (token !== activeLoadToken || activeGame !== game) return;
       const frame = createGameFrame();
 
       // Anura mode uses a dedicated, game-only player page with Scramjet handling
@@ -656,13 +731,14 @@
       openGame(game, params.get('file'));
     }
 
-    function openGame(game, requestedFile) {
+    async function openGame(game, requestedFile) {
       const requestedHtml = requestedFile && game.htmlFiles.includes(requestedFile)
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
 
       // Legacy external-launch entries continue to use their prepared CDN route.
       if (game.externalLaunch === true) {
+        await resolveGameRoot(game);
         openGameTarget(
           gameAssetUrl(game, requestedHtml),
           game,
@@ -673,6 +749,7 @@
 
       // OpenMW needs cross-origin isolation, so keep Morrowind as a direct top-level CDN launch.
       if (game.folder === 'Morrowind') {
+        await resolveGameRoot(game);
         const targetFile = requestedHtml === 'index.html' ? 'launcher.html' : requestedHtml;
         openGameTarget(gameAssetUrl(game, targetFile), game, 'Morrowind opened directly from its CDN part.');
         return;
@@ -699,20 +776,23 @@
       document.getElementById('closeGame').focus();
     }
 
-    function openGameInAboutBlank() {
+    async function openGameInAboutBlank() {
       if (!activeGame) return;
+      const game = activeGame;
       const file = htmlSelector.value || activeHtml || 'index.html';
+      if (!proxyGameRoot(game)) await resolveGameRoot(game);
+      if (activeGame !== game) return;
       // A new Anura tab uses the dedicated game-only proxy player, never the HummingProxy browser UI.
-      const target = proxyGameRoot(activeGame)
-        ? gameUrl(activeGame, file)
+      const target = proxyGameRoot(game)
+        ? gameUrl(game, file)
         : gameAccessMode === 'anura'
-          ? gameProxyPageUrl(activeGame, file)
-          : gameUrl(activeGame, file);
-      const successMessage = proxyGameRoot(activeGame)
-        ? 'Opened ' + activeGame.title + ' through its dedicated proxy worker.'
+          ? gameProxyPageUrl(game, file)
+          : gameUrl(game, file);
+      const successMessage = proxyGameRoot(game)
+        ? 'Opened ' + game.title + ' through its dedicated proxy worker.'
         : gameAccessMode === 'anura'
-          ? 'Opened ' + activeGame.title + ' in the Anura game proxy.'
-          : 'Opened ' + activeGame.title + ' directly from its CDN part.';
+          ? 'Opened ' + game.title + ' in the Anura game proxy.'
+          : 'Opened ' + game.title + ' directly from its CDN part.';
       openGameTarget(target, null, successMessage);
     }
 
