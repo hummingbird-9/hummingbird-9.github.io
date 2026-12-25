@@ -163,6 +163,8 @@
       });
 
       const textures = [];
+      const imageCleanup = [];
+      let disposed = false;
       let loaded = 0;
       let ready = false;
       for (let i = 0; i < model.textures.length; i++) {
@@ -170,7 +172,8 @@
         textures.push(texture);
         const image = new Image();
         image.decoding = 'async';
-        image.addEventListener('load', () => {
+        const onLoad = () => {
+          if (disposed) return;
           gl.bindTexture(gl.TEXTURE_2D, texture);
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -183,14 +186,21 @@
             ready = true;
             if (typeof onReady === 'function') onReady();
           }
-        }, { once: true });
-        image.addEventListener('error', () => {
+        };
+        const onError = () => {
+          if (disposed) return;
           loaded++;
           if (loaded >= model.textures.length) {
             ready = true;
             if (typeof onReady === 'function') onReady();
           }
-        }, { once: true });
+        };
+        image.addEventListener('load', onLoad, { once: true });
+        image.addEventListener('error', onError, { once: true });
+        imageCleanup.push(() => {
+          image.removeEventListener('load', onLoad);
+          image.removeEventListener('error', onError);
+        });
         image.src = baseUrl + model.textures[i];
       }
 
@@ -264,6 +274,8 @@
           }
         },
         dispose() {
+          disposed = true;
+          for (const cleanup of imageCleanup) cleanup();
           for (const part of parts) {
             gl.deleteBuffer(part.buffers.pos);
             gl.deleteBuffer(part.buffers.norm);

@@ -34,6 +34,18 @@
 #hbGrave3D { z-index:9003; }
 #hbFlower3DA { z-index:9004; }
 #hbFlower3DB { z-index:9004; }
+#hbCrucifix3D { z-index:9005; }
+#hbReviveGold {
+  position:fixed;
+  inset:0;
+  z-index:2147482500;
+  display:block;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
 #hbHummingbirdSwarm {
   position:fixed;
   inset:0;
@@ -45,9 +57,7 @@
   user-select:none;
   -webkit-user-select:none;
 }
-#hbSnowmanBurrowSpace {
-  display:block;
-  width:100%;
-  height:0;
-  pointer-events:none;
+#hbHummingbirdSwarm.hb-swarm-lock {
+  pointer-events:auto;
+  cursor:not-allowed;
 }
