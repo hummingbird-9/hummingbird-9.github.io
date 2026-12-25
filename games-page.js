@@ -15,6 +15,10 @@
       krillion: 'https://proxy-games.humming6ird-9.workers.dev/',
       'fiftieth-floor': 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/'
     });
+    const PROXY_GAME_COVERS = Object.freeze({
+      Krillion: 'https://proxy-games.humming6ird-9.workers.dev/og.png',
+      'Fiftieth Floor': 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/media/fiftieth-floor-list-en-v1.jpg'
+    });
     const CATALOG_URLS = Object.freeze([
       'https://raw.githubusercontent.com/hummingbird-9/games/main/.cdn/catalog.json',
       LEGACY_GAME_FILES_ROOT + '.cdn/catalog.json'
@@ -35,7 +39,7 @@
         htmlFiles: ['index.html'],
         coverPath: '',
         coverManifestKnown: true,
-        coverUrl: 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/media/fiftieth-floor-en-link-card.jpg',
+        coverUrl: 'https://proxy-games.humming6ird-9.workers.dev/fiftieth-floor/media/fiftieth-floor-list-en-v1.jpg',
         proxyWorker: 'fiftieth-floor',
         launchQuery: '?lang=en',
         searchText: 'fiftieth floor the last elevator'
@@ -47,7 +51,10 @@
       BUILT_IN_GAMES.forEach(game => {
         if (!merged.some(item => item && item.folder === game.folder)) merged.push({ ...game });
       });
-      return merged;
+      return merged.map(game => {
+        const coverUrl = game && PROXY_GAME_COVERS[game.folder];
+        return coverUrl ? { ...game, coverPath: '', coverUrl, coverManifestKnown: true } : game;
+      });
     }
 
     const container = document.getElementById('container');
