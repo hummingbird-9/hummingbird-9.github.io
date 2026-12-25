@@ -10,7 +10,7 @@
   const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v3';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
-  const RUNTIME_VERSION = '20261225-winter-v3';
+  const RUNTIME_VERSION = '20261225-winter-v4';
   const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
   const BACKGROUND_IMAGE_STORE_NAME = 'images';
   let siteAppearanceChannel = null;
