@@ -43,12 +43,24 @@
     <details class="release-note" open>
       <summary><time datetime="2026-12-25">December 25, 2026</time><span>1.1 - Winter update</span></summary>
       <ul>
-        <li>Added the winter event snowman game to the homepage logo, with snowballs, the 3D snowman, the grave newcomer, and the revival animation.</li>
-        <li>Added Krillion and The Last Elevator (Fiftieth Floor) as proxy games, with real cover images found online.</li>
-        <li>Changed the game CDN to look for every game cover across all 12 CDN part Workers, to list every proxy game with its own cover.png, and to load the game catalog from this site instead of the games repository or legacy CDN.</li>
-        <li>Improved the snowman so it dodges snowballs more and jumps from side to side, and made the leaving newcomer die from a still snowball.</li>
-        <li>Changed the HummingWeb corners to 6px and moved the fullscreen button to the top right.</li>
+        <li>Added the winter event to the homepage logo, with interactive snow, a snowing lake background, 3D snowballs, and a 3D snowman.</li>
+        <li>Added the grave aftermath with flowers, the grave-carrying newcomer, and the hummingbird swarm.</li>
+        <li>Added the golden revival animation and made the snowman revive after the page is reloaded.</li>
+        <li>Added winter event toggles to settings and moved the winter assets into <code>events/winter</code>.</li>
+        <li>Improved snowman dodging, burrow return, and side-to-side jumps, and made the leaving newcomer die from a still snowball.</li>
         <li>Fixed the revival cross orientation so it stands upright.</li>
+      </ul>
+    </details>
+    <details class="release-note">
+      <summary><time datetime="2026-12-24">December 24, 2026</time><span>1.0 - Proxy games, CDN parts, and site updates</span></summary>
+      <ul>
+        <li>Added Krillion and The Last Elevator (Fiftieth Floor) as proxy games, with real cover images found online.</li>
+        <li>Added a dedicated proxy Worker for proxy games. The games page now gets every proxy game and its <code>cover.png</code> from that Worker.</li>
+        <li>Changed game files and covers to load from the 12 CDN part Workers, with cover lookup across all 12 parts and fallback to the catalog part.</li>
+        <li>Stored the game catalog with this site instead of loading it from the games repository or the legacy CDN.</li>
+        <li>Added the HummingOS embedded browser view, proxy tab previews, closed-tab restore, relay failover, proxy-routed search suggestions and autocomplete, and kept home search in the current tab.</li>
+        <li>Made HummingWeb search use the HummingOS HummingWeb browser, changed the HummingWeb corners to 6px, moved the fullscreen button to the top right, and kept a working new tab when the last tab closes.</li>
+        <li>Refreshed the site look with the pixel hummingbird favicon and transparent mascot, added the site Links section and links page header, updated the release history styling, and removed the old about page.</li>
       </ul>
     </details>
     <details class="release-note">
