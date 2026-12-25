@@ -1,18 +1,13 @@
 {
   "id": "winter",
   "name": "Winter",
-  "description": "Snow on the home page, the interactive 3D snowman and snowballs, and the Snowing Lake moving background.",
+  "description": "Snowy overlay for the Snowing Lake background: interactive snow, the 3D snowman and snowballs.",
   "folder": "winter",
   "defaultEnabled": true,
-  "movingBackground": {
-    "id": "snowing-lake",
-    "name": "Snowing Lake",
-    "script": "backgrounds/moving/snowing-lake/snowing-lake.js",
-    "stylesheet": "backgrounds/moving/snowing-lake/snowing-lake.css"
-  },
   "overlay": {
     "script": "events/winter/logo-snow.js",
     "stylesheet": "events/winter/winter.css",
-    "factory": "HBSnowingLakeLogoSnow"
+    "factory": "HBSnowingLakeLogoSnow",
+    "background": "snowing-lake"
   }
 }

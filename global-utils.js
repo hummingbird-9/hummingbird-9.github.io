@@ -10,7 +10,7 @@
   const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v3';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
-  const RUNTIME_VERSION = '20261225-winter-v7';
+  const RUNTIME_VERSION = '20261225-winter-v8';
   const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
   const BACKGROUND_IMAGE_STORE_NAME = 'images';
   let siteAppearanceChannel = null;
@@ -78,6 +78,13 @@
       label: 'Flurry',
       script: 'backgrounds/moving/flurry/flurry-background.js',
       stylesheet: 'backgrounds/moving/flurry/flurry.css',
+      eventId: ''
+    },
+    'snowing-lake': {
+      id: 'snowing-lake',
+      label: 'Snowing Lake',
+      script: 'backgrounds/moving/snowing-lake/snowing-lake.js',
+      stylesheet: 'backgrounds/moving/snowing-lake/snowing-lake.css',
       eventId: ''
     }
   };
@@ -535,8 +542,8 @@
 
   function effectiveMovingBackground() {
     const moving = movingBackgroundFor(settings.movingBackground);
-    if (moving) return eventEnabled(moving.eventId) ? moving.id : 'flurry';
-    return eventsCatalogLoaded ? 'flurry' : settings.movingBackground;
+    if (moving) return moving.id;
+    return DEFAULTS.movingBackground;
   }
 
   function runtimeSettings() {
@@ -547,7 +554,10 @@
   function syncMovingBackgroundOptions() {
     const select = document.getElementById('settingMovingBackground');
     if (!select) return;
-    const options = [{ id: 'flurry', label: 'Flurry' }];
+    const options = Object.values(BUILT_IN_MOVING_BACKGROUNDS).map(background => ({
+      id: background.id,
+      label: background.label || background.id
+    }));
     for (const event of eventsCatalog) {
       const background = event.movingBackground;
       if (!background || typeof background !== 'object' || typeof background.id !== 'string' || !background.script) continue;
@@ -657,18 +667,20 @@
     if (settings.backgroundStyle !== 'moving') return null;
     if (settings.reducedMotion || settings.lightweight) return null;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-    const moving = movingBackgroundFor(effectiveMovingBackground());
-    if (!moving || !moving.eventId) return null;
-    const event = eventsCatalog.find(entry => entry.id === moving.eventId);
-    if (!event || !eventEnabled(event.id)) return null;
-    const overlay = event.overlay;
-    if (!overlay || typeof overlay !== 'object' || typeof overlay.script !== 'string' || !overlay.script) return null;
-    return {
-      key: 'event-overlay:' + event.id,
-      script: overlay.script,
-      stylesheet: typeof overlay.stylesheet === 'string' ? overlay.stylesheet : '',
-      factory: typeof overlay.factory === 'string' ? overlay.factory : ''
-    };
+    const activeBackground = effectiveMovingBackground();
+    for (const event of eventsCatalog) {
+      if (!eventEnabled(event.id)) continue;
+      const overlay = event.overlay;
+      if (!overlay || typeof overlay !== 'object' || typeof overlay.script !== 'string' || !overlay.script) continue;
+      if (typeof overlay.background === 'string' && overlay.background && overlay.background !== activeBackground) continue;
+      return {
+        key: 'event-overlay:' + event.id,
+        script: overlay.script,
+        stylesheet: typeof overlay.stylesheet === 'string' ? overlay.stylesheet : '',
+        factory: typeof overlay.factory === 'string' ? overlay.factory : ''
+      };
+    }
+    return null;
   }
 
   function stopEventOverlay() {
