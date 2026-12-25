@@ -292,6 +292,7 @@
   body[data-appearance="dark"] .humming-desc { color: #bdc1c6; }
   .extension-icon { color: #5f6368; }
   .extension-icon svg { display: block; width: 20px; height: 20px; }
+  .fullscreen-icon svg { display: block; width: 19px; height: 19px; }
   .more-menu-wrap { position: relative; display: flex; align-items: center; }
   .more-menu { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; display: grid; gap: 2px; min-width: 220px; padding: 6px; border: 1px solid #dadce0; border-radius: 10px; background: #fff; color: #202124; box-shadow: 0 8px 24px #20212433; }
   .more-menu[hidden] { display: none; }
@@ -649,6 +650,7 @@
     </div>
     <div class="toolbar-actions">
       <button class="icon-button extension-icon" id="hummingBtn" aria-label="HummingExtensions" aria-expanded="false" aria-controls="hummingPanel" title="HummingExtensions"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h5.2a2.8 2.8 0 1 1 5.6 0H20v5.2a2.8 2.8 0 1 0 0 5.6V20h-5.2a2.8 2.8 0 1 0-5.6 0H4v-5.2a2.8 2.8 0 1 0 0-5.6V4z"/></svg></button>
+      <button class="icon-button fullscreen-icon" id="fullscreenBtn" type="button" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
       <div class="more-menu-wrap">
         <button class="icon-button" id="moreBtn" aria-label="More options" title="More options" aria-expanded="false" aria-controls="moreMenu">⋮</button>
         <div class="more-menu" id="moreMenu" role="menu" hidden>
@@ -1605,15 +1607,14 @@
     if (previewTabId === id) hideTabPreview();
     try { proxyEngineFrame.contentWindow?.HummingProxyCloseTab?.(engineTabKey({ id })); } catch {}
     if (!tabs.length) {
+      openNewTab();
       let host = null;
       try {
         if (window.parent && window.parent !== window) host = window.parent;
       } catch {}
       if (host) {
-        host.postMessage({ type: 'hummingos-browser-close-window' }, location.origin);
-        return;
+        try { host.postMessage({ type: 'hummingos-browser-close-window' }, location.origin); } catch {}
       }
-      openNewTab();
       return;
     }
     if (activeTabId === id) activeTabId = tabs[Math.min(index, tabs.length - 1)].id;
@@ -2512,6 +2513,41 @@
       moreBtn.focus();
     }
   });
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const fullscreenEnterIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+  const fullscreenExitIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
+  function parentDocument() {
+    try { return window.parent && window.parent !== window ? window.parent.document : null; } catch { return null; }
+  }
+  function inFullscreen() {
+    return Boolean(document.fullscreenElement || document.documentElement.matches(':fullscreen') || parentDocument()?.fullscreenElement);
+  }
+  function syncFullscreenButton() {
+    const active = inFullscreen();
+    fullscreenBtn.innerHTML = active ? fullscreenExitIcon : fullscreenEnterIcon;
+    fullscreenBtn.title = active ? 'Exit fullscreen' : 'Fullscreen';
+    fullscreenBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Fullscreen');
+    fullscreenBtn.setAttribute('aria-pressed', String(active));
+  }
+  async function toggleFullscreen() {
+    if (inFullscreen()) {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (parentDocument()?.fullscreenElement) await parentDocument().exitFullscreen();
+        else if (document.documentElement.matches(':fullscreen')) await document.exitFullscreen();
+      } catch {}
+    } else {
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch {
+        try { await parentDocument()?.getElementById('hummingWebShell')?.requestFullscreen(); } catch {}
+      }
+    }
+    syncFullscreenButton();
+  }
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFullscreenButton);
+  syncFullscreenButton();
   function downloadBlob(name, blob, source = '') {
     const safeName = String(name || 'download').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'download';
     const blobUrl = URL.createObjectURL(blob);
