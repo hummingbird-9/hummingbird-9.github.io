@@ -338,6 +338,28 @@ function upstreamFailure(status, label) {
   return cleanTextResponse(label + " returned HTTP " + status + ".", status === 404 ? 404 : 502);
 }
 
+async function serveMissingFromBase(request, part, folderSeg, rest, incoming) {
+  if (!rest || rest === "/") return null;
+  try {
+    const page = await fetch("https://cdn-pt" + part + ".humming6ird-9.workers.dev/" + folderSeg + "/", {
+      headers: { Accept: "text/html" },
+      redirect: "follow"
+    });
+    if (!page.ok) return null;
+    const html = await page.text();
+    const match = /<base\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(html);
+    if (!match) return null;
+    const base = rewriteBlockedUserUrls(match[1] ?? match[2] ?? match[3] ?? "").trim();
+    if (!base.startsWith(PUBLIC_ORIGIN + "/gh/")) return null;
+    const target = new URL(rest.replace(/^\/+/, ""), base);
+    if (target.origin !== PUBLIC_ORIGIN || !target.pathname.startsWith("/gh/")) return null;
+    const synthetic = new URL(PUBLIC_ORIGIN + target.pathname + incoming.search);
+    return await serveRaw(request, synthetic);
+  } catch (_) {
+    return null;
+  }
+}
+
 async function servePlay(request, incoming) {
   const match = /^\/play\/pt(1[0-2]|[1-9])\/([^\/]+)(\/.*)?$/i.exec(incoming.pathname);
   if (!match) return cleanTextResponse("Use /play/pt1/... through /play/pt12/... to load a game.", 404);
@@ -350,7 +372,13 @@ async function servePlay(request, incoming) {
   } catch (_) {
     return cleanTextResponse("The CDN part could not be reached.", 502);
   }
-  if (!upstream.ok && upstream.status !== 304 && upstream.status !== 206) return upstreamFailure(upstream.status, "The CDN part");
+  if (!upstream.ok && upstream.status !== 304 && upstream.status !== 206) {
+    if (upstream.status === 404 && rest !== "/") {
+      const fallback = await serveMissingFromBase(request, part, folderSeg, rest, incoming);
+      if (fallback) return fallback;
+    }
+    return upstreamFailure(upstream.status, "The CDN part");
+  }
   const upstreamType = upstream.headers.get("content-type") || "";
   const ext = pathExtension(rest.split("/").filter(Boolean).pop() || "");
   const isHtml = rest === "/" || /^text\/html/i.test(upstreamType) || ext === "html" || ext === "htm";
