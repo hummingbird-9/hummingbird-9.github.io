@@ -72,6 +72,22 @@
     #gamesLibraryPanel .games-search-side-actions > .games-sort-control select {
       border-radius: 8px !important;
     }
+    /* suggested games strip inside the game viewer */
+    .suggested-games { flex: 0 0 auto; padding: 8px 14px 10px; background: #0b0d10; border-bottom: 1px solid #24272c; text-align: left; }
+    .suggested-games[hidden] { display: none; }
+    .suggested-games-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
+    .suggested-games-head h3 { margin: 0; color: #f2f5f7; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .suggested-games-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; scrollbar-color: #3a3f45 transparent; }
+    .suggested-game { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; width: 112px; min-width: 112px; margin: 0; padding: 5px; border: 1px solid #262a2f; border-radius: 8px; background: #15181c; background-image: none; color: #eef2f4; font: inherit; text-align: left; cursor: pointer; box-shadow: none; transform: none; filter: none; }
+    .suggested-game:hover, .suggested-game:focus-visible { border-color: #3d7a5a; background: #1a1f24; background-image: none; box-shadow: none; transform: none; filter: none; }
+    .suggested-game:active { transform: none; filter: none; }
+    .suggested-game-thumb { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 5px; background: #0b0d10; color: #9fb0a6; font-size: 18px; font-weight: 700; }
+    .suggested-game-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .suggested-game-name { display: block; max-width: 100%; overflow: hidden; font-size: 11.5px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 640px) {
+      .suggested-games { padding: 7px 8px 8px; }
+      .suggested-game { width: 96px; min-width: 96px; }
+    }
   </style>
 </head>
 <body class="gallery-body">
@@ -138,14 +154,3242 @@
         <button id="closeGame" class="utility-btn" type="button">Close</button>
       </div>
     </header>
+    <section id="suggestedGames" class="suggested-games" aria-label="Suggested games" hidden>
+      <div class="suggested-games-head">
+        <h3>Suggested games</h3>
+      </div>
+      <div id="suggestedGamesList" class="suggested-games-list"></div>
+    </section>
     <div id="gameFrameWrap" class="game-frame-wrap"></div>
   </section>
 
-  <script src="games-data-store.js?v=20261218-krillion-embedded-proxy-cover-v2"></script>
-  <script src="games-offline.js?v=20261229-offline-v11"></script>
+<script>
+/* games-data-store.js (inlined) */
+(() => {
+  'use strict';
+
+  const storageKeys = Object.freeze({
+    catalogCache: 'hummingbird-games-catalog-v16-krillion-embedded-proxy-cover',
+    accessMode: 'hummingbird-games-access-mode-v1',
+    bookmarks: 'hummingbird-games-bookmarks-v1',
+    recentlyPlayed: 'hummingbird-games-recent-v1',
+    sitePreferences: 'hummingbird_site_preferences_v1'
+  });
+
+  function getStorage() {
+    try {
+      return window.localStorage;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function readValue(key) {
+    try {
+      return getStorage()?.getItem(key) ?? null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeValue(key, value) {
+    try {
+      const storage = getStorage();
+      if (!storage) return false;
+      storage.setItem(key, value);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function readJson(key, fallback) {
+    const serialized = readValue(key);
+    if (serialized === null) return fallback;
+    try {
+      return JSON.parse(serialized);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      return writeValue(key, JSON.stringify(value));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function normalizeFolders(value, limit = Number.POSITIVE_INFINITY) {
+    if (!Array.isArray(value)) return [];
+
+    const folders = [];
+    const seen = new Set();
+
+    for (const folder of value) {
+      if (typeof folder !== 'string' || !folder.trim() || seen.has(folder)) continue;
+      seen.add(folder);
+      folders.push(folder);
+      if (folders.length >= limit) break;
+    }
+
+    return folders;
+  }
+
+  function readBookmarks() {
+    return new Set(normalizeFolders(readJson(storageKeys.bookmarks, [])));
+  }
+
+  function writeBookmarks(bookmarkedFolders) {
+    let values;
+
+    try {
+      values = Array.from(bookmarkedFolders || []);
+    } catch (_) {
+      return false;
+    }
+
+    return writeJson(storageKeys.bookmarks, normalizeFolders(values));
+  }
+
+  function readRecentlyPlayed() {
+    return normalizeFolders(readJson(storageKeys.recentlyPlayed, []), 20);
+  }
+
+  function writeRecentlyPlayed(recentFolders) {
+    return writeJson(storageKeys.recentlyPlayed, normalizeFolders(recentFolders, 20));
+  }
+
+  function recordRecentlyPlayed(folder) {
+    if (typeof folder !== 'string' || !folder.trim()) return readRecentlyPlayed();
+
+    const updatedFolders = [
+      folder,
+      ...readRecentlyPlayed().filter(savedFolder => savedFolder !== folder)
+    ].slice(0, 20);
+
+    writeRecentlyPlayed(updatedFolders);
+    return updatedFolders;
+  }
+
+  function shouldShowRecentlyPlayed() {
+    const preferences = readJson(storageKeys.sitePreferences, {});
+    return !!preferences && preferences.showRecentlyPlayed === true;
+  }
+
+  function readAccessMode() {
+    return readValue(storageKeys.accessMode) === 'anura' ? 'anura' : 'direct';
+  }
+
+  function writeAccessMode(mode) {
+    return writeValue(storageKeys.accessMode, mode === 'anura' ? 'anura' : 'direct');
+  }
+
+  const gameStore = Object.freeze({
+    keys: Object.freeze({
+      sitePreferences: storageKeys.sitePreferences
+    }),
+    readBookmarks,
+    writeBookmarks,
+    readRecentlyPlayed,
+    writeRecentlyPlayed,
+    recordRecentlyPlayed,
+    shouldShowRecentlyPlayed,
+    readAccessMode,
+    writeAccessMode,
+    readCatalogCache: () => readJson(storageKeys.catalogCache, null),
+    writeCatalogCache: catalog => writeJson(storageKeys.catalogCache, catalog)
+  });
+
+  Object.defineProperty(window, 'HummingbirdGameStore', {
+    configurable: false,
+    enumerable: false,
+    value: gameStore,
+    writable: false
+  });
+})();
+  </script>
+<script>
+/* games-offline.js (inlined) */
+(() => {
+  'use strict';
+
+  const DB_NAME = 'hummingbird-offline-games';
+  const DB_VERSION = 1;
+  const GAME_STORE = 'games';
+  const FILE_STORE = 'files';
+  const OFFLINE_PREFIX = '/offline-games/';
+  const SW_URL = '/offline-sw.js';
+
+  const MIME_TYPES = Object.freeze({
+    html: 'text/html; charset=utf-8',
+    htm: 'text/html; charset=utf-8',
+    js: 'text/javascript; charset=utf-8',
+    mjs: 'text/javascript; charset=utf-8',
+    css: 'text/css; charset=utf-8',
+    json: 'application/json; charset=utf-8',
+    map: 'application/json; charset=utf-8',
+    webmanifest: 'application/manifest+json; charset=utf-8',
+    wasm: 'application/wasm',
+    txt: 'text/plain; charset=utf-8',
+    md: 'text/plain; charset=utf-8',
+    csv: 'text/csv; charset=utf-8',
+    xml: 'application/xml; charset=utf-8',
+    yml: 'text/plain; charset=utf-8',
+    yaml: 'text/plain; charset=utf-8',
+    ini: 'text/plain; charset=utf-8',
+    cfg: 'text/plain; charset=utf-8',
+    svg: 'image/svg+xml',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    avif: 'image/avif',
+    bmp: 'image/bmp',
+    ico: 'image/x-icon',
+    mp3: 'audio/mpeg',
+    ogg: 'audio/ogg',
+    oga: 'audio/ogg',
+    opus: 'audio/ogg',
+    wav: 'audio/wav',
+    m4a: 'audio/mp4',
+    aac: 'audio/aac',
+    flac: 'audio/flac',
+    mp4: 'video/mp4',
+    m4v: 'video/mp4',
+    webm: 'video/webm',
+    ogv: 'video/ogg',
+    mov: 'video/quicktime',
+    mpg: 'video/mpeg',
+    woff: 'font/woff',
+    woff2: 'font/woff2',
+    ttf: 'font/ttf',
+    otf: 'font/otf',
+    eot: 'application/vnd.ms-fontobject',
+    glb: 'model/gltf-binary',
+    gltf: 'model/gltf+json',
+    obj: 'text/plain; charset=utf-8',
+    mtl: 'text/plain; charset=utf-8',
+    swf: 'application/x-shockwave-flash',
+    unityweb: 'application/octet-stream',
+    data: 'application/octet-stream',
+    pck: 'application/octet-stream',
+    wast: 'text/plain; charset=utf-8',
+    glsl: 'text/plain; charset=utf-8',
+    vert: 'text/plain; charset=utf-8',
+    frag: 'text/plain; charset=utf-8',
+    wgsl: 'text/plain; charset=utf-8'
+  });
+
+  const TEXT_EXTENSIONS = new Set([
+    'html', 'htm', 'js', 'mjs', 'css', 'json', 'map', 'webmanifest',
+    'txt', 'md', 'csv', 'xml', 'yml', 'yaml', 'ini', 'cfg', 'svg',
+    'glsl', 'vert', 'frag', 'wgsl', 'wast'
+  ]);
+
+  const SYNC_TEXT_EXTENSIONS = new Set([
+    'txt', 'csv', 'tsv', 'json', 'xml', 'ini', 'cfg', 'yml', 'yaml', 'md',
+    'svg', 'atlas', 'fnt', 'plist', 'glsl', 'vert', 'frag', 'wgsl', 'wast',
+    'obj', 'mtl', 'map', 'webmanifest'
+  ]);
+  const SYNC_FILE_LIMIT = 2 * 1024 * 1024;
+  const SYNC_TOTAL_LIMIT = 4 * 1024 * 1024;
+
+  function extensionOf(path) {
+    const clean = String(path || '').split(/[?#]/)[0];
+    const name = clean.slice(clean.lastIndexOf('/') + 1);
+    const dot = name.lastIndexOf('.');
+    return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+  }
+
+  function guessMime(path) {
+    const lower = String(path || '').toLowerCase();
+    if (/\.pck\.part\d+$/.test(lower) || /\.part\d+$/.test(lower) || /\.cfpages-part-\d+$/.test(lower)) {
+      return 'application/octet-stream';
+    }
+    return MIME_TYPES[extensionOf(lower)] || 'application/octet-stream';
+  }
+
+  function isTextPath(path) {
+    return TEXT_EXTENSIONS.has(extensionOf(path));
+  }
+
+  function normalizePath(value) {
+    const parts = String(value == null ? '' : value).replace(/\\/g, '/').split('/');
+    const output = [];
+    for (const part of parts) {
+      if (!part || part === '.') continue;
+      if (part === '..') output.pop();
+      else output.push(part);
+    }
+    return output.join('/');
+  }
+
+  function encodePath(path) {
+    return String(path || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = '';
+    const chunk = 0x8000;
+    for (let index = 0; index < bytes.length; index += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+  }
+
+  function safeFilename(value) {
+    const cleaned = String(value || 'game').replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '');
+    return cleaned || 'game';
+  }
+
+  function gameBaseUrl(game, suppliedBaseUrl) {
+    if (typeof suppliedBaseUrl === 'string' && suppliedBaseUrl) return suppliedBaseUrl;
+    if (game && typeof game.proxyRoot === 'string' && game.proxyRoot) return game.proxyRoot;
+    const root = game && typeof game.resolvedCdnRoot === 'string' ? game.resolvedCdnRoot : '';
+    return root && game && game.folder ? root + encodePath(game.folder) + '/' : '';
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  // IndexedDB storage for offline game copies.
+
+  function openDatabase() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('This browser does not support IndexedDB.'));
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(GAME_STORE)) {
+          database.createObjectStore(GAME_STORE, { keyPath: 'folder' });
+        }
+        if (!database.objectStoreNames.contains(FILE_STORE)) {
+          const store = database.createObjectStore(FILE_STORE, { keyPath: ['folder', 'path'] });
+          if (!store.indexNames.contains('folder')) store.createIndex('folder', 'folder', { unique: false });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open offline storage.'));
+      request.onblocked = () => reject(new Error('Offline storage is blocked by another open tab. Close other site tabs and try again.'));
+    });
+  }
+
+  function putFileRecord(database, record) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(FILE_STORE, 'readwrite');
+      transaction.objectStore(FILE_STORE).put(record);
+      transaction.oncomplete = () => resolve();
+      const fail = () => reject(transaction.error || new Error('Could not write a game file to IndexedDB.'));
+      transaction.onerror = fail;
+      transaction.onabort = fail;
+    });
+  }
+
+  function deleteStaleFiles(database, folder, keepPaths) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(FILE_STORE, 'readwrite');
+      const store = transaction.objectStore(FILE_STORE);
+      const index = store.index('folder');
+      const request = index.openCursor(IDBKeyRange.only(folder));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        if (!keepPaths.has(cursor.value && cursor.value.path)) cursor.delete();
+        cursor.continue();
+      };
+      transaction.oncomplete = () => resolve();
+      const fail = () => reject(transaction.error || new Error('Could not clean old offline files.'));
+      transaction.onerror = fail;
+      transaction.onabort = fail;
+    });
+  }
+
+  function putGameRecord(database, record) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(GAME_STORE, 'readwrite');
+      transaction.objectStore(GAME_STORE).put(record);
+      transaction.oncomplete = () => resolve();
+      const fail = () => reject(transaction.error || new Error('Could not save offline game details.'));
+      transaction.onerror = fail;
+      transaction.onabort = fail;
+    });
+  }
+
+  function removeGameWithDatabase(database, folder) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction([GAME_STORE, FILE_STORE], 'readwrite');
+      transaction.objectStore(GAME_STORE).delete(folder);
+      const index = transaction.objectStore(FILE_STORE).index('folder');
+      const request = index.openCursor(IDBKeyRange.only(folder));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        cursor.delete();
+        cursor.continue();
+      };
+      transaction.oncomplete = () => resolve();
+      const fail = () => reject(transaction.error || new Error('Could not remove the offline game.'));
+      transaction.onerror = fail;
+      transaction.onabort = fail;
+    });
+  }
+
+  async function loadSavedFolders() {
+    if (!('indexedDB' in window)) return [];
+    const database = await openDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = database.transaction(GAME_STORE, 'readonly');
+        const request = transaction.objectStore(GAME_STORE).getAllKeys();
+        request.onsuccess = () => resolve((request.result || []).map(String));
+        request.onerror = () => reject(request.error || new Error('Could not read offline games.'));
+      });
+    } finally {
+      try { database.close(); } catch (_) {}
+    }
+  }
+
+  async function saveGame({ game, files, fetchFile, onProgress }) {
+    if (!game || !game.folder) throw new Error('No game was selected.');
+    await ensureWorker();
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      try { await navigator.storage.persist(); } catch (_) {}
+    }
+
+    const paths = [];
+    const seen = new Set();
+    for (const item of files || []) {
+      const path = normalizePath(item && item.path);
+      if (!path || seen.has(path)) continue;
+      seen.add(path);
+      paths.push(path);
+    }
+    if (!paths.length) throw new Error('No files were found in this game folder.');
+
+    const database = await openDatabase();
+    const keepPaths = new Set(paths);
+    const syncPaths = [];
+    const failures = [];
+    let next = 0;
+    let completed = 0;
+    let totalBytes = 0;
+    let syncBytes = 0;
+
+    async function worker() {
+      while (next < paths.length) {
+        const path = paths[next++];
+        try {
+          const buffer = await fetchFile(path);
+          const data = buffer instanceof ArrayBuffer
+            ? buffer
+            : buffer && buffer.buffer
+              ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
+              : null;
+          if (!data) throw new Error('Invalid file data.');
+          await putFileRecord(database, {
+            folder: game.folder,
+            path,
+            type: guessMime(path),
+            size: data.byteLength,
+            data
+          });
+          totalBytes += data.byteLength;
+          if (SYNC_TEXT_EXTENSIONS.has(extensionOf(path)) && data.byteLength <= SYNC_FILE_LIMIT && syncBytes + data.byteLength <= SYNC_TOTAL_LIMIT) {
+            syncPaths.push(path);
+            syncBytes += data.byteLength;
+          }
+        } catch (error) {
+          failures.push(path + ': ' + (error && error.message ? error.message : String(error)));
+        }
+        completed++;
+        if (onProgress) onProgress(completed, paths.length, 'Saving');
+      }
+    }
+
+    try {
+      await Promise.all(Array.from({ length: Math.min(4, paths.length) }, () => worker()));
+      if (failures.length) throw new Error(failures.length + ' file(s) could not be saved. First: ' + failures[0]);
+      await deleteStaleFiles(database, game.folder, keepPaths);
+      await putGameRecord(database, {
+        folder: game.folder,
+        title: game.title || game.folder,
+        savedAt: Date.now(),
+        fileCount: paths.length,
+        totalBytes,
+        entryFiles: Array.isArray(game.htmlFiles) && game.htmlFiles.length ? game.htmlFiles.slice() : ['index.html'],
+        syncPaths
+      });
+      return { folder: game.folder, fileCount: paths.length, totalBytes };
+    } catch (error) {
+      try { await removeGameWithDatabase(database, game.folder); } catch (_) {}
+      if (error && error.name === 'QuotaExceededError') {
+        throw new Error('Not enough browser storage space to save this game.');
+      }
+      throw error;
+    } finally {
+      try { database.close(); } catch (_) {}
+    }
+  }
+
+  async function removeGame(folder) {
+    if (!folder) return;
+    const database = await openDatabase();
+    try { await removeGameWithDatabase(database, folder); }
+    finally { try { database.close(); } catch (_) {} }
+  }
+
+  // Service worker registration and offline URLs.
+
+  let workerPromise = null;
+
+  function ensureWorker() {
+    if (!('serviceWorker' in navigator)) {
+      return Promise.reject(new Error('This browser does not support service workers.'));
+    }
+    if (!workerPromise) {
+      workerPromise = navigator.serviceWorker
+        .register(SW_URL, { scope: '/', updateViaCache: 'none' })
+        .then(registration => navigator.serviceWorker.ready.then(() => registration))
+        .catch(error => {
+          workerPromise = null;
+          throw error;
+        });
+    }
+    return workerPromise;
+  }
+
+  function waitForController(timeout = 2500) {
+    if (!('serviceWorker' in navigator)) return Promise.resolve(false);
+    if (navigator.serviceWorker.controller) return Promise.resolve(true);
+    return new Promise(resolve => {
+      let settled = false;
+      let timer = 0;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+        resolve(value);
+      };
+      const onChange = () => finish(true);
+      timer = setTimeout(() => finish(!!navigator.serviceWorker.controller), timeout);
+      navigator.serviceWorker.addEventListener('controllerchange', onChange);
+    });
+  }
+
+  function offlineUrl(folder, file) {
+    const relative = normalizePath(file || 'index.html') || 'index.html';
+    return OFFLINE_PREFIX + encodeURIComponent(String(folder || '')) + '/' + encodePath(relative);
+  }
+
+  // Single-file HTML builder. The generated file stores every game file in one
+  // script block, then turns them into blob URLs and starts the entry page.
+
+  async function buildSingleFile({ game, files, fetchFile, entryFile, baseUrl, onProgress }) {
+    const paths = [];
+    const seen = new Set();
+    for (const item of files || []) {
+      const path = normalizePath(item && item.path);
+      if (!path || seen.has(path)) continue;
+      seen.add(path);
+      paths.push(path);
+    }
+    if (!paths.length) throw new Error('No files were found in this game folder.');
+
+    let entry = normalizePath(entryFile || 'index.html');
+    if (!seen.has(entry)) entry = seen.has('index.html') ? 'index.html' : (paths.find(path => /\.html?$/i.test(path)) || '');
+    if (!entry) throw new Error('This game does not have an HTML page to pack.');
+
+    const rawFiles = new Map();
+    let next = 0;
+    let completed = 0;
+    async function worker() {
+      while (next < paths.length) {
+        const path = paths[next++];
+        try {
+          const buffer = await fetchFile(path);
+          const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+          rawFiles.set(path, bytes);
+        } catch (error) {
+          throw new Error('Could not fetch ' + path + ': ' + (error && error.message ? error.message : String(error)));
+        }
+        completed++;
+        if (onProgress) onProgress(completed, paths.length, 'Packing');
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(5, paths.length) }, () => worker()));
+
+    const filePayload = {};
+    for (const path of paths) {
+      const bytes = rawFiles.get(path);
+      const mime = guessMime(path);
+      let text = null;
+      if (isTextPath(path)) {
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+        catch (_) { text = null; }
+      }
+      filePayload[path] = text !== null
+        ? { m: mime, s: text }
+        : { m: mime, b: bytesToBase64(bytes) };
+      rawFiles.delete(path);
+    }
+    if (!filePayload[entry] || typeof filePayload[entry].s !== 'string') {
+      throw new Error('The game HTML entry page is not valid text.');
+    }
+
+    if (onProgress) onProgress(paths.length, paths.length, 'Building HTML');
+    const payload = {
+      v: 1,
+      title: game.title || game.folder || 'Game',
+      folder: game.folder || '',
+      entry,
+      base: gameBaseUrl(game, baseUrl),
+      f: filePayload
+    };
+    const payloadJson = JSON.stringify(payload)
+      .replace(/</g, '\\u003c')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+    const title = escapeHtml(payload.title);
+    const bootSource = '(' + bootSingleFile.toString() + ')();';
+    const html = '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
+      '<meta charset="utf-8">\n' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+      '<title>' + title + '</title>\n' +
+      '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}</style>\n' +
+      '</head>\n<body>\n' +
+      '<script id="game-archive" type="application/json">' + payloadJson + '<\/script>\n' +
+      '<script>\n' +
+      'try {\n' + bootSource + '\n} catch (error) {\n' +
+      'console.error("Could not start the offline game:", error);\n' +
+      'document.body.innerHTML = "";\n' +
+      'var message = document.createElement("pre");\n' +
+      'message.style.cssText = "color:#fff;font:16px/1.5 sans-serif;white-space:pre-wrap;padding:24px";\n' +
+      'message.textContent = "Could not start this packed game: " + (error && error.message ? error.message : String(error));\n' +
+      'document.body.appendChild(message);\n' +
+      '}\n' +
+      '<\/script>\n' +
+      '</body>\n</html>';
+    return new Blob([html], { type: 'text/html;charset=utf-8' });
+  }
+
+  function bootSingleFile() {
+    const archiveNode = document.getElementById('game-archive');
+    const payload = JSON.parse(archiveNode.textContent);
+    const fileData = payload.f || {};
+    const keys = Object.keys(fileData);
+    const keySet = new Set(keys);
+    const blobUrls = Object.create(null);
+    const encoder = new TextEncoder();
+
+    function dirname(path) {
+      const clean = String(path || '');
+      const index = clean.lastIndexOf('/');
+      return index >= 0 ? clean.slice(0, index) : '';
+    }
+
+    function normalizePath(value) {
+      const parts = String(value == null ? '' : value).replace(/\\/g, '/').split('/');
+      const output = [];
+      for (const part of parts) {
+        if (!part || part === '.') continue;
+        if (part === '..') output.pop();
+        else output.push(part);
+      }
+      return output.join('/');
+    }
+
+    function decodeSafe(value) {
+      try { return decodeURIComponent(value); }
+      catch (_) { return value; }
+    }
+
+    function lookupKey(key) {
+      const clean = normalizePath(key);
+      if (!clean) return '';
+      if (keySet.has(clean)) return clean;
+      if (keySet.has(clean + '/index.html')) return clean + '/index.html';
+      return '';
+    }
+
+    function matchSuffix(path) {
+      const clean = normalizePath(path);
+      if (!clean) return '';
+      let tail = '';
+      for (const key of keys) {
+        if (clean === key) return key;
+        if (clean.endsWith('/' + key) && key.length > tail.length) tail = key;
+        else if (!tail && key.endsWith('/' + clean)) tail = key;
+      }
+      return tail;
+    }
+
+    function resolveAssetKey(raw, baseDir) {
+      if (typeof raw !== 'string') return '';
+      let value = raw.trim();
+      if (!value) return '';
+      if (/^(?:data:|blob:|javascript:|mailto:|tel:|about:|#|\/\/)/i.test(value)) return '';
+      const hashIndex = value.indexOf('#');
+      if (hashIndex >= 0) value = value.slice(0, hashIndex);
+      const queryIndex = value.indexOf('?');
+      if (queryIndex >= 0) value = value.slice(0, queryIndex);
+      if (!value) return '';
+      if (value.startsWith('gameasset:')) return lookupKey(decodeSafe(value.slice(10))) || matchSuffix(decodeSafe(value.slice(10)));
+      if (/^https?:/i.test(value)) {
+        try {
+          const url = new URL(value);
+          const path = normalizePath(decodeSafe(url.pathname));
+          const mirrored = lookupKey('_ext/' + url.host + path);
+          if (mirrored) return mirrored;
+          const base = new URL(payload.base || 'https://local.invalid/');
+          const basePath = normalizePath(decodeSafe(base.pathname));
+          if (basePath && (path === basePath || path.startsWith(basePath + '/'))) {
+            const relative = normalizePath(path.slice(basePath.length));
+            const found = lookupKey(relative);
+            if (found) return found;
+          }
+          if (payload.folder) {
+            const marker = '/' + payload.folder + '/';
+            const decoded = decodeSafe(url.pathname);
+            const index = decoded.indexOf(marker);
+            if (index >= 0) {
+              const found = lookupKey(normalizePath(decoded.slice(index + marker.length)));
+              if (found) return found;
+            }
+          }
+          return matchSuffix(path);
+        } catch (_) {
+          return '';
+        }
+      }
+      if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return '';
+      const isRoot = value.startsWith('/');
+      const relative = normalizePath(isRoot ? value : (baseDir ? baseDir + '/' + value : value));
+      let found = lookupKey(relative);
+      if (!found && !isRoot) found = lookupKey(normalizePath(value));
+      if (!found) found = matchSuffix(relative);
+      return found;
+    }
+
+    function safeJson(value) {
+      return JSON.stringify(value)
+        .replace(/</g, '\\u003c')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+    }
+
+    function rewriteJsLiterals(source, baseDir) {
+      if (!source || (source.indexOf('.') < 0 && source.indexOf('/') < 0)) return source;
+      return source.replace(/(["'`])((?:\\.|(?!\1)[^\\\r\n])*?)\1/g, (match, quote, body) => {
+        if (quote === '`' && body.indexOf('${') >= 0) return match;
+        if (!body || body.length > 2048 || body.indexOf('\\') >= 0) return match;
+        if (/^(?:data:|blob:|javascript:|about:|mailto:|tel:|\/\/)/i.test(body)) return match;
+        const hashIndex = body.indexOf('#');
+        const hash = hashIndex >= 0 ? body.slice(hashIndex) : '';
+        const beforeHash = hashIndex >= 0 ? body.slice(0, hashIndex) : body;
+        const rawPath = beforeHash.split('?')[0];
+        if (!rawPath || rawPath.indexOf('/') < 0) return match;
+        const key = resolveAssetKey(rawPath, baseDir);
+        if (!key) return match;
+        return quote + 'gameasset:' + key + hash + quote;
+      });
+    }
+
+    function decodeBase64(value) {
+      const binary = atob(value);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+      return bytes;
+    }
+
+    function rewriteCss(css, baseDir) {
+      let output = String(css || '');
+      output = output.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (match, quote, raw) => {
+        const value = String(raw || '').trim();
+        if (!value) return match;
+        if (/^(?:data:|blob:|\/\/|#)/i.test(value)) return match;
+        const hashIndex = value.indexOf('#');
+        const hash = hashIndex >= 0 ? value.slice(hashIndex) : '';
+        const rawPath = (hashIndex >= 0 ? value.slice(0, hashIndex) : value).split('?')[0];
+        const key = resolveAssetKey(rawPath, baseDir);
+        if (!key || !blobUrls[key]) return match;
+        return 'url("' + blobUrls[key] + hash + '")';
+      });
+      output = output.replace(/@import\s+(['"])([^'"]+)\1/gi, (match, quote, raw) => {
+        const key = resolveAssetKey(String(raw).split('#')[0].split('?')[0], baseDir);
+        if (!key || !blobUrls[key]) return match;
+        return '@import "' + blobUrls[key] + '"';
+      });
+      return output;
+    }
+
+    function rewriteSvg(svg, baseDir) {
+      let output = rewriteCss(svg, baseDir);
+      output = output.replace(/\b(href|xlink:href|src)\s*=\s*(["'])(.*?)\2/gi, (match, name, quote, raw) => {
+        const value = String(raw || '').trim();
+        if (!value || /^(?:data:|blob:|\/\/|#|mailto:|javascript:)/i.test(value)) return match;
+        const hashIndex = value.indexOf('#');
+        const hash = hashIndex >= 0 ? value.slice(hashIndex) : '';
+        const rawPath = (hashIndex >= 0 ? value.slice(0, hashIndex) : value).split('?')[0];
+        const key = resolveAssetKey(rawPath, baseDir);
+        if (!key || !blobUrls[key]) return match;
+        return name + '=' + quote + blobUrls[key] + hash + quote;
+      });
+      return output;
+    }
+
+    function rewriteSrcset(value, baseDir, htmlBase) {
+      return String(value || '').split(',').map(part => {
+        const trimmed = part.trim();
+        if (!trimmed) return part;
+        const pieces = trimmed.split(/\s+/);
+        const raw = pieces.shift();
+        if (!raw) return part;
+        const rewritten = rewriteHtmlUrl(raw, baseDir, htmlBase);
+        if (!rewritten) return part;
+        return [rewritten, ...pieces].join(' ');
+      }).join(', ');
+    }
+
+    function rewriteHtmlUrl(value, baseDir, htmlBase) {
+      if (typeof value !== 'string') return '';
+      let trimmed = value.trim();
+      if (!trimmed) return '';
+      if (/^(?:data:|blob:|#|javascript:|mailto:|tel:|about:|\/\/)/i.test(trimmed)) return '';
+      let hash = '';
+      const hashIndex = trimmed.indexOf('#');
+      if (hashIndex >= 0) {
+        hash = trimmed.slice(hashIndex);
+        trimmed = trimmed.slice(0, hashIndex);
+      }
+      if (!trimmed) return '';
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || /^https?:/i.test(trimmed)) {
+        try {
+          trimmed = new URL(trimmed, htmlBase || payload.base || 'https://local.invalid/').href;
+        } catch (_) {}
+      }
+      const rawPath = trimmed.split('?')[0].split('#')[0];
+      const key = resolveAssetKey(rawPath, baseDir);
+      if (!key || !blobUrls[key]) return '';
+      return blobUrls[key] + hash;
+    }
+
+    function rewriteHtmlDocument(htmlText, filePath, includeShim) {
+      const doc = new DOMParser().parseFromString(String(htmlText || ''), 'text/html');
+      const baseDir = dirname(filePath);
+      let htmlBase = payload.base || 'https://local.invalid/';
+      const baseNode = doc.querySelector('base[href]');
+      if (baseNode) {
+        try { htmlBase = new URL(baseNode.getAttribute('href') || '', htmlBase).href; } catch (_) {}
+      }
+      doc.querySelectorAll('base').forEach(node => node.remove());
+      doc.querySelectorAll('meta[http-equiv]').forEach(node => {
+        if ((node.getAttribute('http-equiv') || '').toLowerCase() === 'content-security-policy') node.remove();
+      });
+
+      const existingImportMaps = [];
+      if (includeShim) {
+        doc.querySelectorAll('script[type="importmap"]').forEach(node => {
+          existingImportMaps.push(node.textContent || '');
+          node.remove();
+        });
+      }
+
+      doc.querySelectorAll('*').forEach(element => {
+        for (const attribute of ['src', 'href', 'poster', 'data', 'background', 'action']) {
+          if (!element.hasAttribute(attribute)) continue;
+          const rewritten = rewriteHtmlUrl(element.getAttribute(attribute), baseDir, htmlBase);
+          if (rewritten) element.setAttribute(attribute, rewritten);
+        }
+        if (element.hasAttribute('srcset')) {
+          const rewritten = rewriteSrcset(element.getAttribute('srcset'), baseDir, htmlBase);
+          if (rewritten) element.setAttribute('srcset', rewritten);
+        }
+        if (element.hasAttribute('style')) {
+          element.setAttribute('style', rewriteCss(element.getAttribute('style'), baseDir));
+        }
+        if (element.hasAttribute('integrity')) element.removeAttribute('integrity');
+
+        const tag = element.tagName ? element.tagName.toLowerCase() : '';
+        if (tag === 'style') {
+          element.textContent = rewriteCss(element.textContent || '', baseDir);
+        } else if (tag === 'script') {
+          let inlined = false;
+          if (includeShim && element.hasAttribute('src')) {
+            const source = element.getAttribute('src');
+            const key = keys.find(candidate => blobUrls[candidate] === source && /\.m?js$/i.test(candidate));
+            const item = key ? fileData[key] : null;
+            if (item && typeof item.s === 'string') {
+              const code = rewriteJsLiterals(item.s, dirname(key));
+              element.removeAttribute('src');
+              element.removeAttribute('integrity');
+              element.removeAttribute('crossorigin');
+              element.textContent = code.replace(/<\/script/gi, '<\\/script');
+              inlined = true;
+            }
+          }
+          if (!inlined && !element.hasAttribute('src')) {
+            const type = (element.getAttribute('type') || '').toLowerCase();
+            if (!type || type === 'module' || type.indexOf('javascript') >= 0 || type === 'text/ecmascript') {
+              element.textContent = rewriteJsLiterals(element.textContent || '', baseDir).replace(/<\/script/gi, '<\\/script');
+            }
+          }
+        }
+      });
+
+      if (includeShim) {
+        const head = doc.head || doc.documentElement;
+        const assetMap = {};
+        for (const path of keys) {
+          if (!blobUrls[path]) continue;
+          const item = fileData[path] || {};
+          assetMap[path] = { u: blobUrls[path], m: item.m || 'application/octet-stream' };
+        }
+        const config = {
+          assets: assetMap,
+          baseDir: dirname(payload.entry || ''),
+          baseUrl: payload.base || '',
+          folder: payload.folder || ''
+        };
+        const shimScript = doc.createElement('script');
+        shimScript.textContent = '(' + runtimeShim.toString() + ')(' + safeJson(config) + ');';
+        head.insertBefore(shimScript, head.firstChild);
+
+        const importMap = { imports: {} };
+        for (const raw of existingImportMaps) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.imports && typeof parsed.imports === 'object') {
+              Object.assign(importMap.imports, parsed.imports);
+            }
+          } catch (_) {}
+        }
+        for (const path of keys) {
+          if (blobUrls[path] && /\.m?js$/i.test(path)) {
+            importMap.imports['gameasset:' + path] = blobUrls[path];
+          }
+        }
+        const importScript = doc.createElement('script');
+        importScript.type = 'importmap';
+        importScript.textContent = safeJson(importMap);
+        head.insertBefore(importScript, shimScript.nextSibling);
+      }
+
+      return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+    }
+
+    // Create binary and plain text blobs first.
+    for (const path of keys) {
+      const item = fileData[path];
+      if (!item) continue;
+      const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+      if (ext === 'css' || ext === 'svg' || ext === 'html' || ext === 'htm') continue;
+      let bytes;
+      if (typeof item.s === 'string') {
+        let text = item.s;
+        if (ext === 'js' || ext === 'mjs' || /javascript/i.test(item.m || '')) {
+          text = rewriteJsLiterals(text, dirname(path));
+        }
+        bytes = encoder.encode(text);
+      } else {
+        bytes = decodeBase64(item.b || '');
+      }
+      blobUrls[path] = URL.createObjectURL(new Blob([bytes], { type: item.m || 'application/octet-stream' }));
+    }
+
+    // Stylesheets and SVG depend on the other blob URLs.
+    for (const path of keys) {
+      const item = fileData[path];
+      if (!item || typeof item.s !== 'string') continue;
+      const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+      if (ext === 'css') {
+        blobUrls[path] = URL.createObjectURL(new Blob([rewriteCss(item.s, dirname(path))], { type: item.m || 'text/css' }));
+      } else if (ext === 'svg') {
+        blobUrls[path] = URL.createObjectURL(new Blob([rewriteSvg(item.s, dirname(path))], { type: item.m || 'image/svg+xml' }));
+      }
+    }
+
+    // Secondary HTML pages get static asset URLs.
+    for (const path of keys) {
+      if (path === payload.entry) continue;
+      const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+      const item = fileData[path];
+      if ((ext === 'html' || ext === 'htm') && item && typeof item.s === 'string') {
+        const rewritten = rewriteHtmlDocument(item.s, path, false);
+        blobUrls[path] = URL.createObjectURL(new Blob([rewritten], { type: 'text/html;charset=utf-8' }));
+      }
+    }
+
+    const entryItem = fileData[payload.entry];
+    if (!entryItem || typeof entryItem.s !== 'string') {
+      throw new Error('The packed game has no HTML entry page.');
+    }
+    const entryHtml = rewriteHtmlDocument(entryItem.s, payload.entry, true);
+    try { archiveNode.remove(); } catch (_) {}
+    const startGame = () => {
+      document.open();
+      document.write(entryHtml);
+      document.close();
+    };
+    if (document.readyState === 'complete') {
+      startGame();
+    } else {
+      window.addEventListener('load', startGame, { once: true });
+    }
+
+    function runtimeShim(config) {
+      const assets = config.assets || {};
+      const keys = Object.keys(assets);
+      const sortedKeys = keys.slice().sort((a, b) => b.length - a.length);
+      const baseDir = config.baseDir || '';
+      const baseUrl = config.baseUrl || '';
+      const folder = config.folder || '';
+      const suffixCache = new Map();
+
+      function normalizePath(value) {
+        const parts = String(value == null ? '' : value).replace(/\\/g, '/').split('/');
+        const output = [];
+        for (const part of parts) {
+          if (!part || part === '.') continue;
+          if (part === '..') output.pop();
+          else output.push(part);
+        }
+        return output.join('/');
+      }
+
+      function decodeSafe(value) {
+        try { return decodeURIComponent(value); }
+        catch (_) { return value; }
+      }
+
+      function matchSuffix(path) {
+        const clean = normalizePath(path);
+        if (!clean) return '';
+        if (suffixCache.has(clean)) return suffixCache.get(clean);
+        let best = '';
+        let foundExact = '';
+        for (const key of keys) {
+          if (clean === key) { foundExact = key; break; }
+          if (clean.endsWith('/' + key)) {
+            if (key.length > best.length) best = key;
+          } else if (!best && key.endsWith('/' + clean) && !foundExact) {
+            foundExact = key;
+          }
+        }
+        const result = foundExact || best;
+        suffixCache.set(clean, result);
+        return result;
+      }
+
+      function matchKey(key) {
+        const clean = normalizePath(key);
+        if (!clean) return '';
+        if (assets[clean]) return clean;
+        if (assets[clean + '/index.html']) return clean + '/index.html';
+        return matchSuffix(clean);
+      }
+
+      function resolve(raw) {
+        if (raw == null) return '';
+        let value = String(raw).trim();
+        if (!value) return '';
+        if (/^(?:data:|blob:|javascript:|mailto:|tel:|about:|#)/i.test(value)) return '';
+        let hash = '';
+        const hashIndex = value.indexOf('#');
+        if (hashIndex >= 0) { hash = value.slice(hashIndex); value = value.slice(0, hashIndex); }
+        const queryIndex = value.indexOf('?');
+        if (queryIndex >= 0) value = value.slice(0, queryIndex);
+        if (!value) return '';
+        const tokenIndex = value.indexOf('gameasset:');
+        if (tokenIndex > 0) value = value.slice(tokenIndex);
+
+        if (value.startsWith('gameasset:')) {
+          const found = matchKey(decodeSafe(value.slice(10)));
+          return found ? assets[found].u + hash : '';
+        }
+        if (/^https?:/i.test(value)) {
+          try {
+            const url = new URL(value);
+            const decodedPath = normalizePath(decodeSafe(url.pathname));
+            const mirrored = matchKey('_ext/' + url.host + decodedPath);
+            if (mirrored) return assets[mirrored].u + hash;
+            if (baseUrl) {
+              try {
+                const basePath = normalizePath(decodeSafe(new URL(baseUrl).pathname));
+                if (basePath && (decodedPath === basePath || decodedPath.startsWith(basePath + '/'))) {
+                  const relative = normalizePath(decodedPath.slice(basePath.length));
+                  const found = matchKey(relative);
+                  if (found) return assets[found].u + hash;
+                }
+              } catch (_) {}
+            }
+            if (folder) {
+              const marker = '/' + folder + '/';
+              const index = decodedPath.indexOf(marker);
+              if (index >= 0) {
+                const found = matchKey(normalizePath(decodedPath.slice(index + marker.length)));
+                if (found) return assets[found].u + hash;
+              }
+            }
+            const suffix = matchSuffix(decodedPath);
+            if (suffix) return assets[suffix].u + hash;
+          } catch (_) {}
+          return '';
+        }
+        if (/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+          if (/^file:/i.test(value)) {
+            try {
+              const path = normalizePath(decodeSafe(new URL(value).pathname));
+              const found = matchSuffix(path) || matchKey(path);
+              if (found) return assets[found].u + hash;
+            } catch (_) {}
+          }
+          return '';
+        }
+        if (value.startsWith('//')) return '';
+
+        const isRoot = value.startsWith('/');
+        const relative = normalizePath(isRoot ? value : (baseDir ? baseDir + '/' + value : value));
+        let found = matchKey(relative);
+        if (!found && !isRoot) found = matchKey(normalizePath(value));
+        if (!found && isRoot) found = matchSuffix(relative);
+        return found ? assets[found].u + hash : '';
+      }
+
+      function replaceTokens(text) {
+        if (typeof text !== 'string' || text.indexOf('gameasset:') < 0) return text;
+        let output = text;
+        for (const key of sortedKeys) {
+          const token = 'gameasset:' + key;
+          if (output.indexOf(token) >= 0) {
+            output = output.split(token).join(assets[key].u);
+          }
+        }
+        return output;
+      }
+
+      function mapAttribute(attribute, value) {
+        if (typeof value !== 'string') return value;
+        let output = value;
+        if (/^(?:src|href|poster|data|background|action)$/i.test(attribute)) {
+          return resolve(output) || output;
+        }
+        if (/^srcset$/i.test(attribute)) {
+          return replaceTokens(output);
+        }
+        if (/^style$/i.test(attribute)) {
+          output = replaceTokens(output);
+          return output.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (match, quote, raw) => {
+            const resolved = resolve(raw);
+            return resolved ? 'url("' + resolved + '")' : match;
+          });
+        }
+        return replaceTokens(output);
+      }
+
+      function mapHtmlString(text) {
+        if (typeof text !== 'string') return text;
+        let output = replaceTokens(text);
+        if (output.indexOf('<') < 0) return output;
+        output = output.replace(/\b(src|href|poster|data|background|action)\s*=\s*(["'])(.*?)\2/gi, (match, name, quote, raw) => {
+          const resolved = resolve(raw);
+          return resolved ? name + '=' + quote + resolved + quote : match;
+        });
+        output = output.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (match, quote, raw) => {
+          const resolved = resolve(raw);
+          return resolved ? 'url("' + resolved + '")' : match;
+        });
+        return output;
+      }
+
+      function patchSetter(proto, property) {
+        if (!proto) return;
+        try {
+          const descriptor = Object.getOwnPropertyDescriptor(proto, property);
+          if (!descriptor || typeof descriptor.set !== 'function' || descriptor.configurable === false) return;
+          Object.defineProperty(proto, property, {
+            configurable: descriptor.configurable,
+            enumerable: descriptor.enumerable,
+            get: descriptor.get,
+            set(value) {
+              if (typeof value === 'string') {
+                const resolved = resolve(value);
+                if (resolved) value = resolved;
+              }
+              return descriptor.set.call(this, value);
+            }
+          });
+        } catch (_) {}
+      }
+
+      function patchHtmlProperty(ctor, property) {
+        try { patchSetter(ctor && ctor.prototype, property); } catch (_) {}
+      }
+
+      patchHtmlProperty(window.HTMLImageElement, 'src');
+      patchHtmlProperty(window.HTMLScriptElement, 'src');
+      patchHtmlProperty(window.HTMLLinkElement, 'href');
+      patchHtmlProperty(window.HTMLMediaElement, 'src');
+      patchHtmlProperty(window.HTMLSourceElement, 'src');
+      patchHtmlProperty(window.HTMLIFrameElement, 'src');
+      patchHtmlProperty(window.HTMLVideoElement, 'poster');
+      patchHtmlProperty(window.HTMLEmbedElement, 'src');
+      patchHtmlProperty(window.HTMLObjectElement, 'data');
+      patchHtmlProperty(window.HTMLInputElement, 'src');
+      patchHtmlProperty(window.HTMLTrackElement, 'src');
+      patchHtmlProperty(window.HTMLAnchorElement, 'href');
+      patchHtmlProperty(window.HTMLAreaElement, 'href');
+
+      try {
+        const NativeRequest = window.Request;
+        if (typeof NativeRequest === 'function') {
+          function PatchedRequest(input, init) {
+            let mapped = input;
+            try {
+              if (typeof input === 'string') mapped = resolve(input) || input;
+              else if (typeof URL !== 'undefined' && input instanceof URL) mapped = resolve(input.href) || input;
+              else if (input instanceof NativeRequest) mapped = resolve(input.url) || input;
+            } catch (_) {}
+            return new NativeRequest(mapped, init);
+          }
+          PatchedRequest.prototype = NativeRequest.prototype;
+          try { Object.setPrototypeOf(PatchedRequest, NativeRequest); } catch (_) {}
+          window.Request = PatchedRequest;
+        }
+      } catch (_) {}
+
+      try {
+        const originalFetch = window.fetch;
+        if (typeof originalFetch === 'function') {
+          window.fetch = function patchedFetch(input, init) {
+            let mapped = input;
+            try {
+              if (typeof input === 'string') {
+                mapped = resolve(input) || input;
+              } else if (typeof URL !== 'undefined' && input instanceof URL) {
+                mapped = resolve(input.href) || input;
+              } else if (typeof Request !== 'undefined' && input instanceof Request) {
+                const resolved = resolve(input.url);
+                if (resolved) {
+                  try { mapped = new Request(resolved, input); }
+                  catch (_) { mapped = resolved; }
+                }
+              }
+            } catch (_) {}
+            return originalFetch.call(this, mapped, init);
+          };
+        }
+      } catch (_) {}
+
+      try {
+        const originalOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function patchedOpen(method, url) {
+          const args = Array.prototype.slice.call(arguments);
+          try {
+            const resolved = resolve(String(url));
+            if (resolved) args[1] = resolved;
+          } catch (_) {}
+          return originalOpen.apply(this, args);
+        };
+      } catch (_) {}
+
+      try {
+        const originalSetAttribute = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = function patchedSetAttribute(name, value) {
+          try { value = mapAttribute(String(name), value); } catch (_) {}
+          return originalSetAttribute.call(this, name, value);
+        };
+      } catch (_) {}
+
+      try {
+        const originalInsertAdjacentHTML = Element.prototype.insertAdjacentHTML;
+        if (typeof originalInsertAdjacentHTML === 'function') {
+          Element.prototype.insertAdjacentHTML = function patchedInsertAdjacentHTML(position, text) {
+            return originalInsertAdjacentHTML.call(this, position, mapHtmlString(String(text)));
+          };
+        }
+      } catch (_) {}
+
+      for (const property of ['innerHTML', 'outerHTML']) {
+        try {
+          const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, property);
+          if (!descriptor || typeof descriptor.set !== 'function' || descriptor.configurable === false) continue;
+          Object.defineProperty(Element.prototype, property, {
+            configurable: descriptor.configurable,
+            enumerable: descriptor.enumerable,
+            get: descriptor.get,
+            set(value) {
+              if (typeof value === 'string') value = mapHtmlString(value);
+              return descriptor.set.call(this, value);
+            }
+          });
+        } catch (_) {}
+      }
+
+      for (const method of ['write', 'writeln']) {
+        try {
+          const original = Document.prototype[method];
+          if (typeof original !== 'function') continue;
+          Document.prototype[method] = function patchedDocumentWrite() {
+            const args = Array.prototype.slice.call(arguments).map(value => typeof value === 'string' ? mapHtmlString(value) : value);
+            return original.apply(this, args);
+          };
+        } catch (_) {}
+      }
+
+      try {
+        const OriginalAudio = window.Audio;
+        if (typeof OriginalAudio === 'function') {
+          function PatchedAudio(src) {
+            const audio = new OriginalAudio();
+            if (src !== undefined) audio.src = src;
+            return audio;
+          }
+          PatchedAudio.prototype = OriginalAudio.prototype;
+          try { Object.setPrototypeOf(PatchedAudio, OriginalAudio); } catch (_) {}
+          window.Audio = PatchedAudio;
+        }
+      } catch (_) {}
+
+      try {
+        const OriginalWorker = window.Worker;
+        if (typeof OriginalWorker === 'function') {
+          function PatchedWorker(scriptURL, options) {
+            let mapped = scriptURL;
+            try {
+              if (typeof scriptURL === 'string') mapped = resolve(scriptURL) || scriptURL;
+              else if (typeof URL !== 'undefined' && scriptURL instanceof URL) mapped = resolve(scriptURL.href) || scriptURL;
+            } catch (_) {}
+            return new OriginalWorker(mapped, options);
+          }
+          PatchedWorker.prototype = OriginalWorker.prototype;
+          try { Object.setPrototypeOf(PatchedWorker, OriginalWorker); } catch (_) {}
+          window.Worker = PatchedWorker;
+        }
+      } catch (_) {}
+
+      try {
+        const memoryCaches = Object.create(null);
+        function cacheKeyOf(request) {
+          if (typeof request === 'string') return request;
+          if (request && typeof request.url === 'string') return request.url;
+          return String(request);
+        }
+        function createMemoryCache() {
+          const store = new Map();
+          return {
+            async match(request) { return store.has(cacheKeyOf(request)) ? store.get(cacheKeyOf(request)).clone() : undefined; },
+            async put(request, response) { store.set(cacheKeyOf(request), response.clone()); },
+            async delete(request) { return store.delete(cacheKeyOf(request)); },
+            async keys() { return Array.from(store.keys(), key => new Request(key)); },
+            async matchAll() { return Array.from(store.values(), response => response.clone()); },
+            async add(request) {
+              const key = cacheKeyOf(request);
+              const response = await window.fetch(key);
+              if (response && response.ok) store.set(key, response.clone());
+            },
+            async addAll(requests) { for (const request of requests) await this.add(request); }
+          };
+        }
+        const cacheStorageShim = {
+          async open(name) {
+            const key = String(name || 'default');
+            if (!memoryCaches[key]) memoryCaches[key] = createMemoryCache();
+            return memoryCaches[key];
+          },
+          async has(name) { return Object.prototype.hasOwnProperty.call(memoryCaches, String(name || 'default')); },
+          async delete(name) { return delete memoryCaches[String(name || 'default')]; },
+          async keys() { return Object.keys(memoryCaches); },
+          async match(request) {
+            for (const name of Object.keys(memoryCaches)) {
+              const result = await memoryCaches[name].match(request);
+              if (result) return result;
+            }
+            return undefined;
+          }
+        };
+        try { Object.defineProperty(window, 'caches', { configurable: true, enumerable: true, value: cacheStorageShim }); }
+        catch (_) { try { window.caches = cacheStorageShim; } catch (_) {} }
+      } catch (_) {}
+
+      function mapCssText(text) {
+        if (typeof text !== 'string' || text.indexOf('url(') < 0) return text;
+        return text.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (match, quote, raw) => {
+          const mapped = resolve(raw);
+          return mapped ? 'url("' + mapped + '")' : match;
+        });
+      }
+
+      try {
+        const NativeURL = window.URL;
+        if (typeof NativeURL === 'function') {
+          function PatchedURL(url, base) {
+            if (base !== undefined && /^blob:/i.test(String(base))) {
+              try { return new NativeURL(url, 'https://gameasset.local/'); }
+              catch (_) {}
+            }
+            return new NativeURL(url, base);
+          }
+          PatchedURL.prototype = NativeURL.prototype;
+          try { Object.setPrototypeOf(PatchedURL, NativeURL); } catch (_) {}
+          window.URL = PatchedURL;
+        }
+      } catch (_) {}
+
+      try {
+        const originalAppendChild = Node.prototype.appendChild;
+        Node.prototype.appendChild = function patchedAppendChild(child) {
+          try {
+            if (this && this.tagName && String(this.tagName).toLowerCase() === 'style' && child && child.nodeType === 3) {
+              const mapped = mapCssText(child.nodeValue || '');
+              if (mapped !== child.nodeValue) child.nodeValue = mapped;
+            }
+          } catch (_) {}
+          return originalAppendChild.call(this, child);
+        };
+        const textContentDescriptor = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+        if (textContentDescriptor && typeof textContentDescriptor.set === 'function') {
+          Object.defineProperty(Node.prototype, 'textContent', {
+            configurable: true,
+            enumerable: textContentDescriptor.enumerable,
+            get: textContentDescriptor.get,
+            set(value) {
+              try {
+                if (typeof value === 'string' && this.nodeType === 1 && this.tagName && String(this.tagName).toLowerCase() === 'style') {
+                  value = mapCssText(value);
+                }
+              } catch (_) {}
+              return textContentDescriptor.set.call(this, value);
+            }
+          });
+        }
+      } catch (_) {}
+
+      window.__gameAssetResolve = resolve;
+    }
+  }
+
+  const api = Object.freeze({
+    isSupported: () => typeof indexedDB !== 'undefined' && 'serviceWorker' in navigator,
+    ensureWorker,
+    waitForController,
+    loadSavedFolders,
+    saveGame,
+    removeGame,
+    offlineUrl,
+    buildSingleFile,
+    downloadBlob,
+    safeFilename,
+    guessMime
+  });
+
+  Object.defineProperty(window, 'HummingbirdGameOffline', {
+    configurable: false,
+    enumerable: false,
+    value: api,
+    writable: false
+  });
+})();
+  </script>
   <script src="global-utils.js?v=20261231-perf-v2"></script>
-  <script src="games-shield.js?v=20270101-shield-v4"></script>
-  <script src="games-gta-top.js?v=20270101-gta-top-v1"></script>
+<script>
+/* games-shield.js (inlined) */
+// Hummingbird games shield, loaded by games.html before games-page.js.
+//  1. Loads each game page through its CDN part's /__play/ route, which cleans every
+//     game's HTML: repairs broken loader code, removes ad/tracker/SDK tags, injects the
+//     no-ads shim, serves blocked jsDelivr genizy / gn-math files from the githack mirror
+//     and serves a working Ace Combat 3 entry. The cleaned page keeps a <base> on its own
+//     CDN part (cdn-ptN), so assets (JS/CSS/images) are fetched straight from that part.
+//  2. Sandboxes cross-origin game frames so an ad redirect cannot navigate the site tab
+//     or open pop-up ads.
+//  3. Sends cdn-games /cdn-asset/ requests (downloads, ZIP and offline copies) through the
+//     same cleaning worker, so saved copies also get the repaired, ad-free HTML.
+(function () {
+  'use strict';
+
+  var CLEAN_WORKER_ROOT = 'https://cdn-games-html.humming6ird-9.workers.dev';
+  var CLEAN_PROXY_ROOT = CLEAN_WORKER_ROOT + '/cdn-asset/';
+  var OLD_ASSET_ROOT = 'https://cdn-games.humming6ird-9.workers.dev/cdn-asset/';
+  var CDN_GAME_URL_RE = /^https:\/\/cdn-pt(1[0-2]|[1-9])\.humming6ird-9\.workers\.dev\/([^/?#]+)\/([^?#]*)(\?[^#]*)?/i;
+  var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-orientation-lock allow-presentation';
+
+  // Loaded straight from their CDN part instead of through /__play/:
+  //  * Morrowind needs SharedArrayBuffer / the un-sandboxed isolated page.
+  //  * Huge single-file games (over 4 MB of HTML, no ad scripts). The worker passes
+  //    HTML that big through untouched anyway, so /__play/ is not needed.
+  var DIRECT_GAMES = Object.create(null);
+  [
+    'Morrowind',
+    'Eaglercraft 1.12.2 u3',
+    'Eaglercraft 26.2',
+    'Eaglercraft 1.8.8 u53',
+    'Geometry Dash',
+    'Minecraft Beta 1.7.3',
+    'Minecraft Alpha 1.2.6',
+    'Minecraft Beta 1.3',
+    'Alien Shooter',
+    'Tank Bat',
+    'Awesome Tanks',
+    'Royal Towers Medieval TD'
+  ].forEach(function (folder) { DIRECT_GAMES[folder] = true; });
+
+  function decodeSegment(value) {
+    try { return decodeURIComponent(value); } catch (_) { return value; }
+  }
+
+  function rewriteGameUrl(url) {
+    var match = CDN_GAME_URL_RE.exec(url);
+    if (!match) return url;
+    if (DIRECT_GAMES[decodeSegment(match[2])]) return url;
+    var query = match[4] || '';
+    return 'https://cdn-pt' + Number(match[1]) + '.humming6ird-9.workers.dev/__play/' +
+      match[2] + '/' + match[3] + query;
+  }
+
+  function isCrossOriginHttpUrl(url) {
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
+    try { return new URL(url, window.location.href).origin !== window.location.origin; }
+    catch (_) { return false; }
+  }
+
+  function isMorrowindUrl(url) {
+    return /\/Morrowind(?:\/|$|\?)/i.test(url) || /\/Morrowind\//i.test(decodeSegment(url));
+  }
+
+  function prepareFrame(frame, rawUrl) {
+    var target = rewriteGameUrl(String(rawUrl));
+    if (isCrossOriginHttpUrl(target) && !isMorrowindUrl(target)) {
+      frame.setAttribute('sandbox', SANDBOX);
+    }
+    return target;
+  }
+
+  function installFrameHooks(win) {
+    try {
+      var proto = win && win.HTMLIFrameElement && win.HTMLIFrameElement.prototype;
+      if (!proto || proto.__hbShieldHooked) return;
+      var descriptor = Object.getOwnPropertyDescriptor(proto, 'src');
+      if (!descriptor || typeof descriptor.get !== 'function' || typeof descriptor.set !== 'function') return;
+      Object.defineProperty(proto, 'src', {
+        configurable: true,
+        enumerable: descriptor.enumerable,
+        get: function () { return descriptor.get.call(this); },
+        set: function (value) {
+          var next = value;
+          try { next = prepareFrame(this, value); } catch (_) {}
+          descriptor.set.call(this, next);
+        }
+      });
+      Object.defineProperty(proto, '__hbShieldHooked', { value: true });
+    } catch (_) {}
+  }
+
+  installFrameHooks(window);
+
+  // "Open in new tab" goes through window.open; rewrite games there too.
+  // "Open in about:blank" builds its iframe in the pop-up document, so hook that window.
+  var nativeOpen = window.open;
+  if (typeof nativeOpen === 'function') {
+    window.open = function (url, target, features) {
+      var next = url;
+      try {
+        if (typeof url === 'string' && /^https?:\/\//i.test(url)) next = rewriteGameUrl(url);
+      } catch (_) {}
+      var popup = nativeOpen.call(window, next === undefined ? url : next, target, features);
+      try {
+        if (popup && typeof url === 'string' && /^about:blank/i.test(url)) installFrameHooks(popup);
+      } catch (_) {}
+      return popup;
+    };
+  }
+
+  // Downloads, ZIP builds and IndexedDB offline copies fetch cdn-asset URLs from
+  // games-page.js; send those to the cdn-games-html cleaning worker as well.
+  var nativeFetch = window.fetch;
+  if (typeof nativeFetch === 'function') {
+    window.fetch = function (input, init) {
+      try {
+        if (typeof input === 'string' && input.indexOf(OLD_ASSET_ROOT) === 0) {
+          input = CLEAN_PROXY_ROOT + input.slice(OLD_ASSET_ROOT.length);
+        }
+      } catch (_) {}
+      return nativeFetch.call(this, input, init);
+    };
+  }
+})();
+  </script>
+<script>
+/* games-page.js (inlined) */
+  (() => {
+    'use strict';
+
+    const gameStore = window.HummingbirdGameStore;
+    const offlineTools = window.HummingbirdGameOffline;
+    const SITE_SETTINGS_KEY = gameStore.keys.sitePreferences;
+
+    // fetches game files and covers from the 12 cloudflare pts
+    const CDN_PART_ROOTS = Object.freeze(Array.from({ length: 12 }, (_, index) =>
+      'https://cdn-pt' + (index + 1) + '.humming6ird-9.workers.dev/'
+    ));
+    const PROXY_GAME_ROOT = 'https://proxy-games.humming6ird-9.workers.dev/';
+    const PROXY_GAMES_URL = PROXY_GAME_ROOT + '__games';
+    const CDN_ASSET_PROXY_ROOT = 'https://cdn-games.humming6ird-9.workers.dev/cdn-asset/';
+    const CATALOG_URLS = Object.freeze(['https://cdn-games.humming6ird-9.workers.dev/.cdn/games']);
+    const PAGE_SIZE = 100;
+
+    // hides repo folders that are not games
+    const HIDDEN_GAME_FOLDERS = new Set(['cloudflare', 'PolyTrack  0.6.3 Ranked']);
+    function isDisplayableGame(game) {
+      return !!game && typeof game.folder === 'string' && !!game.folder &&
+        !HIDDEN_GAME_FOLDERS.has(game.folder);
+    }
+
+    async function fetchProxyGames() {
+      try {
+        const response = await fetch(PROXY_GAMES_URL, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('The proxy games list returned HTTP ' + response.status + '.');
+        const data = await response.json();
+        if (!data || !Array.isArray(data.games)) return [];
+        return data.games.filter(entry => entry && entry.folder && entry.key).map(entry => {
+          const prefix = typeof entry.prefix === 'string' ? entry.prefix : '/';
+          const base = PROXY_GAME_ROOT + prefix.replace(/^\/+/, '');
+          const proxyRoot = base.endsWith('/') ? base : base + '/';
+          const title = typeof entry.title === 'string' && entry.title ? entry.title : entry.name || entry.folder;
+          return {
+            folder: entry.folder || entry.name || entry.key,
+            title,
+            htmlFiles: ['index.html'],
+            coverPath: '',
+            coverManifestKnown: true,
+            coverUrl: proxyRoot + 'cover.png',
+            proxyRoot,
+            launchQuery: typeof entry.launchQuery === 'string' ? entry.launchQuery : '',
+            searchText: [entry.name, entry.key, title, entry.folder].filter(Boolean).join(' ').toLowerCase()
+          };
+        });
+      } catch (error) {
+        console.warn('Could not load the proxy games list:', error);
+        return [];
+      }
+    }
+
+    function mergeProxyGames(list, proxyGames) {
+      const proxyFolders = new Set(proxyGames.map(game => game.folder.toLowerCase()));
+      const merged = (Array.isArray(list) ? list : []).filter(game => {
+        if (!game || !game.folder || !proxyGames.length) return true;
+        return !proxyFolders.has(game.folder.toLowerCase()) && !game.proxyWorker;
+      });
+      proxyGames.forEach(game => {
+        if (!merged.some(item => item && item.folder.toLowerCase() === game.folder.toLowerCase())) merged.push(game);
+      });
+      return merged;
+    }
+
+    const container = document.getElementById('container');
+    const searchBar = document.getElementById('searchBar');
+    const statusElement = document.getElementById('gamesStatus');
+    const totalElement = document.getElementById('gamesTotal');
+    const htmlSelector = document.getElementById('htmlSelector');
+    const viewer = document.getElementById('gameViewer');
+    const viewerTitle = document.getElementById('gameViewerTitle');
+    const gameFrameContainer = document.getElementById('gameFrameWrap');
+    const sortSelect = document.getElementById('gamesSort');
+    const searchForm = document.getElementById('gameSearchForm');
+    const pagination = document.getElementById('gamesPagination');
+    const loadMoreButton = document.getElementById('loadMoreGames');
+    const paginationStatus = document.getElementById('gamesPaginationStatus');
+    const gameAccessModeSelect = document.getElementById('gameAccessMode');
+    const aboutBlankTabButton = document.getElementById('aboutBlankTabGame');
+    const downloadMenuButton = document.getElementById('downloadGameMenuButton');
+    const downloadMenu = document.getElementById('downloadGameMenu');
+    const downloadMenuItems = Array.from(downloadMenu.querySelectorAll('[data-download-action]'));
+
+    let gameAccessMode = gameStore.readAccessMode();
+    if (gameAccessModeSelect) gameAccessModeSelect.value = gameAccessMode;
+
+    let games = [];
+    let visibleGames = [];
+    let currentLimit = PAGE_SIZE;
+    let bookmarks = loadBookmarks();
+    let recentlyPlayed = loadRecentlyPlayed();
+    let showRecentlyPlayedGames = loadShowRecentlyPlayedSetting();
+    let activeSearchQuery = '';
+    let restoredGameFromAddress = false;
+    let sortMode = 'featured';
+    const FEATURED_GAME_ORDER = ["20 Minutes Till Dawn", "Portal", "GTA-San-Andreas", "GTA-Vice-City", "GTA 3", "Eaglercraft 1.12.2 u3", "Eaglercraft 26.2", "Eaglercraft 1.8.8 u53", "Undertale", "Deltarune", "Ace Combat 3", "Undertale Yellow", "Hollow Knight", "Hollow Knight Silksong", "Celeste", "Cuphead", "Pizza Tower", "Pizza Tower Scoutdigo", "Fears To Fathom", "Sally Face", "R.E.P.O", "Yume Nikki", "Endoparasitic", "God's Flesh", "Side Effects", "Little Runmo", "Arthur's Nightmare", "Bad Parenting 1", "Wounded Summer Baby", "Happy Sheepies", "Sandboxels", "People Playground", "World Box", "Getting Over It with Bennett Foddy", "Jelly Mario", "Sandtris", "Raft", "Supermarket 3D", "Minecraft 1.21.4", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Majora's Mask", "Super Metroid Redux", "Pokemon Emerald", "Castlevania Aria of Sorrow", "DOOM", "Super Smash Flash", "Super Smash Bros Remix", "Ultimate Mortal Kombat 3", "Street Fighter 3 - 3rd Strike", "Counter Strike 1.6", "Five Nights at Freddys Ultimate Custom Night", "FNAF", "FNAF 2", "Granny", "Slender", "Baldi's Basics", "Bloons TD 5", "Moto X3M", "Run 3", "Slope", "Drift Hunters", "Madalin Stunt Cars 2", "Madalin Stunt Cars 3", "ClusterTruck", "Tunnel Rush", "Stick War Legacy", "Happy Wheels", "Riddle School", "Hobo 1", "Fancy Pants Adventure", "Papa's Freezeria", "Fireboy and Watergirl 2", "Bad Ice Cream", "Gun Mayhem", "Rooftop Snipers", "Duck Life", "Retro Bowl", "Basket Random", "Basketball Stars", "Monkey Mart", "Doodle Jump", "Crossy Road", "BitLife", "Fruit Ninja", "Gorilla Tag", "Mr. Mine", "Idle Breakout", "Suika Game", "Stickman Hook", "Time Shooter", "Swords and Souls", "Three Goblets", "War The Knights", "Stickman Golf", "Evowars.io", "Growden.io", "Krillion", "Wordle", "Escape Road 2", "Age of War"];
+    const featuredRank = new Map(FEATURED_GAME_ORDER.map((folder, index) => [folder, index]));
+    let activeGame = null;
+    let activeHtml = 'index.html';
+    let activeLoadToken = 0;
+    let isLoading = false;
+    let downloadBusy = false;
+    const offlineGames = new Set();
+    const gameFileListCache = new Map();
+
+    function encodePath(path) {
+      return String(path).split('/').map(part => encodeURIComponent(part)).join('/');
+    }
+
+    function partRoot(rawPart) {
+      const part = Number(String(rawPart == null ? '' : rawPart).replace(/^pt/i, ''));
+      return Number.isInteger(part) && part >= 1 && part <= CDN_PART_ROOTS.length
+        ? CDN_PART_ROOTS[part - 1]
+        : '';
+    }
+
+    const PART5_ROOT = CDN_PART_ROOTS[4];
+    const resolvedGameRoots = new Map();
+
+    function gamePartRoots(game) {
+      const roots = [];
+      [game && game.cdnPart, game && game.cdn_part, game && game.coverPart, game && game.cover_part].forEach(key => {
+        const root = partRoot(key);
+        if (root && !roots.includes(root)) roots.push(root);
+      });
+      // part 5 mirrors some covers, so try it last
+      CDN_PART_ROOTS.forEach(root => {
+        if (root !== PART5_ROOT && !roots.includes(root)) roots.push(root);
+      });
+      if (!roots.includes(PART5_ROOT)) roots.push(PART5_ROOT);
+      return roots;
+    }
+
+    function proxyGameRoot(game) {
+      return game && typeof game.proxyRoot === 'string' ? game.proxyRoot : '';
+    }
+
+    function gameFilesRoot(game) {
+      return (game && game.resolvedCdnRoot) || partRoot(game && (game.cdnPart ?? game.cdn_part)) || CDN_PART_ROOTS[0];
+    }
+
+    function probeRootWithCover(game) {
+      return new Promise(resolve => {
+        const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
+        if (!declaredCoverPath) { resolve(''); return; }
+        const coverPath = game.folder + '/' + declaredCoverPath;
+        const roots = gamePartRoots(game);
+        let index = 0;
+        const tryNext = () => {
+          if (index >= roots.length) { resolve(''); return; }
+          const root = roots[index++];
+          const img = new Image();
+          img.onload = () => resolve(root);
+          img.onerror = tryNext;
+          img.src = root + encodePath(coverPath);
+        };
+        tryNext();
+      });
+    }
+
+    async function resolveGameRoot(game) {
+      if (!game || !game.folder || proxyGameRoot(game)) return '';
+      const cached = resolvedGameRoots.get(game.folder);
+      if (cached) {
+        game.resolvedCdnRoot = cached;
+        return cached;
+      }
+      const coverRoot = await probeRootWithCover(game);
+      if (coverRoot) {
+        resolvedGameRoots.set(game.folder, coverRoot);
+        game.resolvedCdnRoot = coverRoot;
+        return coverRoot;
+      }
+      return partRoot(game.cdnPart ?? game.cdn_part) || CDN_PART_ROOTS[0];
+    }
+
+    function gameAssetUrl(game, relativePath) {
+      const filePath = String(relativePath || '').split('/').filter(Boolean).join('/');
+      const proxyRoot = proxyGameRoot(game);
+      if (proxyRoot) return proxyRoot + encodePath(filePath);
+      return gameFilesRoot(game) + encodePath(game.folder + '/' + filePath);
+    }
+
+    function cdnAssetProxyUrl(game, relativePath) {
+      const filePath = String(relativePath || '').split('/').filter(Boolean).join('/');
+      const match = /cdn-pt(1[0-2]|[1-9])\./i.exec(gameFilesRoot(game));
+      const part = match ? match[1] : '1';
+      return CDN_ASSET_PROXY_ROOT + 'pt' + part + '/' + encodePath(game.folder + '/' + filePath);
+    }
+
+    const GAME_PROXY_LAUNCH_PREFIX = 'hummingbird-gameproxy-launch-v1:';
+
+    function saveGameProxyLaunch(game, file) {
+      try {
+        localStorage.setItem(GAME_PROXY_LAUNCH_PREFIX + game.folder, JSON.stringify({
+          folder: game.folder,
+          title: game.title,
+          root: gameFilesRoot(game)
+        }));
+      } catch (error) {
+        console.warn('Could not save the local game-proxy launch address:', error);
+      }
+    }
+
+    function gameProxyPageUrl(game, file) {
+      const page = new URL('proxy/GameProxy/', window.location.href);
+      const selectedFile = file || 'index.html';
+      saveGameProxyLaunch(game, selectedFile);
+      page.search = '?' + encodeURIComponent(game.folder) +
+        (selectedFile !== 'index.html' ? '&file=' + encodeURIComponent(selectedFile) : '');
+      return page.href;
+    }
+
+    function openGameTarget(target, game, successMessage) {
+      const popup = window.open(target, '_blank');
+      if (!popup) {
+        setStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
+        return false;
+      }
+      try { popup.opener = null; } catch (_) {}
+      if (game) recordRecentlyPlayed(game);
+      if (successMessage) setStatus(successMessage);
+      return true;
+    }
+
+    function gameUrl(game, htmlFile) {
+      const file = htmlFile || 'index.html';
+      const proxyRoot = proxyGameRoot(game);
+      if (proxyRoot) {
+        const url = proxyRoot + (file === 'index.html' ? '' : encodePath(file));
+        return file === 'index.html' && typeof game.launchQuery === 'string' ? url + game.launchQuery : url;
+      }
+      const url = gameAssetUrl(game, file);
+
+      if (file === 'index.html') {
+        const entryVersions = {
+          'Among Us': 'amongus-direct-2',
+          'Kindergarten 1': 'kindergarten-1-progress-1',
+          'Kindergarten 2': 'kindergarten-2-progress-1',
+          'Kindergarten 3': 'kindergarten-3-progress-1'
+        };
+        if (entryVersions[game.folder]) return url + '?v=' + entryVersions[game.folder];
+      }
+      return url;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function humanizeFolder(folder) {
+      return folder
+        .replace(/[-_]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b([a-z])/g, letter => letter.toUpperCase());
+    }
+
+    function updateSearchUrl() {
+      const url = new URL(window.location.href);
+      const query = activeSearchQuery;
+      if (query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+      window.history.replaceState({ ...(window.history.state || {}), activeGame: activeGame ? activeGame.folder : null }, '', url.pathname + url.search + url.hash);
+    }
+
+    function loadBookmarks() {
+      return gameStore.readBookmarks();
+    }
+
+    function saveBookmarks() {
+      if (!gameStore.writeBookmarks(bookmarks)) {
+        console.warn('Could not save game bookmarks.');
+        setStatus('Bookmarks could not be saved. Check your browser storage settings.');
+      }
+    }
+
+    function loadRecentlyPlayed() {
+      return gameStore.readRecentlyPlayed();
+    }
+
+    function loadShowRecentlyPlayedSetting() {
+      return gameStore.shouldShowRecentlyPlayed();
+    }
+
+    function recordRecentlyPlayed(game) {
+      recentlyPlayed = gameStore.recordRecentlyPlayed(game.folder);
+    }
+
+    function updateBookmarkButton(button, game) {
+      const saved = bookmarks.has(game.folder);
+      button.classList.toggle('is-bookmarked', saved);
+      button.setAttribute('aria-pressed', saved ? 'true' : 'false');
+      button.setAttribute('aria-label', (saved ? 'Remove bookmark for ' : 'Bookmark ') + game.title);
+      button.title = saved ? 'Remove bookmark' : 'Bookmark game';
+      button.textContent = saved ? '★' : '☆';
+    }
+
+    function toggleBookmark(game, button) {
+      if (bookmarks.has(game.folder)) bookmarks.delete(game.folder);
+      else bookmarks.add(game.folder);
+      saveBookmarks();
+      updateBookmarkButton(button, game);
+      applySearch();
+    }
+
+
+    function updateTotals() {
+      const shown = Math.min(currentLimit, visibleGames.length);
+      totalElement.textContent = `${visibleGames.length} matching games`;
+      pagination.hidden = visibleGames.length <= shown;
+      paginationStatus.textContent = `Showing ${shown} of ${visibleGames.length}. Only ${PAGE_SIZE} cards are added at a time.`;
+      loadMoreButton.textContent = `Load ${Math.min(PAGE_SIZE, visibleGames.length - shown)} more`;
+    }
+
+    function applySearch() {
+      currentLimit = PAGE_SIZE;
+      const query = activeSearchQuery;
+      visibleGames = games.filter(game =>
+        !query || game.searchText.includes(query)
+      );
+      visibleGames.sort((a, b) => {
+        if (sortMode === 'featured') {
+          const aRank = featuredRank.has(a.folder) ? featuredRank.get(a.folder) : Infinity;
+          const bRank = featuredRank.has(b.folder) ? featuredRank.get(b.folder) : Infinity;
+          return (aRank - bRank) || a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        if (sortMode === 'za') return b.title.localeCompare(a.title, undefined, { numeric: true, sensitivity: 'base' });
+        if (sortMode === 'recent') {
+          const aIndex = recentlyPlayed.indexOf(a.folder);
+          const bIndex = recentlyPlayed.indexOf(b.folder);
+          return (aIndex < 0 ? Infinity : aIndex) - (bIndex < 0 ? Infinity : bIndex) ||
+            a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+      });
+      renderGames();
+      updateSearchUrl();
+    }
+
+    function makeCard(game) {
+      const card = document.createElement('article');
+      card.className = 'game-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', 'Play ' + game.title);
+
+      const thumbnail = document.createElement('div');
+      thumbnail.className = 'game-thumbnail-wrap';
+      const addCoverPlaceholder = () => {
+        if (thumbnail.querySelector('.game-thumbnail-placeholder')) return;
+        const fallback = document.createElement('div');
+        fallback.className = 'game-thumbnail-placeholder';
+        fallback.textContent = game.title.slice(0, 1).toUpperCase();
+        thumbnail.prepend(fallback);
+      };
+
+      // a complete manifest with no cover path means there is no cover to request
+      const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
+      const directCoverUrl = typeof game.coverUrl === 'string' ? game.coverUrl.trim() : '';
+      const coverKnownMissing = !directCoverUrl && game.coverManifestKnown === true && !declaredCoverPath;
+      if (coverKnownMissing) {
+        addCoverPlaceholder();
+      } else {
+        // the cover manifest records the real cover filename
+        const img = document.createElement('img');
+        img.className = 'game-thumbnail';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = game.title + ' cover';
+        const coverCandidates = [];
+        if (directCoverUrl) {
+          coverCandidates.push({ url: directCoverUrl, root: '' });
+        } else {
+          const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
+          // proxy game folders are not on the cdn pts
+          if (!proxyGameRoot(game)) {
+            gamePartRoots(game).forEach(root => coverCandidates.push({ url: root + encodePath(coverPath), root }));
+          }
+        }
+
+        let nextCoverCandidate = 0;
+        img.onload = () => {
+          const loaded = coverCandidates.find(candidate => candidate.url === img.getAttribute('src'));
+          if (loaded && loaded.root && !resolvedGameRoots.has(game.folder)) {
+            resolvedGameRoots.set(game.folder, loaded.root);
+            game.resolvedCdnRoot = loaded.root;
+          }
+        };
+        img.onerror = () => {
+          if (nextCoverCandidate < coverCandidates.length) {
+            img.src = coverCandidates[nextCoverCandidate++].url;
+            return;
+          }
+          img.remove();
+          addCoverPlaceholder();
+        };
+        thumbnail.appendChild(img);
+        if (coverCandidates.length) img.src = coverCandidates[nextCoverCandidate++].url;
+        else addCoverPlaceholder();
+      }
+
+      const bookmarkButton = document.createElement('button');
+      bookmarkButton.type = 'button';
+      bookmarkButton.className = 'game-bookmark-btn';
+      bookmarkButton.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleBookmark(game, bookmarkButton);
+      });
+      updateBookmarkButton(bookmarkButton, game);
+      card.appendChild(bookmarkButton);
+      card.appendChild(thumbnail);
+
+      const heading = document.createElement('h3');
+      heading.textContent = game.title;
+      card.appendChild(heading);
+
+      if (game.htmlFiles.length > 1) {
+        const description = document.createElement('p');
+        description.textContent = game.htmlFiles.length + ' HTML files';
+        card.appendChild(description);
+      }
+
+      const folder = document.createElement('span');
+      folder.className = 'game-folder-name';
+      folder.textContent = game.folder + '/';
+      card.appendChild(folder);
+
+      card.addEventListener('click', event => {
+        if (event.target.closest('.game-bookmark-btn')) return;
+        openGame(game);
+      });
+      card.addEventListener('keydown', event => {
+        if (event.target !== card) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openGame(game);
+        }
+      });
+      return card;
+    }
+
+    function renderGames() {
+      container.replaceChildren();
+      const fragment = document.createDocumentFragment();
+      const bookmarked = visibleGames.filter(game => bookmarks.has(game.folder));
+      const pageGames = visibleGames.slice(0, currentLimit);
+
+      if (bookmarked.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'games-group-heading';
+        heading.textContent = 'Bookmarked games';
+        fragment.appendChild(heading);
+        bookmarked.slice(0, currentLimit).forEach(game => fragment.appendChild(makeCard(game)));
+      }
+      const recentGames = showRecentlyPlayedGames
+        ? visibleGames.filter(game => recentlyPlayed.includes(game.folder)).slice(0, 8)
+        : [];
+      if (recentGames.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'games-group-heading';
+        heading.textContent = 'Recently played';
+        fragment.appendChild(heading);
+        recentGames.forEach(game => fragment.appendChild(makeCard(game)));
+      }
+      if (pageGames.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'games-group-heading';
+        heading.textContent = 'All games';
+        fragment.appendChild(heading);
+        pageGames.forEach(game => fragment.appendChild(makeCard(game)));
+      }
+      if (!visibleGames.length) {
+        const empty = document.createElement('p');
+        empty.id = 'gamesEmpty';
+        empty.textContent = games.length
+          ? 'No games match that search.'
+          : 'No game folders containing an index.html were found.';
+        fragment.appendChild(empty);
+      }
+      container.appendChild(fragment);
+      updateTotals();
+      if (!games.length) totalElement.textContent = '';
+    }
+
+    function setStatus(message) {
+      statusElement.textContent = message;
+      statusElement.hidden = !message;
+    }
+
+
+    let zipLibraryPromise = null;
+    function loadZipLibrary() {
+      if (window.JSZip) return Promise.resolve(window.JSZip);
+      if (!zipLibraryPromise) {
+        zipLibraryPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+          script.onload = () => window.JSZip ? resolve(window.JSZip) : reject(new Error('ZIP library did not initialize.'));
+          script.onerror = () => reject(new Error('Could not load the ZIP library. Check your connection and try again.'));
+          document.head.appendChild(script);
+        });
+      }
+      return zipLibraryPromise;
+    }
+
+    function mergeJoinedFiles(files) {
+      const output = [];
+      const joined = new Map();
+      for (const item of Array.isArray(files) ? files : []) {
+        if (!item || typeof item.path !== 'string') continue;
+        const path = item.path.replace(/\\/g, '/').replace(/^\/+/, '');
+        if (!path) continue;
+        const match = /^(.*)\.cfpages-part-\d+$/i.exec(path);
+        if (!match) {
+          output.push({ ...item, path });
+          continue;
+        }
+        const canonical = match[1];
+        const size = Number(item.size) || 0;
+        const existing = joined.get(canonical);
+        if (existing) existing.size += size;
+        else {
+          const entry = { ...item, path: canonical, size };
+          joined.set(canonical, entry);
+          output.push(entry);
+        }
+      }
+      return output;
+    }
+
+    async function fetchGameFileList(game) {
+      // part 5 has the file lists, so try it first
+      await resolveGameRoot(game);
+      const roots = [...new Set([PART5_ROOT, gameFilesRoot(game), ...gamePartRoots(game)])];
+      let lastError = '';
+      for (const root of roots) {
+        try {
+          const response = await fetch(root + '.cdn/file-list/' + encodeURIComponent(game.folder), {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store'
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const data = await response.json();
+          if (!data || !Array.isArray(data.files)) throw new Error('unexpected file list');
+          return mergeJoinedFiles(data.files);
+        } catch (error) {
+          lastError = error && error.message ? error.message : String(error);
+        }
+      }
+      throw new Error('Could not load ' + game.title + ' file list from the CDN (' + (lastError || 'no response') + ').');
+    }
+
+    async function getGameFiles(game) {
+      if (Array.isArray(game.files) && game.files.length) return mergeJoinedFiles(game.files);
+      const cached = gameFileListCache.get(game.folder);
+      if (cached) return cached;
+      const files = await fetchGameFileList(game);
+      if (!files.length) throw new Error('No files were found in this game folder.');
+      gameFileListCache.set(game.folder, files);
+      return files;
+    }
+
+    async function fetchGameAssetBuffer(game, path) {
+      const cleanPath = String(path || '').replace(/^\/+/, '');
+      const candidates = [cdnAssetProxyUrl(game, cleanPath)];
+      let lastError = null;
+      for (const url of candidates) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) {
+            lastError = new Error('HTTP ' + response.status);
+            continue;
+          }
+          return await response.arrayBuffer();
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error('Could not fetch ' + cleanPath);
+    }
+
+    function updateDownloadMenu() {
+      const game = activeGame;
+      const isProxy = !!(game && proxyGameRoot(game));
+      const saved = !!(game && offlineGames.has(game.folder));
+      const supported = !!(offlineTools && offlineTools.isSupported());
+      for (const item of downloadMenuItems) {
+        const action = item.dataset.downloadAction;
+        if (action === 'zip' || action === 'single' || action === 'offline') {
+          if (action === 'offline' && !supported) {
+            item.disabled = true;
+            item.title = 'This browser does not support IndexedDB offline play.';
+          } else {
+            item.disabled = !game || isProxy || downloadBusy;
+            item.title = isProxy ? 'Downloads are not available for proxied games.' : '';
+          }
+        } else if (action === 'playOffline' || action === 'removeOffline') {
+          item.hidden = !saved;
+          item.disabled = !saved || downloadBusy;
+        }
+      }
+      const saveItem = downloadMenu.querySelector('[data-download-action="offline"]');
+      if (saveItem) saveItem.textContent = saved ? 'Update offline copy' : 'Save to IndexedDB (offline play)';
+      downloadMenuButton.title = isProxy ? 'Downloads are not available for proxied games.' : '';
+    }
+
+    function setDownloadBusy(busy, label) {
+      downloadBusy = busy;
+      downloadMenuButton.disabled = busy;
+      downloadMenuButton.textContent = busy ? (label || 'Working…') : 'Download game ▾';
+      updateDownloadMenu();
+    }
+
+    function closeDownloadMenu() {
+      downloadMenu.hidden = true;
+      downloadMenuButton.setAttribute('aria-expanded', 'false');
+    }
+
+    function openDownloadMenu() {
+      if (downloadBusy) return;
+      updateDownloadMenu();
+      downloadMenu.hidden = false;
+      downloadMenuButton.setAttribute('aria-expanded', 'true');
+    }
+
+    async function downloadGame(game) {
+      if (downloadBusy) return;
+      setDownloadBusy(true, 'Preparing…');
+      try {
+        const files = (await getGameFiles(game)).slice();
+        const JSZip = await loadZipLibrary();
+        const zip = new JSZip();
+        let completed = 0;
+        let next = 0;
+        const failed = [];
+        downloadMenuButton.textContent = 'Preparing 0/' + files.length;
+        async function worker() {
+          while (next < files.length) {
+            const index = next++;
+            const item = files[index];
+            try {
+              const data = await fetchGameAssetBuffer(game, item.path);
+              zip.file(item.path, data);
+            } catch (error) {
+              failed.push(item.path + ' (' + error.message + ')');
+            }
+            completed++;
+            downloadMenuButton.textContent = 'Files ' + completed + '/' + files.length;
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(5, files.length) }, () => worker()));
+        if (failed.length) throw new Error(failed.length + ' file(s) could not be downloaded. First: ' + failed[0]);
+        downloadMenuButton.textContent = 'Building ZIP…';
+        const blob = await zip.generateAsync(
+          { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } },
+          progress => { downloadMenuButton.textContent = 'Zipping ' + Math.round(progress.percent) + '%'; }
+        );
+        offlineTools.downloadBlob(blob, offlineTools.safeFilename(game.folder) + '.zip');
+        setStatus('Downloaded ' + game.title + ' (' + files.length + ' files).');
+      } catch (error) {
+        console.error('Game download failed:', error);
+        alert('Could not download ' + game.title + ': ' + error.message);
+      } finally {
+        setDownloadBusy(false);
+      }
+    }
+
+    async function downloadSingleFile(game) {
+      if (downloadBusy) return;
+      setDownloadBusy(true, 'Packing…');
+      try {
+        const files = await getGameFiles(game);
+        const entry = htmlSelector.value || activeHtml || game.htmlFiles[0] || 'index.html';
+        const baseUrl = gameFilesRoot(game) + encodePath(game.folder) + '/';
+        const blob = await offlineTools.buildSingleFile({
+          game,
+          files,
+          entryFile: entry,
+          baseUrl,
+          fetchFile: path => fetchGameAssetBuffer(game, path),
+          onProgress: (done, total, phase) => {
+            downloadMenuButton.textContent = phase + ' ' + done + '/' + total;
+          }
+        });
+        offlineTools.downloadBlob(blob, offlineTools.safeFilename(game.folder) + '.html');
+        setStatus('Downloaded ' + game.title + ' as one HTML file.');
+      } catch (error) {
+        console.error('Single-file game download failed:', error);
+        alert('Could not pack ' + game.title + ' into one HTML file: ' + error.message);
+      } finally {
+        setDownloadBusy(false);
+      }
+    }
+
+    async function saveOfflineGame(game) {
+      if (downloadBusy) return;
+      if (!offlineTools || !offlineTools.isSupported()) {
+        alert('This browser does not support IndexedDB offline play.');
+        return;
+      }
+      setDownloadBusy(true, 'Checking size…');
+      try {
+        const files = await getGameFiles(game);
+        const totalBytes = files.reduce((sum, item) => sum + (Number(item && item.size) || 0), 0);
+        if (totalBytes > 500 * 1024 * 1024) {
+          const sizeGb = (totalBytes / 1024 / 1024 / 1024).toFixed(2);
+          const ok = confirm(game.title + ' is about ' + sizeGb + ' GB. Saving it to IndexedDB may use a lot of disk space or fail. Continue?');
+          if (!ok) return;
+        }
+        downloadMenuButton.textContent = 'Opening offline storage…';
+        await offlineTools.ensureWorker();
+        const result = await offlineTools.saveGame({
+          game,
+          files,
+          fetchFile: path => fetchGameAssetBuffer(game, path),
+          onProgress: (done, total) => {
+            downloadMenuButton.textContent = 'Saving ' + done + '/' + total;
+          }
+        });
+        offlineGames.add(game.folder);
+        updateDownloadMenu();
+        alert('Saved ' + game.title + ' for offline play (' + result.fileCount + ' files).');
+        if (activeGame && activeGame.folder === game.folder && viewer.classList.contains('is-open')) loadActiveHtml();
+      } catch (error) {
+        console.error('Offline game save failed:', error);
+        alert('Could not save ' + game.title + ' for offline play: ' + error.message);
+      } finally {
+        setDownloadBusy(false);
+      }
+    }
+
+    async function removeOfflineCopy(game) {
+      if (!confirm('Remove the offline copy of ' + game.title + ' from IndexedDB?')) return;
+      setDownloadBusy(true, 'Removing offline copy…');
+      try {
+        await offlineTools.removeGame(game.folder);
+        offlineGames.delete(game.folder);
+        updateDownloadMenu();
+        if (activeGame && activeGame.folder === game.folder && viewer.classList.contains('is-open')) loadActiveHtml();
+        alert('Removed the offline copy of ' + game.title + '.');
+      } catch (error) {
+        console.error('Could not remove offline copy:', error);
+        alert('Could not remove the offline copy of ' + game.title + ': ' + error.message);
+      } finally {
+        setDownloadBusy(false);
+      }
+    }
+
+    function openOfflineGame(game) {
+      if (!game || !offlineGames.has(game.folder)) return;
+      const file = htmlSelector.value || activeHtml || game.htmlFiles[0] || 'index.html';
+      const url = offlineTools.offlineUrl(game.folder, file);
+      const popup = window.open('about:blank', '_blank');
+      if (!popup) {
+        setStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
+        return;
+      }
+      try { popup.opener = null; } catch (_) {}
+      offlineTools.ensureWorker()
+        .then(() => offlineTools.waitForController())
+        .then(() => {
+          try { popup.location.replace(url); } catch (_) {}
+          recordRecentlyPlayed(game);
+          setStatus('Opened offline copy of ' + game.title + '.');
+        })
+        .catch(error => {
+          try { popup.close(); } catch (_) {}
+          alert('Could not open the offline copy of ' + game.title + ': ' + error.message);
+        });
+    }
+
+    async function runDownloadAction(action) {
+      const game = activeGame;
+      if (!game || downloadBusy) return;
+      if (action === 'playOffline') { openOfflineGame(game); return; }
+      if (action === 'removeOffline') { await removeOfflineCopy(game); return; }
+      if (proxyGameRoot(game)) {
+        alert('Downloads are not available for proxied games.');
+        return;
+      }
+      if (action === 'zip') await downloadGame(game);
+      else if (action === 'single') await downloadSingleFile(game);
+      else if (action === 'offline') await saveOfflineGame(game);
+    }
+
+    async function loadGames(forceRefresh = false) {
+      if (isLoading) return;
+      isLoading = true;
+      const cached = gameStore.readCatalogCache();
+      const proxyGames = await fetchProxyGames();
+
+      if (cached && Array.isArray(cached.games) && cached.games.length) {
+        games = mergeProxyGames(cached.games.filter(isDisplayableGame), proxyGames);
+        applySearch();
+      }
+
+      setStatus('Loading the game catalog…');
+      if (!cached || !Array.isArray(cached.games)) totalElement.textContent = 'Loading…';
+      try {
+        let data = null;
+        let lastCatalogError = null;
+        for (const catalogUrl of CATALOG_URLS) {
+          try {
+            const response = await fetch(catalogUrl, {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('The game catalog returned HTTP ' + response.status + '.');
+            const parsed = await response.json();
+            if (!parsed || !Array.isArray(parsed.games)) {
+              throw new Error('The game catalog did not contain a valid game list.');
+            }
+            data = parsed;
+            break;
+          } catch (error) {
+            lastCatalogError = error;
+          }
+        }
+        if (!data) throw lastCatalogError || new Error('The game catalog is unavailable.');
+
+        const catalogGames = data.games
+          .filter(isDisplayableGame)
+          .map(game => {
+            const title = typeof game.title === 'string' && game.title
+              ? game.title : humanizeFolder(game.folder);
+            return {
+              ...game,
+              title,
+              htmlFiles: Array.isArray(game.htmlFiles) && game.htmlFiles.length
+                ? game.htmlFiles : ['index.html'],
+              coverPath: typeof game.coverPath === 'string' ? game.coverPath : '',
+              coverManifestKnown: game.coverManifestKnown === true,
+              searchText: typeof game.searchText === 'string'
+                ? game.searchText.toLowerCase()
+                : (game.folder + ' ' + title).toLowerCase()
+            };
+          });
+        games = mergeProxyGames(catalogGames, proxyGames);
+
+        const compactGames = catalogGames.map(({ files, ...game }) => game);
+        if (!gameStore.writeCatalogCache({ savedAt: Date.now(), games: compactGames })) {
+          console.warn('Game list loaded, but could not cache it.');
+        }
+
+        applySearch();
+        setStatus('');
+        openGameFromAddress();
+      } catch (error) {
+        console.error('Game catalog load failed:', error);
+        if (cached && Array.isArray(cached.games) && cached.games.length) {
+          games = mergeProxyGames(cached.games.filter(isDisplayableGame), proxyGames);
+          applySearch();
+          setStatus('Could not refresh the game catalog (' + error.message + '). Showing the saved game list; covers and game files still load from the CDN part Workers.');
+          openGameFromAddress();
+        } else {
+          games = mergeProxyGames([], proxyGames);
+          applySearch();
+          renderGames();
+          setStatus('Could not load the game catalog: ' + error.message);
+        }
+      } finally {
+        isLoading = false;
+      }
+    }
+
+    function setHtmlChoices(game) {
+      htmlSelector.replaceChildren();
+      game.htmlFiles.forEach(file => {
+        const option = document.createElement('option');
+        option.value = file;
+        option.textContent = file;
+        htmlSelector.appendChild(option);
+      });
+      htmlSelector.disabled = false;
+      htmlSelector.title = game.htmlFiles.length > 1
+        ? 'Choose which HTML file to play for this game'
+        : 'This game has one entry point: index.html';
+      htmlSelector.value = game.htmlFiles[0] || 'index.html';
+    }
+
+    function isCrossOriginUrl(url) {
+      try { return new URL(url, window.location.href).origin !== window.location.origin; }
+      catch (_) { return false; }
+    }
+
+    function needsIsolation(game) {
+      return !!(game && game.folder === 'Morrowind');
+    }
+
+    function setCredentiallessFor(frame, url, game) {
+      const needsFallback = window.crossOriginIsolated && isCrossOriginUrl(url) && !needsIsolation(game);
+      if (needsFallback) frame.setAttribute('credentialless', '');
+      else frame.removeAttribute('credentialless');
+    }
+
+    function createGameFrame() {
+      const oldFrame = document.getElementById('gameFrame');
+      if (oldFrame) oldFrame.remove();
+      const frame = document.createElement('iframe');
+      frame.id = 'gameFrame';
+      frame.title = activeGame ? activeGame.title : 'Selected game';
+      frame.allow = 'cross-origin-isolated; autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
+      gameFrameContainer.appendChild(frame);
+      return frame;
+    }
+
+    async function getGameTarget(game, file) {
+      if (offlineTools && offlineGames.has(game.folder)) {
+        try {
+          await offlineTools.ensureWorker();
+          await offlineTools.waitForController();
+          return { url: offlineTools.offlineUrl(game.folder, file), offline: true };
+        } catch (error) {
+          console.warn('Could not use the offline copy of ' + game.title + ':', error);
+        }
+      }
+      if (!proxyGameRoot(game)) await resolveGameRoot(game);
+      let url;
+      if (proxyGameRoot(game)) url = gameUrl(game, file);
+      else if (gameAccessMode === 'anura') url = gameProxyPageUrl(game, file);
+      else url = gameUrl(game, file);
+      return { url, offline: false };
+    }
+
+    async function loadActiveHtml() {
+      if (!activeGame) return;
+      const game = activeGame;
+      activeHtml = htmlSelector.value || 'index.html';
+      updateGameAddress(game, activeHtml);
+      const token = ++activeLoadToken;
+      let target;
+      try {
+        target = await getGameTarget(game, activeHtml);
+      } catch (error) {
+        console.error('Could not resolve the game address:', error);
+        return;
+      }
+      if (token !== activeLoadToken || activeGame !== game) return;
+      viewerTitle.textContent = game.title + (target.offline ? ' · offline' : '');
+      const frame = createGameFrame();
+      setCredentiallessFor(frame, target.url, game);
+      frame.src = target.url;
+    }
+
+    function updateGameAddress(game, htmlFile) {
+      const url = new URL(window.location.href);
+      if (game) {
+        url.searchParams.set('game', game.folder);
+        if (htmlFile && htmlFile !== 'index.html') url.searchParams.set('file', htmlFile);
+        else url.searchParams.delete('file');
+      } else {
+        url.searchParams.delete('game');
+        url.searchParams.delete('file');
+      }
+      // one history entry per page, not per game launch
+      window.history.replaceState({ ...(window.history.state || {}), activeGame: game ? game.folder : null }, '', url.pathname + url.search + url.hash);
+    }
+
+    function openGameFromAddress() {
+      if (restoredGameFromAddress) return;
+      const params = new URLSearchParams(window.location.search);
+      const folder = params.get('game');
+      if (!folder) return;
+      const game = games.find(item => item.folder === folder);
+      if (!game) return;
+      restoredGameFromAddress = true;
+      openGame(game, params.get('file'));
+    }
+
+    function navigateForIsolation(game, requestedFile) {
+      const url = new URL(window.location.href);
+      if (game) {
+        url.searchParams.set('game', game.folder);
+        if (requestedFile && requestedFile !== 'index.html') url.searchParams.set('file', requestedFile);
+        else url.searchParams.delete('file');
+      } else {
+        url.searchParams.delete('game');
+        url.searchParams.delete('file');
+      }
+      window.location.assign(url.pathname + url.search + url.hash);
+    }
+
+    async function openGame(game, requestedFile) {
+      const requestedHtml = requestedFile && game.htmlFiles.includes(requestedFile)
+        ? requestedFile
+        : (game.htmlFiles[0] || 'index.html');
+
+      // Morrowind needs SharedArrayBuffer, but other CDN games must load without the
+      // isolated page so their browser storage is not temporary.
+      if (needsIsolation(game) !== window.crossOriginIsolated) {
+        navigateForIsolation(game, requestedHtml);
+        return;
+      }
+
+      // external-launch entries open straight from their cdn url
+      if (game.externalLaunch === true) {
+        await resolveGameRoot(game);
+        openGameTarget(
+          gameAssetUrl(game, requestedHtml),
+          game,
+          'Opened ' + game.title + ' from the Part 5 CDN.'
+        );
+        return;
+      }
+
+      recordRecentlyPlayed(game);
+      activeGame = game;
+      window.HummingSuggestedGames?.update(game);
+      activeHtml = requestedHtml;
+      viewerTitle.textContent = game.title;
+      setHtmlChoices(game);
+      if (requestedFile && game.htmlFiles.includes(requestedFile)) {
+        htmlSelector.value = requestedFile;
+        activeHtml = requestedFile;
+      }
+      updateGameAddress(game, activeHtml);
+      applySearch();
+      updateDownloadMenu();
+      closeDownloadMenu();
+      document.body.classList.add('game-viewer-open');
+      window.HBMovingBackgrounds?.pause?.();
+      viewer.classList.add('is-open');
+      viewer.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      loadActiveHtml();
+      document.getElementById('closeGame').focus();
+    }
+
+    async function openGameInNewTab() {
+      if (!activeGame) return;
+      const game = activeGame;
+      const file = htmlSelector.value || activeHtml || 'index.html';
+      try {
+        const target = await getGameTarget(game, file);
+        if (activeGame !== game) return;
+        const successMessage = target.offline
+          ? 'Opened offline copy of ' + game.title + ' in a new tab.'
+          : proxyGameRoot(game)
+            ? 'Opened ' + game.title + ' through its dedicated proxy worker.'
+            : gameAccessMode === 'anura'
+              ? 'Opened ' + game.title + ' in the Anura game proxy.'
+              : 'Opened ' + game.title + ' directly from its CDN part.';
+        openGameTarget(target.url, null, successMessage);
+      } catch (error) {
+        setStatus('Could not open ' + game.title + ': ' + error.message);
+      }
+    }
+
+    function writeAboutBlankGame(popup, game, targetUrl) {
+      const doc = popup.document;
+      doc.documentElement.lang = 'en';
+      doc.head.replaceChildren();
+      const charset = doc.createElement('meta');
+      charset.setAttribute('charset', 'utf-8');
+      const viewport = doc.createElement('meta');
+      viewport.name = 'viewport';
+      viewport.content = 'width=device-width,initial-scale=1';
+      const style = doc.createElement('style');
+      style.textContent = 'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{display:block;width:100%;height:100%;border:0;background:#000}';
+      doc.head.append(charset, viewport, style);
+      doc.title = game.title;
+      doc.body.replaceChildren();
+      const frame = doc.createElement('iframe');
+      frame.title = game.title;
+      frame.allow = 'autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
+      frame.setAttribute('allowfullscreen', '');
+      let popupIsolated = false;
+      try { popupIsolated = !!popup.crossOriginIsolated; } catch (_) {}
+      if (popupIsolated && isCrossOriginUrl(targetUrl) && !needsIsolation(game)) frame.setAttribute('credentialless', '');
+      frame.src = targetUrl;
+      doc.body.appendChild(frame);
+    }
+
+    async function openGameInAboutBlankTab() {
+      if (!activeGame) return;
+      const game = activeGame;
+      const file = htmlSelector.value || activeHtml || 'index.html';
+      const popup = window.open('about:blank', '_blank');
+      if (!popup) {
+        setStatus('The browser blocked the new tab. Allow pop-ups for this site and try again.');
+        return;
+      }
+      try {
+        const target = await getGameTarget(game, file);
+        if (popup.closed) return;
+        writeAboutBlankGame(popup, game, target.url);
+      } catch (error) {
+        console.error('Could not open game in about:blank:', error);
+        try {
+          popup.document.title = game.title;
+          popup.document.body.textContent = 'Could not open ' + game.title + ': ' + error.message;
+        } catch (_) {}
+      }
+      try { popup.opener = null; } catch (_) {}
+    }
+
+    function closeGame() {
+      if (window.crossOriginIsolated) {
+        navigateForIsolation(null, null);
+        return;
+      }
+      updateGameAddress(null);
+      closeDownloadMenu();
+      viewer.classList.remove('is-open');
+      viewer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('game-viewer-open');
+      document.body.style.overflow = '';
+      activeGame = null;
+      window.HummingSuggestedGames?.clear?.();
+      activeLoadToken++;
+      updateDownloadMenu();
+      const frame = document.getElementById('gameFrame');
+      if (frame) {
+        frame.src = 'about:blank';
+        frame.remove();
+      }
+      htmlSelector.replaceChildren();
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'HTML file — open a game first';
+      htmlSelector.appendChild(option);
+      htmlSelector.disabled = true;
+      htmlSelector.title = 'Choose a game first';
+      window.HBMovingBackgrounds?.resume?.();
+    }
+
+
+    if (gameAccessModeSelect) {
+      gameAccessModeSelect.addEventListener('change', () => {
+        gameAccessMode = gameAccessModeSelect.value === 'anura' ? 'anura' : 'direct';
+        gameStore.writeAccessMode(gameAccessMode);
+        if (activeGame) loadActiveHtml();
+      });
+    }
+
+    document.getElementById('refreshGames').addEventListener('click', () => loadGames(true));
+    let searchDebounceTimer = null;
+
+    function runGameSearch() {
+      activeSearchQuery = searchBar.value.trim().toLowerCase();
+      applySearch();
+    }
+
+    // wait for typing to stop before filtering
+    searchBar.addEventListener('input', () => {
+      if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDebounceTimer = null;
+        runGameSearch();
+      }, 500);
+    });
+
+    // enter and the search button skip the typing delay
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (searchDebounceTimer !== null) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+      }
+      runGameSearch();
+    });
+    sortSelect.addEventListener('change', () => {
+      sortMode = sortSelect.value || 'featured';
+      applySearch();
+    });
+    function syncRecentGamesPreference() {
+      const nextValue = loadShowRecentlyPlayedSetting();
+      if (nextValue === showRecentlyPlayedGames) return;
+      showRecentlyPlayedGames = nextValue;
+      renderGames();
+    }
+    window.addEventListener('hummingbird-settings-updated', event => {
+      showRecentlyPlayedGames = event.detail?.showRecentlyPlayed === true;
+      renderGames();
+    });
+    window.addEventListener('storage', event => {
+      if (event.key === SITE_SETTINGS_KEY) syncRecentGamesPreference();
+    });
+    searchBar.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && searchBar.value) {
+        searchBar.value = '';
+        if (searchDebounceTimer !== null) {
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = null;
+        }
+        activeSearchQuery = '';
+        applySearch();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const editing = target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (event.key === '/' && !editing && !viewer.classList.contains('is-open')) {
+        event.preventDefault();
+        searchBar.focus();
+      }
+    });
+    let autoLoadBusy = false;
+    let scrollCheckFrame = 0;
+
+    function loadNextGamesPage() {
+      if (autoLoadBusy || currentLimit >= visibleGames.length) return;
+      autoLoadBusy = true;
+      currentLimit = Math.min(currentLimit + PAGE_SIZE, visibleGames.length);
+      renderGames();
+      requestAnimationFrame(() => {
+        autoLoadBusy = false;
+        checkGamesBottom();
+      });
+    }
+
+    function checkGamesBottom() {
+      if (scrollCheckFrame) return;
+      scrollCheckFrame = requestAnimationFrame(() => {
+        scrollCheckFrame = 0;
+        if (autoLoadBusy || pagination.hidden || currentLimit >= visibleGames.length) return;
+        const documentHeight = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight
+        );
+        const distanceToBottom = documentHeight - (window.scrollY + window.innerHeight);
+        if (distanceToBottom <= 100) loadNextGamesPage();
+      });
+    }
+
+    loadMoreButton.addEventListener('click', loadNextGamesPage);
+    window.addEventListener('scroll', checkGamesBottom, { passive: true });
+    window.addEventListener('resize', checkGamesBottom);
+    htmlSelector.addEventListener('change', loadActiveHtml);
+    document.getElementById('closeGame').addEventListener('click', closeGame);
+    document.getElementById('aboutBlankGame').addEventListener('click', openGameInNewTab);
+    aboutBlankTabButton.addEventListener('click', openGameInAboutBlankTab);
+    downloadMenuButton.addEventListener('click', event => {
+      event.stopPropagation();
+      if (downloadMenu.hidden) openDownloadMenu();
+      else closeDownloadMenu();
+    });
+    downloadMenu.addEventListener('click', event => {
+      const item = event.target.closest('[data-download-action]');
+      if (!item || item.disabled) return;
+      event.stopPropagation();
+      closeDownloadMenu();
+      void runDownloadAction(item.dataset.downloadAction);
+    });
+    document.addEventListener('click', event => {
+      if (!downloadMenu.hidden && !event.target.closest('.game-action-menu-wrap')) closeDownloadMenu();
+    });
+    viewer.addEventListener('click', event => { if (event.target === viewer) closeGame(); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !downloadMenu.hidden) {
+        closeDownloadMenu();
+        return;
+      }
+      if (event.key === 'Escape' && viewer.classList.contains('is-open')) closeGame();
+    });
+
+    async function loadOfflineState() {
+      if (!offlineTools) return;
+      try {
+        const folders = await offlineTools.loadSavedFolders();
+        folders.forEach(folder => offlineGames.add(folder));
+        updateDownloadMenu();
+        if (activeGame && viewer.classList.contains('is-open')) loadActiveHtml();
+      } catch (error) {
+        console.warn('Could not read offline games:', error);
+      }
+      try {
+        await offlineTools.ensureWorker();
+        await offlineTools.waitForController();
+      } catch (error) {
+        console.warn('Offline play is unavailable:', error);
+      }
+    }
+
+    window.HummingGamesViewer = {
+      openGame: game => openGame(game),
+      getGames: () => games,
+      hasFeatured: folder => featuredRank.has(folder),
+      featuredRankOf: folder => featuredRank.has(folder) ? featuredRank.get(folder) : 9999,
+      coverUrls(game) {
+        const urls = [];
+        if (typeof game.coverUrl === 'string' && game.coverUrl.trim()) urls.push(game.coverUrl.trim());
+        const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
+        if (!urls.length && !(game.coverManifestKnown === true && !declaredCoverPath) && !proxyGameRoot(game)) {
+          const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
+          gamePartRoots(game).forEach(root => urls.push(root + encodePath(coverPath)));
+        }
+        return urls;
+      }
+    };
+
+    const initialQuery = new URLSearchParams(window.location.search).get('q') || '';
+    searchBar.value = initialQuery;
+    activeSearchQuery = initialQuery.trim().toLowerCase();
+    void loadOfflineState();
+    loadGames(false);
+  })();
+  </script>
+<script>
+/* Suggested games (inlined) */
+// Suggested games: builds the "Suggested games" strip inside the game viewer.
+(function () {
+  'use strict';
+
+  const viewerApi = window.HummingGamesViewer;
+  const section = document.getElementById('suggestedGames');
+  const list = document.getElementById('suggestedGamesList');
+  if (!viewerApi || !section || !list) return;
+
+
+
+  const STOP_WORDS = new Set(('a an the of and or in on to for with at by from as is it be are was were this that these those my your you me i we us they he she his her its our their vs versus game games play free online web html5 browser unblocked official site full edition remastered remaster remake classic redux deluxe definitive version demo beta alpha update mod mods part vol volume episode chapter phase 3d 2d time life evil crazy ii iii iv vi vii viii ix xi xii xiii').split(' '));
+
+  const ROMAN = new Set(['ii', 'iii', 'iv', 'vi', 'vii', 'viii', 'ix', 'xi', 'xii', 'xiii', 'xiv', 'xv']);
+
+  const FRANCHISE_TAGS = [
+    ['gta', /\bgta\b|\bgrand theft auto\b/],
+    ['fnaf', /\bfnaf\b|\bfive nights\b|\bfreddy|\bfazbear|\bfrickbears\b|\bwinston s\b|\bultimate custom night\b|\binto the pit\b|\bcandy s\b/],
+    ['fnf', /\bfnf\b|\bfriday night funkin\b|\bfunkin\b|\bfriday night flashing\b/],
+    ['mario', /\bmario\b|\bluigi\b|\byoshi\b|\bwario\b/],
+    ['sonic', /\bsonic\b/],
+    ['pokemon', /\bpokemon\b/],
+    ['zelda', /\bzelda\b/],
+    ['minecraft', /\bminecraft\b|\beaglercraft\b|\bclassicube\b/],
+    ['undertale', /\bundertale\b|\bdeltarune\b|\bdeltatraveler\b|\boutertale\b/],
+    ['touhou', /\btouhou\b/],
+    ['castlevania', /\bcastlevania\b/],
+    ['metroid', /\bmetroid\b/],
+    ['doom', /\bdoom\b/],
+    ['quake', /\bquake\b/],
+    ['residentevil', /\bresident evil\b/],
+    ['nfs', /\bneed for speed\b/],
+    ['papa', /\bpapa\b/],
+    ['baldi', /\bbaldi\b|\braldi\b/],
+    ['granny', /\bgranny\b/],
+    ['fears', /\bfears to fathom\b/],
+    ['pvz', /\bplants vs zombies\b|\bpvz\b/],
+    ['halflife', /\bhalf life\b/],
+    ['counterstrike', /\bcounter strike\b/],
+    ['tf2', /\bteam fortress\b/],
+    ['smash', /\bsmash bros\b|\bsmash flash\b|\bsuper smash\b/],
+    ['spongebob', /\bspongebob\b/],
+    ['riddleschool', /\briddle (school|transfer)\b/],
+    ['fancypants', /\bfancy pants\b/],
+    ['redball', /\bred ball\b/],
+    ['dadish', /\bdadish\b/],
+    ['vex', /\bvex\b/],
+    ['wheely', /\bwheely\b/],
+    ['hobo', /\bhobo\b/],
+    ['ducklife', /\bduck life\b/],
+    ['cuttherope', /\bcut the rope\b/],
+    ['fireboy', /\bfireboy\b/],
+    ['badicecream', /\bbad ice cream\b/],
+    ['bloons', /\bbloons\b/],
+    ['gunmayhem', /\bgun mayhem\b/],
+    ['motocross', /\bmoto x3m\b/],
+    ['hollowknight', /\bhollow knight\b/],
+    ['celeste', /\bceleste\b/],
+    ['pizzatower', /\bpizza tower\b/],
+    ['kindergarten', /\bkindergarten\b/],
+    ['fearhunger', /\bfear hunger\b/],
+    ['endoparasitic', /\bendoparasitic\b/],
+    ['oneshot', /\boneshot\b|\bone shot\b/],
+    ['timeshooter', /\btime shooter\b/],
+    ['escaperoad', /\bescape road\b/],
+    ['onewayticket', /\bone way ticket\b/],
+    ['moto', /\bmoto\b/],
+    ['daveandbambi', /\bdave and bambi\b/],
+    ['valve', /\bhalf life\b|\bcounter strike\b|\bteam fortress\b|\bportal\b/],
+    ['retroshooter', /\bdoom\b|\bquake\b|\bwolfenstein\b|\bultrakill\b/],
+    ['fearsim', /\bfears to fathom\b/],
+    ['gorillatag', /\bgorilla tag\b/]
+  ];
+
+  const GENRE_TAGS = [
+    ['platformer', /\bceleste\b|\bmeatboy\b|\bhollow knight\b|\bcuphead\b|\bpizza tower\b|\bfancy pants\b|\bdadish\b|\bred ball\b|\bmario\b|\bsonic\b|\bkirby\b|\bmetroid\b|\bcastlevania\b|\bshovel\b|\brayman\b|\bspyro\b|\bcrash bandicoot\b|\bgeometry dash\b|\bvex\b|\bi wanna be the guy\b|\bhardest game\b|\bfireboy\b|\bpiku\b|\bantonblast\b|\bmega man\b|\bdonkey kong\b|\bjelly mario\b|\bdoodle jump\b|\bbit planes\b|\bpico\b|\bpeaks of yore\b|\bdreadhead\b|\bwall crawler\b|\bstickman hook\b|\bovo\b|\bworlds hardest\b/],
+    ['metroidvania', /\bhollow knight\b|\bmetroid\b|\bcastlevania\b|\bcave story\b|\bdead cells\b/],
+    ['roguelike', /\brogue\b|\bbinding of isaac\b|\bbinding of issac\b|\bbrotato\b|\bdead cells\b|\bspelunky\b|\bvampire survivors\b|\bminutes till dawn\b|\binscryption\b|\bclover pit\b|\brisk of rain\b/],
+    ['survivors', /\bminutes till dawn\b|\bvampire survivors\b|\bbrotato\b|\bsurvivor io\b|\bsurvivors\b/],
+    ['horror', /\bfnaf\b|\bfive nights\b|\bgranny\b|\bslender|\bfears to fathom\b|\bsally face\b|\bbendy\b|\bamanda the adventurer\b|\bbackrooms\b|\bgarten of banban\b|\btattletail\b|\bfear hunger\b|\bsilent hill\b|\bresident evil\b|\bhorror\b|\bscary\b|\bscp\b|\blethal company\b|\biron lung\b|\bmiside\b|\bneedy streamer\b|\byandere\b|\bdead plate\b|\bcasualties unknown\b|\bman in the window\b|\bshift at midnight\b|\blook outside\b|\bcaseoh\b|\barthur s nightmare\b|\bbad parenting\b|\bendoparasitic\b|\bside effects\b|\bgod s flesh\b|\blittle runmo\b|\bwounded summer baby\b|\bhappy sheepies\b|\bslendytubbies\b|\bclass of 09\b|\bmilk inside\b|\bmilk outside\b|\bpacman horror\b|\bshrek s hotel\b|\bhungry lamu\b|\bjoy of creation\b|\bsprunki\b|\bpibby\b|\bspooky\b|\bhalloween\b|\bomori\b|\bendroll\b|\bdark room\b|\braldi\b|\bcrackhouse\b|\bepstein\b/],
+    ['rhythm', /\bfriday night funkin\b|\bfnf\b|\bfunkin\b|\brhythm\b|\bdance of fire\b|\bosu\b|\bbeatblock\b|\bparappa\b|\bvib ribbin\b|\bum jammer\b|\bjust shapes\b|\bmagic tiles\b|\bgeometry dash\b/],
+    ['shooter', /\bdoom\b|\bquake\b|\bwolfenstein\b|\bcounter strike\b|\bhalf life\b|\bteam fortress\b|\bravenfield\b|\brecoil\b|\bpixel gun\b|\btime shooter\b|\b10 bullets\b|\bnazi zombies\b|\bshoot|\bsuperhot\b|\bultrakill\b|\bcall of duty\b|\bbattlefield\b|\bhalo\b|\bportal\b|\btitanfall\b|\boverwatch\b|\bfortnite\b|\bkrunker\b|\bblockpost\b|\bgetaway shooter\b|\bstickman and guns\b|\bcamouflage and sniper\b|\bgun clone\b|\bgun runner\b|\bgunspin\b|\brooftop snipers\b|\brobot invasion\b|\bweapon craft\b|\bweapon upgrade\b/],
+    ['sandbox', /\bminecraft\b|\beaglercraft\b|\bclassicube\b|\bsandboxels\b|\bsandspiel\b|\bpeople playground\b|\bmelon playground\b|\bworld box\b|\bterraria\b|\bhypper sandbox\b|\bragdoll\b|\bmutilate a doll\b|\bsolar smash\b|\bworldbox\b/],
+    ['racing', /\bneed for speed\b|\bracing\b|\bracer\b|\brace\b|\bdrift\b|\brally\b|\bkart\b|\bmadalin\b|\bpolytrack\b|\bpoly track\b|\bhill climb\b|\btraffic\b|\bcar\b|\bcars\b|\bparking\b|\bhighway\b|\boffroad\b|\bbmx\b|\bbike\b|\bspeed stars\b|\bhexgl\b|\bslowroads\b|\bf zero\b|\bsuper star car\b|\bescape road\b|\bcrazy grand prix\b|\bcool cars\b|\bcrush cars\b|\bdestroy the car\b|\btug of war with cars\b|\bsnow rider\b|\bmoto x3m\b|\bduck life\b|\bvex x3m\b|\brocket league\b/],
+    ['sports', /\bsoccer\b|\bfootball\b|\bbasketball\b|\bbasket\b|\bbaseball\b|\bbowl\b|\btennis\b|\bgolf\b|\bhockey\b|\bfifa\b|\bnba\b|\bnfl\b|\bwwe\b|\bwrestling\b|\bboxing\b|\bufc\b|\bvolley\b|\bpool\b|\bbilliards\b|\bsports\b|\brocket goal\b|\bfc 25\b|\bmadden\b|\brocket league\b/],
+    ['fighting', /\bmortal kombat\b|\bstreet fighter\b|\bsmash\b|\btekken\b|\bnewgrounds rumble\b|\bfighter\b|\bfight ragdoll\b|\bstickman duel\b|\bstickman kombat\b|\bsupreme duelist\b|\bjojo\b|\bmarvel vs capcom\b|\bswordfight\b|\bgladihoppers\b|\bdraw joust\b|\bboxing\b|\bwrestling\b|\bsouls\b/],
+    ['puzzle', /\b2048\b|\btetris\b|\bsudoku\b|\bminesweeper\b|\bchess\b|\bmahjong\b|\bsolitaire\b|\bcrossword\b|\bwordle\b|\bmatch\b|\bmerge\b|\bsort\b|\bblock\b|\bpuzzle\b|\bquiz\b|\bsuika\b|\bsandtris\b|\bhextris\b|\bportal\b|\bpeggle\b|\bplinko\b|\bcut the rope\b|\btrivia\b|\btic tac toe\b|\bbreaklock\b|\bplease dont touch\b|\bscribblenauts\b|\btiletopia\b|\bimpossible quiz\b|\bshapez\b|\bcell machine\b|\bcolor\b|\bbreakout\b|\bpeaks of yore\b|\bstack\b|\bbloxorz\b|\bfruit merge\b|\btriple match\b|\bblock blast\b|\broom sort\b|\bwater sort\b/],
+    ['idle', /\bidle\b|\bclicker\b|\bcapitalist\b|\bmr mine\b|\bdogeminer\b|\bclicker heroes\b|\bcookie clicker\b|\bspacebar clicker\b/],
+    ['simulation', /\bsimulator\b|\btycoon\b|\bpapa\b|\bcooking\b|\bkitchen\b|\brestaurant\b|\bsupermarket\b|\bshop\b|\bfarm\b|\bempire\b|\bpizzatron\b|\bpottery\b|\bmonkey mart\b|\btasty pastry\b|\bcooking mama\b|\bclothing shop\b|\bmake a superb/],
+    ['towerdefense', /\bbloons\b|\btower defense\b|\btd\b|\bcity defense\b|\broyal towers\b/],
+    ['story', /\bace attorney\b|\bphoenix wright\b|\bapollo justice\b|\bmiles edgeworth\b|\bpapers please\b|\boneshot\b|\bone shot\b|\bomori\b|\byume nikki\b|\bendroll\b|\bclass of 09\b|\bmilk inside\b|\bmilk outside\b|\bneedy streamer\b|\bmiside\b|\binscryption\b|\bundertale\b|\bdeltarune\b|\boutertale\b|\bdeltatraveler\b|\bsally face\b|\bendacopia\b|\blook outside\b|\bin stars and time\b|\bserial experiments lain\b|\bfundamental paper\b|\bhelltaker\b|\bkindergarten\b|\boregon trail\b|\bsam max\b|\bdoki\b|\bwe become what we behold\b|\bwounded summer baby\b|\bstardew valley\b|\bthe final earth\b/],
+    ['openworld', /\bgta\b|\bgrand theft auto\b|\bhotline miami\b|\bpostal\b|\bravenfield\b|\bwatch dogs\b|\bsaints row\b|\bmafia\b|\bjust cause\b|\bamazing rope police\b|\bsleeping dogs\b/],
+    ['cardboard', /\bchess\b|\bmahjong\b|\bsolitaire\b|\bpoker\b|\bblackjack\b|\broulette\b|\btic tac toe\b|\bwordle\b|\btrivia\b|\bplinko\b/],
+    ['battleroyale', /\bbattle royale\b|\bfortzone\b/],
+    ['fnafspin', /\bfreddy|\bfazbear|\bcandy s\b|\bwinston s\b|\bfrickbears\b|\bultimate custom night\b|\binto the pit\b|\bjoy of creation\b|\bepstein\b/],
+    ['runner', /\brun \d|\bdeath run\b|\bdestiny run\b|\bkaji run\b|\brich run\b|\bmaze speedrun\b|\btunnel rush\b|\bslope\b|\bcluster rush\b|\bsnow rider\b|\bdreadhead\b|\bparkour\b|\bstickman boost\b|\bwall crawler\b|\bstickman hook\b|\bjetpack joyride\b|\bom nom run\b|\bcrossy road\b|\bdoodle jump\b|\bflappy\b|\bspeedrun\b|\bsubway\b/],
+    ['climbing', /getting over it|difficult game about climbing|peaks of yore|i wanna be the guy|hardest game|only level|jump king|stickman climb|\bclimb\b/],
+    ['arcade', /\bflappy\b|\bcrossy road\b|\bdoodle jump\b|\bjetpack joyride\b|\bfruit ninja\b|\bslice it all\b|\bsuika\b|\b2048\b|\btetris\b|\bstack\b|\bhelix\b|\bball blast\b|\bcolor match\b|\bmagic tiles\b|\bpou\b|\bpopcat\b|\bsushi roll\b|\bfruit merge\b|\bom nom\b|\bflappy dunk\b|\bcut the rope\b|\bbasket random\b|\bvolley random\b|\bgoogle snake\b|\bminesweeper\b|\bpacman\b|\bpac man\b|\bsolitaire\b|\bmahjong\b/],
+    ['slice', /\bslice\b|\bfruit ninja\b|\bsushi roll\b/],
+    ['choicesim', /bitlife|sort the court|oregon trail|plague inc|papers please/],
+    ['social', /among us|find the alien|\bmurder\b|gorilla tag|lethal company|justfall|hide n seek|fortzone/],
+    ['bike', /moto x3m|vex x3m|rigbmx|\bbmx\b|mountain bike|offroad mountain bike/],
+    ['stickman', /\bstickman\b|\bstick war\b|\bstick with it\b|\bstick slasher\b/],
+    ['physics', /\btelekinesis\b|\bhappy wheels\b|\bmutilate a doll\b|\bpeople playground\b|\bmelon playground\b|\bsolar smash\b|\bragdoll\b|\bsandboxels\b|\bsandspiel\b|\bworld box\b|\bhypper sandbox\b/]
+  ];
+
+  const CURATED = {
+    'GTA-San-Andreas': ['GTA-Vice-City', 'GTA 3', 'Ravenfield', 'Hotline Miami', 'Postal Play Free on the Web', 'Amazing Rope Police'],
+    'GTA-Vice-City': ['GTA-San-Andreas', 'GTA 3', 'Ravenfield', 'Hotline Miami', 'Postal Play Free on the Web', 'Amazing Rope Police'],
+    'GTA 3': ['GTA-San-Andreas', 'GTA-Vice-City', 'Ravenfield', 'Hotline Miami', 'Postal Play Free on the Web', 'Amazing Rope Police'],
+    'Celeste': ['Celeste Pico', 'Meatboy', 'Hollow Knight', 'Cuphead', 'Pizza Tower', 'Fancy Pants Adventure'],
+    'Celeste Pico': ['Celeste', 'Meatboy', 'Hollow Knight', 'Cuphead', 'Pizza Tower', 'Fancy Pants Adventure'],
+    '20 Minutes Till Dawn': ['10 Minutes Till Dawn', 'Vampire Survivors', 'Brotato', 'brotato Paws and Claws: Abyssal Terrors', 'The Binding of Isaac', 'Survivor.io'],
+    '10 Minutes Till Dawn': ['20 Minutes Till Dawn', 'Vampire Survivors', 'Brotato', 'brotato Paws and Claws: Abyssal Terrors', 'The Binding of Isaac', 'Survivor.io'],
+    'Brotato': ['brotato Paws and Claws: Abyssal Terrors', '20 Minutes Till Dawn', '10 Minutes Till Dawn', 'Vampire Survivors', 'The Binding of Isaac', 'Survivor.io'],
+    'brotato Paws and Claws: Abyssal Terrors': ['Brotato', '20 Minutes Till Dawn', '10 Minutes Till Dawn', 'Vampire Survivors', 'The Binding of Isaac', 'Survivor.io'],
+    'Vampire Survivors': ['20 Minutes Till Dawn', '10 Minutes Till Dawn', 'Brotato', 'brotato Paws and Claws: Abyssal Terrors', 'The Binding of Isaac', 'Survivor.io'],
+    'Undertale': ['Deltarune', 'Undertale Yellow', 'Undertale Last Breath', 'Outertale', 'Deltatraveler', 'Undertale Last Breath Phase 3'],
+    'Deltarune': ['Undertale', 'Deltatraveler', 'FNF_ Seeks Cool Deltarune', 'Outertale', 'Undertale Yellow', 'Undertale Last Breath'],
+    'Hollow Knight': ['Hollow Knight Silksong', 'Celeste', 'Metroid', 'Super Metroid Redux', 'Castlevania Aria of Sorrow', 'Cuphead'],
+    'Hollow Knight Silksong': ['Hollow Knight', 'Celeste', 'Metroid', 'Super Metroid Redux', 'Castlevania Aria of Sorrow', 'Cuphead'],
+    'Portal': ['Superhot', 'The Impossible Quiz', 'Please Dont Touch Anything', 'Scribblenauts', 'Inscryption', 'Sandtris'],
+    'People Playground': ['Melon Playground', 'Sandboxels', 'World Box', 'Sandspiel', 'Mutilate a Doll 2', 'Solar Smash'],
+    'R.E.P.O': ['Lethal Company', 'Backrooms', 'Iron Lung', 'SCP Containment Breach', 'Fears To Fathom', 'Slender'],
+    'The Legend of Zelda Ocarina of Time': ["The Legend of Zelda Majora's Mask", 'Super Mario 64', 'Super Mario 63', 'Ape Escape', 'Castlevania Aria of Sorrow', 'Super Metroid Redux'],
+    "The Legend of Zelda Majora's Mask": ['The Legend of Zelda Ocarina of Time', 'Super Mario 64', 'Super Mario 63', 'Ape Escape', 'Castlevania Aria of Sorrow', 'Super Metroid Redux'],
+    'Totally Accurate Battle Simulator (TABS)': ['Clash Of Vikings', 'Gladihoppers', 'Stick War Legacy', 'Age of War', 'War The Knights', 'Brawl Simulator 3D'],
+    'Getting Over It with Bennett Foddy': ['A Difficult Game About Climbing', 'Peaks of Yore', 'I Wanna Be The Guy', "The World's Hardest Game", 'This Is The Only Level', 'Dreadhead Parkour'],
+    'A Difficult Game About Climbing': ['Getting Over It with Bennett Foddy', 'Peaks of Yore', 'I Wanna Be The Guy', "The World's Hardest Game", 'This Is The Only Level', 'Dreadhead Parkour'],
+    'Among Us': ['Murder', 'Find the Alien', 'Gorilla Tag', 'Fortzone Battle Royale', 'JustFall.lol', 'Lethal Company'],
+    'BitLife': ['Sort the Court', 'The Oregon Trail', 'Plague Inc', 'Papers Please', 'Supermarket 3D', 'Monkey Mart'],
+    'Raft': ['Raft Wars', 'Raft Wars 2', 'Minecraft 1.21.4', 'Terraria', 'Eaglercraft 1.12.2 u3', 'People Playground'],
+    'Gorilla Tag': ['Tag', 'Among Us', 'Find the Alien', 'JustFall.lol', 'Fortzone Battle Royale', 'Lethal Company'],
+    'Slice It All': ['Fruit Ninja', 'Sushi Roll', 'Fruit Merge', 'Cut the Rope', 'Choppy Orc', 'Fork N Sausage'],
+    'Counter Strike 1.6': ['Half Life', 'Half Life Opposing Force', 'Team Fortress 2', 'Ravenfield', 'Recoil', 'Blockpost'],
+    'DOOM': ['DOOM II', 'Doom 3', 'Quake III Arena', 'Wolfenstein 3D', 'Ultrakill', 'Half Life'],
+    'DOOM II': ['DOOM', 'Doom 3', 'Quake III Arena', 'Wolfenstein 3D', 'Ultrakill', 'Half Life'],
+    'Doom 3': ['DOOM', 'DOOM II', 'Quake III Arena', 'Wolfenstein 3D', 'Ultrakill', 'Half Life'],
+    'Resident Evil': ['Resident Evil 2', 'Silent Hill', 'Fear & Hunger', 'Backrooms', 'Iron Lung', 'SCP Containment Breach']
+  };
+
+  function normalize(text) {
+    return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/['’]s\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function stem(token) {
+    if (token.length > 4 && token.endsWith('ies')) return token.slice(0, -3) + 'y';
+    if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) return token.slice(0, -1);
+    return token;
+  }
+  function tokensOf(text) {
+    const out = new Set();
+    normalize(text).split(' ').forEach(raw => {
+      if (!raw || raw.length < 2 || /^\d+$/.test(raw) || STOP_WORDS.has(raw) || ROMAN.has(raw)) return;
+      out.add(stem(raw));
+    });
+    return out;
+  }
+
+  function create(games, featuredRank) {
+    const entries = [];
+    const byFolder = new Map();
+    const tagFreq = new Map();
+    const tokenFreq = new Map();
+    const franchiseNames = new Set(FRANCHISE_TAGS.map(x => x[0]));
+    games.forEach((game, index) => {
+      if (!game || !game.folder) return;
+      const text = ' ' + normalize((game.title || '') + ' ' + game.folder) + ' ';
+      const tags = new Set();
+      FRANCHISE_TAGS.forEach(([tag, re]) => { if (re.test(text)) tags.add(tag); });
+      GENRE_TAGS.forEach(([tag, re]) => { if (re.test(text)) tags.add(tag); });
+      const tokens = tokensOf((game.title || '') + ' ' + game.folder);
+      const entry = { game, index, tags, tokens, features: new Map(), weight: 0 };
+      entries.push(entry);
+      byFolder.set(game.folder, entry);
+      tags.forEach(t => tagFreq.set(t, (tagFreq.get(t) || 0) + 1));
+      tokens.forEach(t => tokenFreq.set(t, (tokenFreq.get(t) || 0) + 1));
+    });
+    const N = entries.length || 1;
+    const idfCache = new Map();
+    function idf(kind, key) {
+      const cacheKey = kind + ':' + key;
+      if (idfCache.has(cacheKey)) return idfCache.get(cacheKey);
+      const df = kind === 't' ? (tokenFreq.get(key) || 0) : (tagFreq.get(key) || 0);
+      const value = Math.log(1 + N / (1 + df));
+      idfCache.set(cacheKey, value);
+      return value;
+    }
+    entries.forEach(entry => {
+      entry.tokens.forEach(t => {
+        const w = idf('t', t);
+        entry.features.set('t:' + t, w);
+        entry.weight += w;
+      });
+      entry.tags.forEach(t => {
+        const w = idf('g', t) * (franchiseNames.has(t) ? 2.6 : 1.7);
+        entry.features.set('g:' + t, w);
+        entry.weight += w;
+      });
+    });
+
+    function rankOf(folder) {
+      return featuredRank.has(folder) ? featuredRank.get(folder) : 9999;
+    }
+    function prior(entry) {
+      return 0.05 / (1 + rankOf(entry.game.folder) / 12);
+    }
+    const scoreCache = new Map();
+    function score(a, b) {
+      const key = a.game.folder + '\u0000' + b.game.folder;
+      if (scoreCache.has(key)) return scoreCache.get(key);
+      let shared = 0;
+      a.features.forEach((w, feature) => {
+        const other = b.features.get(feature);
+        if (other) shared += Math.min(w, other) * 1.15;
+      });
+      const value = shared ? shared / (Math.sqrt(a.weight * b.weight) || 1) : 0;
+      scoreCache.set(key, value);
+      return value;
+    }
+
+    function suggest(game, limit) {
+      limit = limit || 6;
+      if (!game || !game.folder) return [];
+      const picked = [];
+      const seen = new Set([game.folder]);
+      const push = folder => {
+        const entry = byFolder.get(folder);
+        if (!entry || seen.has(folder)) return false;
+        seen.add(folder);
+        picked.push(entry.game);
+        return true;
+      };
+      const curated = CURATED[game.folder];
+      if (curated) curated.forEach(push);
+      if (picked.length >= limit) return picked.slice(0, limit);
+      const self = byFolder.get(game.folder);
+      const ranked = entries.filter(entry => entry.game.folder !== game.folder)
+        .map(entry => ({ entry, s: (self ? score(self, entry) : 0) + prior(entry) }))
+        .sort((x, y) => y.s - x.s || x.entry.game.title.localeCompare(y.entry.game.title));
+      for (const item of ranked) {
+        if (picked.length >= limit) break;
+        if (self && score(self, item.entry) < 0.01) break;
+        push(item.entry.game.folder);
+      }
+      if (picked.length < limit) {
+        // Spread the popular fallback picks so unrelated games do not all get the same list.
+        const pool = entries.filter(entry => featuredRank.has(entry.game.folder))
+          .sort((x, y) => rankOf(x.game.folder) - rankOf(y.game.folder) ||
+            x.game.title.localeCompare(y.game.title));
+        const source = pool.length ? pool : entries;
+        let hash = 2166136261;
+        for (let i = 0; i < game.folder.length; i++) {
+          hash ^= game.folder.charCodeAt(i);
+          hash = Math.imul(hash, 16777619) >>> 0;
+        }
+        const start = source.length ? hash % source.length : 0;
+        for (let step = 0; step < source.length && picked.length < limit; step++) {
+          push(source[(start + step) % source.length].game.folder);
+        }
+      }
+      return picked.slice(0, limit);
+    }
+    return { suggest, entries, byFolder };
+  }
+
+  let cachedSuggester = null;
+  let cachedGames = null;
+  let cachedLength = -1;
+
+  function getSuggester(games) {
+    if (cachedSuggester && cachedGames === games && cachedLength === games.length) return cachedSuggester;
+    const ranks = new Map();
+    games.forEach(game => {
+      if (viewerApi.hasFeatured(game.folder)) ranks.set(game.folder, viewerApi.featuredRankOf(game.folder));
+    });
+    cachedSuggester = create(games, ranks);
+    cachedGames = games;
+    cachedLength = games.length;
+    return cachedSuggester;
+  }
+
+  function makeSuggestionCard(game) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'suggested-game';
+    button.title = 'Play ' + (game.title || game.folder);
+    button.setAttribute('aria-label', 'Play ' + (game.title || game.folder));
+
+    const thumb = document.createElement('span');
+    thumb.className = 'suggested-game-thumb';
+    const initial = document.createElement('span');
+    initial.textContent = String(game.title || game.folder || '?').slice(0, 1).toUpperCase();
+    const coverUrls = viewerApi.coverUrls(game);
+    if (coverUrls.length) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      let coverIndex = 1;
+      img.addEventListener('error', () => {
+        if (coverIndex < coverUrls.length) {
+          img.src = coverUrls[coverIndex++];
+        } else {
+          img.remove();
+          thumb.replaceChildren(initial);
+        }
+      });
+      img.src = coverUrls[0];
+      thumb.appendChild(img);
+    } else {
+      thumb.appendChild(initial);
+    }
+
+    const name = document.createElement('span');
+    name.className = 'suggested-game-name';
+    name.textContent = game.title || game.folder;
+    button.append(thumb, name);
+    button.addEventListener('click', () => {
+      list.scrollLeft = 0;
+      viewerApi.openGame(game);
+    });
+    return button;
+  }
+
+  function update(game) {
+    if (!game || !game.folder) { clear(); return; }
+    const games = viewerApi.getGames();
+    if (!Array.isArray(games) || !games.length) { clear(); return; }
+    const suggestions = getSuggester(games).suggest(game, 6);
+    if (!suggestions.length) { clear(); return; }
+    list.replaceChildren(...suggestions.map(makeSuggestionCard));
+    list.scrollLeft = 0;
+    section.hidden = false;
+  }
+
+  function clear() {
+    list.replaceChildren();
+    section.hidden = true;
+  }
+
+  window.HummingSuggestedGames = { update, clear };
+})();
+  </script>
   <script>
     // Morrowind runs with SharedArrayBuffer inside the game viewer, so games.html must be cross-origin isolated.
     // offline-sw.js adds COOP/COEP headers to games.html navigations and also serves offline copies.

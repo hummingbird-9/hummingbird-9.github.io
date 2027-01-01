@@ -6,14 +6,11 @@ const DB_NAME = 'hummingbird-offline-games';
 const DB_VERSION = 1;
 const GAME_STORE = 'games';
 const FILE_STORE = 'files';
-const SHELL_CACHE = 'hummingbird-offline-shell-v20261230-5';
+const SHELL_CACHE = 'hummingbird-offline-shell-v20270101-inline-games';
 const ISOLATED_PATHS = new Set(['/games.html', '/games', '/games/']);
 const ISOLATED_GAME_FOLDER = 'Morrowind';
 const SHELL_PATHS = [
   '/games.html',
-  '/games-page.js',
-  '/games-data-store.js',
-  '/games-offline.js',
   '/global-utils.js',
   '/style.css',
   '/navigation.css',
