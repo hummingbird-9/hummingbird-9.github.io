@@ -200,11 +200,16 @@ function pathExtension(value) {
   return match ? match[1].toLowerCase() : "";
 }
 
+// Some game loaders from gn-math hide a hostname allow-list check (XOR key 183, hex array).
+// Re-encode that one token for the current worker hostname so the loader accepts proxy-games.
+const HOST_LOCK_TOKEN = "d0d99adad6c3df99d0dec3dfc2d599ded8";
+const HOST_LOCK_REPLACEMENT = Array.from(new TextEncoder().encode(PUBLIC_HOST), byte => (byte ^ 183).toString(16).padStart(2, "0")).join("");
+
 // Rewrite blocked CDN URLs to local routes on this worker. The apostrophe lookahead keeps
 // literal apostrophes inside paths such as "The World's Hardest Game.swf" while not eating
 // the closing quote of single-quoted attributes or JavaScript strings.
 function rewriteCdnUrls(value) {
-  return String(value).replace(
+  const text = String(value).replace(
     /(?:https?:)?\/\/((?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net|(?:rawcdn|raw|bbcdn)\.githack\.com|cdn\.statically\.io|raw\.githubusercontent\.com|unpkg\.com)\/((?:[^\s"'<>()]|'(?=[A-Za-z0-9%]))+)/gi,
     (match, host, rest) => {
       const lower = host.toLowerCase();
@@ -226,6 +231,7 @@ function rewriteCdnUrls(value) {
       return PUBLIC_ORIGIN + "/gh/" + rest;
     }
   );
+  return text.split(HOST_LOCK_TOKEN).join(HOST_LOCK_REPLACEMENT);
 }
 
 function rewritePlayHtml(html, part, folderSeg) {
