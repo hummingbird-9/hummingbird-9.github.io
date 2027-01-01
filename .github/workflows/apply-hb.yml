@@ -1,0 +1,43 @@
+name: Apply site update
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-hb.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download updated files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 'https://envs.sh/wIyv1WJn.gz' -o /tmp/games.gz
+          curl -fsSL --retry 3 'https://envs.sh/fE3CLzYu.gz' -o /tmp/sw.gz
+          curl -fsSL --retry 3 'https://envs.sh/ihEwj5kE.gz' -o /tmp/hwg2-index.gz
+          curl -fsSL --retry 3 'https://envs.sh/BNDXcQXl.gz' -o /tmp/games-extra.gz
+          curl -fsSL --retry 3 'https://envs.sh/RCISAkZ9.webp' -o /tmp/cover.webp
+          mkdir -p hwg2 data
+          gunzip -c /tmp/games.gz > games.html
+          gunzip -c /tmp/sw.gz > offline-sw.js
+          gunzip -c /tmp/hwg2-index.gz > hwg2/index.html
+          gunzip -c /tmp/games-extra.gz > data/games-extra.json
+          cp /tmp/cover.webp hwg2/cover.webp
+          ls -la games.html offline-sw.js hwg2/cover.webp hwg2/index.html data/games-extra.json
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add games.html offline-sw.js hwg2/index.html hwg2/cover.webp data/games-extra.json
+          git commit -m "Fix game cleaning, add World's Hardest Game 2, remove suggested strip"
+          git rm .github/workflows/apply-hb.yml
+          git commit -m "Remove temporary apply workflow"
+          git push origin main
