@@ -1,6 +1,7 @@
 name = "proxy-games"
 main = "worker.js"
 compatibility_date = "2026-12-18"
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = true
 
 [observability]
