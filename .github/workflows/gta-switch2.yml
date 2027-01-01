@@ -1,0 +1,30 @@
+name: gta-switch2
+on: push
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          p = 'games.html'
+          d = open(p, encoding='utf-8').read()
+          needle = "    async function openGame(game, requestedFile) {\n"
+          add = ("      if (game && game.folder === 'GTA-San-Andreas') {\n"
+                 "        if (!openGameTarget('https://cdn-pt5-web.humming6ird-9.workers.dev/', game, 'Opened GTA San Andreas in a new tab.')) {\n"
+                 "          window.location.href = 'https://cdn-pt5-web.humming6ird-9.workers.dev/';\n"
+                 "        }\n"
+                 "        return;\n"
+                 "      }\n")
+          if 'Opened GTA San Andreas in a new tab.' not in d:
+              assert d.count(needle) == 1, d.count(needle)
+              d = d.replace(needle, needle + add)
+              open(p, 'w', encoding='utf-8', newline='').write(d)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add games.html
+          if git diff --cached --quiet; then echo "already patched"; else git commit -m "Open GTA San Andreas (WebAndreas) in a new tab from the hub"; git push origin HEAD:main; fi
