@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebAndreas Lua API</title>
+<style>
+:root { color-scheme: dark; --bg:#07090d; --panel:#0d1118; --line:#26303d; --text:#d8dee9; --muted:#8b98a8; --gold:#e6a23c; --cyan:#00d8ff; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 ui-monospace, Consolas, monospace; }
+header { position:sticky; top:0; z-index:2; background:#07090df2; border-bottom:1px solid var(--line); padding:22px 28px 16px; backdrop-filter:blur(8px); }
+h1 { margin:0; font:32px/1 'Pricedown', Impact, sans-serif; letter-spacing:.06em; color:var(--gold); font-weight:normal; }
+header p { margin:8px 0 14px; color:var(--muted); max-width:900px; }
+#search { width:min(620px,100%); padding:10px 12px; background:#0b0f15; border:1px solid var(--line); color:var(--text); font:14px ui-monospace,Consolas,monospace; }
+#search:focus { outline:1px solid var(--gold); }
+#home { color:var(--gold); text-decoration:none; margin-left:14px; }
+main { max-width:1180px; margin:0 auto; padding:26px 28px 80px; }
+h2 { color:var(--gold); font-size:18px; letter-spacing:.08em; text-transform:uppercase; margin:38px 0 12px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+.fn { background:var(--panel); border:1px solid var(--line); margin:10px 0; padding:12px 14px; }
+.fn .top { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.fn .name { color:var(--cyan); font-weight:bold; font-size:16px; }
+.fn .sig { color:#e8e8e8; }
+.fn .ret { color:var(--muted); }
+.fn .badge { margin-left:auto; font-size:11px; letter-spacing:.08em; padding:2px 7px; border:1px solid #3a4a5c; color:#9fb0c4; }
+.fn.port .badge { border-color:#6b4a1f; color:var(--gold); }
+.fn .desc { color:var(--muted); margin-top:7px; }
+.fn .example { margin-top:9px; padding:9px 10px; background:#05070a; border-left:2px solid #1f6f8b; color:#b9e9f5; white-space:pre-wrap; }
+.note { background:#0b1118; border:1px solid #2b3a4a; padding:12px 14px; color:#a9b8c8; margin:12px 0; }
+code { color:#ffd28a; }
+.hidden { display:none; }
+footer { color:#556; text-align:center; padding:30px; }
+</style>
+</head>
+<body>
+<header>
+    <h1>WebAndreas Lua API</h1>
+    <p>MoonLoader-compatible Lua 5.1 runtime in the wasm port. Every function registered in this build is listed here. Port extensions are marked <b>PORT</b>; everything else uses the MoonLoader name (behaviour may be a subset of desktop MoonLoader). <a id="home" href="./">BACK TO LAUNCHER</a></p>
+    <input id="search" type="search" placeholder="Search 200+ functions, categories or descriptions..." autocomplete="off">
+</header>
+<main id="list"></main>
+<footer>Generated from the port's API catalogue · GitBook source in <a href="https://github.com/plutogotspeed/WebAndreas/tree/main/docs/gitbook" target="_blank" rel="noopener">docs/gitbook</a></footer>
+<script src="lua-api.js"></script>
+<script>
+(function () {
+    const list = document.getElementById('list');
+    const search = document.getElementById('search');
+    const data = window.LUA_API || [];
+    const flat = [];
+    for (const group of data) {
+        for (const row of group.f) {
+            flat.push({ group: group.c, name: row[0], sig: row[1], ret: row[2], desc: row[3], example: row[4], port: !!row[5] });
+        }
+    }
+    function make(group, fn) {
+        const box = document.createElement('div');
+        box.className = 'fn' + (fn.port ? ' port' : '');
+        const top = document.createElement('div');
+        top.className = 'top';
+        top.innerHTML = '<span class="name">' + fn.name + '</span><span class="sig">' + (fn.sig || '') + '</span>' +
+            (fn.ret ? '<span class="ret">' + fn.ret + '</span>' : '') +
+            '<span class="badge">' + (fn.port ? 'PORT' : 'MOONLOADER') + '</span>';
+        box.appendChild(top);
+        if (fn.desc) {
+            const desc = document.createElement('div');
+            desc.className = 'desc';
+            desc.textContent = fn.desc;
+            box.appendChild(desc);
+        }
+        if (fn.example) {
+            const example = document.createElement('div');
+            example.className = 'example';
+            example.textContent = fn.example;
+            box.appendChild(example);
+        }
+        return box;
+    }
+    function render(filter) {
+        list.textContent = '';
+        const q = filter.trim().toLowerCase();
+        const shown = flat.filter((fn) => !q || (fn.name + ' ' + fn.sig + ' ' + fn.desc + ' ' + fn.group).toLowerCase().includes(q));
+        if (!shown.length) {
+            const none = document.createElement('div');
+            none.className = 'note';
+            none.textContent = 'No function matches that search.';
+            list.appendChild(none);
+            return;
+        }
+        let current = '';
+        for (const fn of shown) {
+            if (fn.group !== current) {
+                current = fn.group;
+                const h = document.createElement('h2');
+                h.textContent = current;
+                list.appendChild(h);
+            }
+            list.appendChild(make(current, fn));
+        }
+    }
+    const intro = document.createElement('div');
+    intro.className = 'note';
+    intro.innerHTML = 'Scripts start with <code>function main() ... end</code>. Use <code>wait(ms)</code> inside loops. ' +
+        'Handles are MoonLoader-style values (negative Lua numbers in this port); pass them back to the functions that expect an entity. ' +
+        'Read the opcode section at the end for the low-level bridge.';
+    list.appendChild(intro);
+    const opcode = document.createElement('div');
+    opcode.className = 'note';
+    opcode.innerHTML = '<b>Opcode bridge.</b> <code>runOpcode(opcode, args, resultTypes)</code> calls an SCM command through the game VM. ' +
+        'Each arg is <code>{"type", value}</code>: <code>i</code> int, <code>f</code> float, <code>b</code> bool, ' +
+        '<code>ped</code>/<code>car</code>/<code>obj</code> Moon handles (translated to script handles), <code>g</code>/<code>l</code> script variable index. ' +
+        'Result letters: <code>i</code> int, <code>f</code> float, <code>b</code> compare flag, <code>ped</code>/<code>car</code>/<code>obj</code> entity handles. ' +
+        'Example: <code>local x,y,z = runOpcode(0x00A0, {{"ped", playerPed}}, "fff")</code> (GET_CHAR_COORDINATES). ' +
+        'Results keep the opcode\\'s native units: GET_CHAR_HEADING (0x0172) is degrees with <code>"f"</code>, GET_CHAR_HEALTH (0x0226) is an int with <code>"i"</code>. ' +
+        'Not every command is safe outside a real script; stick to ordinary getters, setters and actions, and avoid GOTO/GOSUB/WAIT/mission control.';
+    list.appendChild(opcode);
+    render('');
+    search.addEventListener('input', () => render(search.value));
+})();
+</script>
+</body>
+</html>

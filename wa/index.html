@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>webandreas - GTA: San Andreas</title>
+<style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 24px; background: #12141a; color: #d8dce6; font: 14px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    h1 { font-size: 18px; margin: 0 0 4px; font-weight: 600; }
+    p.sub { margin: 0 0 20px; color: #8b93a7; }
+    .status { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .chip { background: #1c2029; border: 1px solid #2b3140; border-radius: 6px; padding: 6px 12px; }
+    .chip b { color: #7fd1a8; font-weight: 600; }
+    .chip.bad b { color: #ef8a8a; }
+    button { background: #1c2029; color: #d8dce6; border: 1px solid #2b3140; border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    button:hover { border-color: #4a5468; }
+    /* the game's display: the renderer's video mode is this canvas's pixel size, and the page scales it to fit */
+    #screen { display: block; width: 100%; max-width: 960px; height: auto; margin: 0 0 14px; background: #000; border: 1px solid #232838; border-radius: 6px; }
+    pre { background: #0b0d12; border: 1px solid #232838; border-radius: 6px; padding: 12px; height: 38vh; overflow: auto; white-space: pre-wrap; margin: 0; font-size: 12px; }
+    /* the default page is the game itself: no header, chips, log or debug chrome, canvas over the whole window */
+    html, body { height: 100%; }
+    body.game { margin: 0; padding: 0; overflow: hidden; background: #000; }
+    body.game > h1, body.game > p.sub, body.game > .status, body.game > #log, body.game > #debugwrap { display: none !important; }
+    body.game > #screen {
+        position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+        object-fit: contain;
+        margin: 0; border: 0; border-radius: 0; background: #000;
+    }
+    body.game.fill > #screen { object-fit: fill; }
+/* Vibrant Visuals post-processing overlays (driven by the Lua shader-uniform state). */
+#vibrant-grade, #vibrant-vignette {
+    display: none; position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0;
+}
+body.game > #vibrant-grade, body.game > #vibrant-vignette { display: block; }
+#vibrant-vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,0.88) 100%); }
+#vibrant-grade { mix-blend-mode: soft-light; }
+    #gamesound { display: none; position: fixed; right: 8px; top: 8px; z-index: 10; }
+#touchbuttons button {
+    font: 12px ui-monospace, monospace; text-transform: uppercase; color: #fff; background: #000a;
+    border: 1px solid #fff5; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+#touchbuttons button:hover { border-color: #e6a23c; color: #e6a23c; }
+/* ----------------------------------------------------------------------------------------------------------------
+   Launcher: San Andreas front end, page-owned. The game canvas stays behind it until PLAY.
+   ---------------------------------------------------------------------------------------------------------------- */
+@font-face {
+    font-family: 'Pricedown';
+    src: url('pricedown.ttf') format('truetype');
+    font-display: block;
+}
+body.launcher { overflow: hidden; background: #000; }
+body.launcher > h1, body.launcher > p.sub, body.launcher > .status,
+body.launcher > #log, body.launcher > #debugwrap, body.launcher > #screen { display: none !important; }
+#launcher {
+    position: fixed; inset: 0; z-index: 10000; overflow: hidden;
+    color: #f2f2f2; font-family: 'Pricedown', 'Arial Black', Impact, sans-serif;
+    background: #050608; user-select: none;
+}
+#launcher.wa-hidden { display: none !important; }
+#launcher .wa-city { position: absolute; inset: 0; width: 100%; height: 100%; }
+#launcher .wa-photo {
+    position: absolute; inset: 0; background-position: center; background-size: cover;
+    opacity: 0; animation: wa-photo-cycle 27s infinite; filter: saturate(.95) contrast(1.02);
+}
+#launcher .wa-photo-1 { background-image: url('launcher/launcher-grove.webp'); animation-delay: 0s; }
+#launcher .wa-photo-2 { background-image: url('launcher/launcher-desert.jpg'); animation-delay: 9s; }
+#launcher .wa-photo-3 { background-image: url('launcher/launcher-city.jpg'); animation-delay: 18s; }
+@keyframes wa-photo-cycle {
+    0% { opacity: 0; }
+    5% { opacity: 1; }
+    30% { opacity: 1; }
+    36% { opacity: 0; }
+    100% { opacity: 0; }
+}
+#launcher .wa-vignette {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #000e 0%, #000a 30%, #0003 62%, transparent 82%),
+                linear-gradient(180deg, #0007 0%, transparent 38%, #0006 78%, #000c 100%);
+}
+#launcher .wa-panel {
+    position: relative; z-index: 2; display: flex; flex-direction: column;
+    justify-content: center; min-height: 100%; width: min(780px, calc(100vw - 48px));
+    margin-left: clamp(24px, 8vw, 140px); padding: 42px 0 34px;
+    box-sizing: border-box;
+}
+#launcher .wa-logo { display: block; width: min(520px, 74vw); height: auto; margin-bottom: 10px; filter: drop-shadow(0 6px 18px #000c); }
+#launcher .wa-sub { font-size: clamp(18px, 2.4vw, 30px); letter-spacing: .24em; color: #d8d8d8; text-shadow: 0 2px 0 #000; margin: 0 0 42px 4px; }
+#launcher .wa-menu { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: min(620px, 82vw); }
+#launcher .wa-item {
+    position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 24px;
+    padding: 10px 18px 10px 42px; border: 0; border-radius: 0; background: transparent; cursor: pointer;
+    color: #f2f2f2; font: inherit; font-size: clamp(24px, 3vw, 38px); line-height: 1.05;
+    letter-spacing: .02em; text-transform: uppercase; text-align: left;
+    text-shadow: 0 2px 0 #000, 0 0 18px #0008;
+}
+#launcher .wa-item::before {
+    content: '?'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%) scale(.66);
+    color: #e6a23c; opacity: 0; transition: opacity 80ms linear, transform 80ms linear;
+}
+#launcher .wa-item:hover, #launcher .wa-item:focus-visible { color: #e6a23c; outline: none; }
+#launcher .wa-item:hover::before, #launcher .wa-item:focus-visible::before { opacity: 1; transform: translateY(-50%) scale(1); }
+#launcher .wa-item.wa-play { color: #e6a23c; }
+#launcher .wa-item.wa-play::before { opacity: 1; }
+#launcher .wa-item .wa-val { font-size: .48em; letter-spacing: .12em; color: #9a9a9a; white-space: nowrap; }
+#launcher .wa-item.wa-play .wa-val { color: #e6a23c; }
+#launcher .wa-note { margin: 28px 0 0 42px; max-width: 620px; min-height: 2.8em; font: 15px/1.45 ui-monospace, Consolas, monospace; color: #9a9a9a; }
+#launcher .wa-foot { margin: auto 0 0 42px; padding-top: 40px; font: 11px/1.4 ui-monospace, Consolas, monospace; letter-spacing: .16em; color: #555; }
+#launcher .wa-sheet {
+    position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(760px, calc(100vw - 40px)); max-height: min(680px, calc(100vh - 40px)); overflow: auto;
+    padding: 26px 30px 24px; box-sizing: border-box; background: #050608;
+    border: 1px solid #3a2b1a; box-shadow: 0 24px 100px #000, 0 0 0 100vmax #0008;
+}
+#launcher .wa-sheet h2 { margin: 0 0 6px; font-size: 32px; letter-spacing: .08em; color: #e6a23c; font-weight: normal; }
+#launcher .wa-sheet p { margin: 0 0 18px; font: 14px/1.5 ui-monospace, Consolas, monospace; color: #a8a8a8; }
+#launcher .wa-sheet .wa-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+#launcher .wa-sheet button, #launcher .wa-sheet label.wa-file {
+    font: 20px/1 'Pricedown', 'Arial Black', Impact, sans-serif; letter-spacing: .04em; text-transform: uppercase;
+    color: #f2f2f2; background: #0c0d10; border: 1px solid #4a3a26; padding: 10px 16px; cursor: pointer;
+}
+#launcher .wa-sheet button:hover, #launcher .wa-sheet label.wa-file:hover { color: #e6a23c; border-color: #e6a23c; }
+#launcher .wa-sheet button.on { color: #e6a23c; border-color: #e6a23c; }
+#launcher .wa-sheet input[type=file] { display: none; }
+#launcher .wa-sheet input[type=text] {
+    min-width: 0; flex: 1; background: #0c0d10; border: 1px solid #4a3a26; color: #f2f2f2;
+    padding: 10px 12px; font: 14px ui-monospace, Consolas, monospace;
+}
+#launcher .wa-mod-list { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+#launcher .wa-mod {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 10px; background: #0b0c0f; border: 1px solid #23252a;
+    font: 13px ui-monospace, Consolas, monospace; color: #d8d8d8;
+}
+#launcher .wa-mod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#launcher .wa-mod button { font: 12px ui-monospace, monospace; padding: 5px 9px; color: #d08a6a; border-color: #4a2a22; }
+#launcher .wa-sheet .wa-close { margin-top: 18px; }
+@media (max-width: 640px) {
+    #launcher .wa-panel { margin-left: 18px; width: calc(100vw - 36px); }
+    #launcher .wa-item { padding-left: 28px; }
+    #launcher .wa-note, #launcher .wa-foot { margin-left: 28px; }
+}
+#touchcontrols { display: none; position: fixed; inset: 0; z-index: 19; pointer-events: none; }
+body.touch #touchcontrols { display: block; }
+#touchstick {
+    position: absolute; left: 22px; bottom: 22px; width: 128px; height: 128px; border-radius: 50%;
+    background: #0007; border: 2px solid #fff5; pointer-events: auto; touch-action: none;
+}
+#touchknob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    border-radius: 50%; background: #fff8; border: 1px solid #fff; }
+#touchbuttons { position: absolute; right: 16px; bottom: 20px; display: grid; grid-template-columns: repeat(2, 64px);
+    gap: 8px; pointer-events: auto; touch-action: none; }
+#touchbuttons button { height: 52px; background: #0009; }
+</style>
+</head>
+<body>
+<div id="launcher">
+    <svg class="wa-city" viewBox="0 0 1600 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+            <linearGradient id="wa-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#05070c"/>
+                <stop offset=".52" stop-color="#17110d"/>
+                <stop offset=".78" stop-color="#40240f"/>
+                <stop offset="1" stop-color="#0a0807"/>
+            </linearGradient>
+            <radialGradient id="wa-glow" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#f0a23c" stop-opacity=".55"/>
+                <stop offset=".55" stop-color="#c06a20" stop-opacity=".18"/>
+                <stop offset="1" stop-color="#c06a20" stop-opacity="0"/>
+            </radialGradient>
+        </defs>
+        <rect width="1600" height="520" fill="url(#wa-sky)"/>
+        <circle cx="800" cy="320" r="270" fill="url(#wa-glow)"/>
+        <circle cx="800" cy="320" r="96" fill="#e6a23c" opacity=".16"/>
+        <rect x="0" y="360" width="1600" height="160" fill="#3a1d0c" opacity=".22"/>
+        <path d="M0 520V392h42v-34h30v34h26v-78h46v78h24v-45h34v45h22v-112h54v112h26v-62h40v62h22v-96h48v96h30v-38h38v38h20v-130h56v130h28v-62h42v62h24v-84h42v84h30v-34h36v34h24v-148h58v148h28v-72h44v72h26v-50h38v50h22v-98h50v98h30v-40h38v40h20v-120h54v120h28v-62h42v62h24v-84h40v84h24v-32h34v32h26v-132h56v132h30v-62h40v62h22v-46h36v46H0z" fill="#050608"/>
+        <g fill="#08090b">
+            <path d="M104 520V430c0-30 14-48 34-58-7 25-6 44-6 58v90z"/>
+            <path d="M124 434c-26-18-44-44-44-78 20 18 38 38 44 78z"/>
+            <path d="M124 434c26-20 42-46 40-82-18 20-34 42-40 82z"/>
+            <path d="M124 434c20-14 36-32 40-56-18 14-32 30-40 56z"/>
+            <path d="M248 520V438c0-26 12-42 30-52-6 22-5 40-5 52v82z"/>
+            <path d="M266 446c-22-16-38-38-38-66 18 16 32 34 38 66z"/>
+            <path d="M266 446c22-18 36-40 34-70-16 18-30 36-34 70z"/>
+            <path d="M1460 520V420c0-28 13-46 32-56-6 24-5 42-5 56v100z"/>
+            <path d="M1478 430c-24-18-42-42-42-74 20 18 36 40 42 74z"/>
+            <path d="M1478 430c24-20 40-46 38-78-18 20-34 44-38 78z"/>
+        </g>
+        <g fill="#e6a23c" opacity=".35">
+            <rect x="360" y="438" width="4" height="4"/><rect x="420" y="470" width="3" height="3"/>
+            <rect x="760" y="452" width="4" height="4"/><rect x="980" y="430" width="3" height="3"/>
+            <rect x="1280" y="462" width="4" height="4"/><rect x="1370" y="440" width="3" height="3"/>
+        </g>
+    </svg>
+    <div class="wa-photo wa-photo-1"></div>
+    <div class="wa-photo wa-photo-2"></div>
+    <div class="wa-photo wa-photo-3"></div>
+    <div class="wa-vignette"></div>
+    <div class="wa-panel">
+        <img class="wa-logo" src="webandreas.png" alt="webandreas">
+        <div class="wa-sub">GTA: SAN ANDREAS</div>
+        <nav class="wa-menu" aria-label="WebAndreas launcher">
+            <button id="launch-play" class="wa-item wa-play" type="button"><span>PLAY</span><span class="wa-val">?</span></button>
+            <button id="launch-ratio" class="wa-item" type="button"><span>ASPECT RATIO</span><span class="wa-val">16:9</span></button>
+            <button id="launch-res" class="wa-item" type="button"><span>RESOLUTION</span><span class="wa-val">720p ? REC</span></button>
+            <button id="launch-assets" class="wa-item" type="button"><span>ASSETS</span><span class="wa-val">STREAM</span></button>
+            <button id="launch-mods" class="wa-item" type="button"><span>MODS</span><span class="wa-val">0</span></button>
+        </nav>
+        <div id="launch-note" class="wa-note">Streaming from the hosted archive. Pick an option above.</div>
+        <div class="wa-foot">WEBANDREAS ? UNOFFICIAL WEB PORT</div>
+    </div>
+    <div id="launch-mods-panel" class="wa-sheet" hidden>
+        <h2>MODS</h2>
+        <p>MoonLoader .lua scripts run in the port's Lua runtime. Other loose files, folders, or zip archives replace matching game paths; files inside IMG archives need a repacked IMG. ASI/DLL plugins are native x86 code and cannot run in the browser.</p>
+        <div id="launch-mod-list" class="wa-mod-list"></div>
+        <div id="launch-mod-note" class="wa-note" style="margin:0 0 10px;min-height:1.2em"></div>
+        <div class="wa-row">
+            <button id="launch-gps" class="on" type="button">GPS MOD: ON</button>
+            <button id="launch-widescreen" type="button">WIDESCREEN MOD: OFF</button>
+            <button id="launch-vibrant" type="button">VIBRANT VISUALS: OFF</button>
+        </div>
+        <div class="wa-row">
+            <label class="wa-file">IMPORT LUA MOD<input id="launch-mod-lua" type="file" accept=".lua" multiple></label>
+            <label class="wa-file">ADD MOD FILES<input id="launch-mod-files" type="file" multiple></label>
+            <label class="wa-file">ADD MOD FOLDER<input id="launch-mod-folder" type="file" webkitdirectory multiple></label>
+            <button id="launch-lua-docs" type="button">LUA API DOCS</button>
+            <button id="launch-mods-clear" type="button">CLEAR</button>
+        </div>
+        <button id="launch-mods-close" class="wa-close" type="button">BACK</button>
+    </div>
+    <div id="launch-source-panel" class="wa-sheet" hidden>
+        <h2>SOURCE ASSETS</h2>
+        <p>Run the included <code>server.js</code> on your own game folder, then open its address here. The server must send COOP/COEP and support Range requests.</p>
+        <div class="wa-row">
+            <input id="launch-source-url" type="text" value="http://127.0.0.1:8100/" spellcheck="false">
+            <button id="launch-source-open" type="button">OPEN SOURCE</button>
+        </div>
+        <button id="launch-source-back" class="wa-close" type="button">BACK</button>
+    </div>
+</div>
+<h1>webandreas - GTA: San Andreas</h1>
+<p class="sub">The decompilation as wasm32 in a Web Worker, the game's folder over HTTP, the renderer (RWMBR's GL ES 2 driver on a WebGL 2 context, drawing into the canvas above) and the game's sound, mixed by the port into an AudioWorklet's ring. It starts at the normal front end and runs until the tab is closed; <code>?frames=&lt;n&gt;</code> ends it after n frames (for unattended tests), <code>?play=1</code> starts the game immediately, <code>?trace=1</code> turns the port's tracing on (off by default; its readbacks cost frame time), <code>?res=1280x720</code> picks the render size (1280x720 by default; 640x480 and 800x600 are faster, 1920x1080 sharper), <code>?skipcutscenes=1</code> goes straight to gameplay. Click the canvas for mouse look. A browser's audio starts suspended until the page has had a gesture, so the first click or key starts the sound.</p>
+<div class="status">
+    <div class="chip">build <b id="build">???</b></div>
+    <div class="chip">worker <b id="worker">???</b></div>
+    <div class="chip">game state <b id="state">???</b></div>
+    <div class="chip">frames to go <b id="frames">???</b></div>
+    <div class="chip">presented <b id="fps">???</b></div>
+    <div class="chip">heap <b id="heap">???</b></div>
+    <div class="chip">over the wire <b id="wire">???</b></div>
+    <div class="chip" id="endchip">ended <b id="end">???</b></div>
+    <div class="chip">sound <b id="sound">???</b></div>
+    <button id="restart" type="button">restart</button>
+    <button id="soundon" type="button">sound on</button>
+    <button id="debugbtn" type="button" style="display:none">debug top</button>
+</div>
+<canvas id="screen" width="960" height="540"></canvas>
+<div id="vibrant-grade" aria-hidden="true"></div>
+<div id="vibrant-vignette" aria-hidden="true"></div>
+<button id="gamesound" type="button">sound on</button>
+<div id="touchcontrols">
+    <div id="touchstick"><div id="touchknob"></div></div>
+    <div id="touchbuttons">
+        <button type="button" data-touch-key="Space">jump</button>
+        <button type="button" data-touch-key="Enter">action</button>
+        <button type="button" data-touch-key="ShiftLeft">sprint</button>
+        <button type="button" data-touch-mouse="0">fire</button>
+    </div>
+</div>
+<div id="debugwrap" style="display:none; margin:0 0 14px; color:#8b93a7">
+    <p style="margin:0 0 6px">debug: right is the raw GL framebuffer readback (top rows zeroed if the read never wrote them); left is the normal canvas. If the band is on the right, it is rendered by the game; if only left, it is the canvas present.</p>
+    <canvas id="debugscreen" width="640" height="480" style="background:#000; border:1px solid #232838; border-radius:6px; max-width:640px"></canvas>
+    <pre id="debuginfo" style="height:auto"></pre>
+</div>
+<pre id="log"></pre>
+<script src="loading.js"></script>
+<script>
+// bump this on every build: it is shown on the page and appended to gta_sa.js/wasm so a reload cannot reuse a cached
+// worker module
+const build = '2026-12-06-fps-61-mxs1fv4n';
+const query = new URLSearchParams(location.search);
+
+// The page-owned launcher is the normal entry point. The diagnostic UI (?ui=1), headless frame runs, and ?play=1
+// bypass it so existing tools still start directly.
+const uiMode = query.get('ui') === '1';
+const skipLauncher = uiMode || query.has('frames') || query.get('play') === '1' || query.get('launch') === '0';
+if (skipLauncher && !uiMode)
+    document.body.classList.add('game');
+else if (!skipLauncher)
+    document.body.classList.add('launcher');
+if (skipLauncher) {
+    const hiddenLauncher = document.getElementById('launcher');
+    if (hiddenLauncher)
+        hiddenLauncher.style.display = 'none';
+}
+// set by the launcher before the worker starts: the game's internal render size for the chosen aspect ratio, and the
+// loose-file mod overlay (path -> Uint8Array) shared by chunkfs.js/httpfs.js
+let launchRes = '';
+const LAUNCH_KEY = 'webandreas.launcher.v1';
+const modFiles = {};
+let modsReady = Promise.resolve();
+let gpsModEnabled = true;
+let widescreenModEnabled = false;
+let vibrantModEnabled = false;
+try {
+    const savedLaunch = JSON.parse(localStorage.getItem(LAUNCH_KEY) || '{}');
+    if (savedLaunch.gps === false)
+        gpsModEnabled = false;
+    if (savedLaunch.widescreen === true)
+        widescreenModEnabled = true;
+    if (savedLaunch.vibrant === true)
+        vibrantModEnabled = true;
+} catch (error) {}
+
+const boxes = {
+    build: document.getElementById('build'),
+    worker: document.getElementById('worker'),
+    state: document.getElementById('state'),
+    frames: document.getElementById('frames'),
+    fps: document.getElementById('fps'),
+    heap: document.getElementById('heap'),
+    wire: document.getElementById('wire'),
+    end: document.getElementById('end'),
+    endChip: document.getElementById('endchip'),
+    sound: document.getElementById('sound'),
+};
+
+// The ring the game's mixer writes into and the audio worklet plays (audio-worklet.js, docs/web-port.md#audio): read
+// frames, write frames, capacity frames, sample rate, underruns, pushes and the peak of the last block played in the
+// header's words, then interleaved stereo int16. Nothing drains the ring until the player clicks (a Web Audio
+// context needs a gesture), so the game's mixer finds it full and waits: the click empties it and the sound starts.
+// One buffer for the page's life, so a restart keeps the sound on
+const ringFrames = 65536;  // ~1.36 s at 48 kHz
+const audioRing = new SharedArrayBuffer(32 + ringFrames * 2 * 2);
+const ringHeader = new Int32Array(audioRing, 0, 8);
+ringHeader.set([0, 0, ringFrames, 48000]);
+
+// The finished frame, read straight out of the renderer's framebuffer (window_webgl.cpp): RGBA, top-down after the
+// worker flips it. The page draws it with putImageData, so what is on screen is the frame the game drew, not a
+// compositor snapshot of the canvas.
+// ?debug=1: receive both the canvas ImageBitmap and a raw GL framebuffer readback and show them side by side
+const debugDiagnostic = new URLSearchParams(location.search).get('debug') === '1';
+// The raw framebuffer readback is only used by ?debug=1; normal play presents ImageBitmaps and should not reserve 8 MB.
+const framePixels = debugDiagnostic ? new SharedArrayBuffer(1920 * 1080 * 4) : new SharedArrayBuffer(4);
+const debugWrap = document.getElementById('debugwrap');
+const debugScreen = document.getElementById('debugscreen');
+const debugInfo = document.getElementById('debuginfo');
+// the worker reads this word each swap: 0 = normal canvas only, 1 = also send the raw GL framebuffer
+const debugFlag = new SharedArrayBuffer(4);
+const debugWords = new Int32Array(debugFlag);
+// The worker paces its vsync'd swaps against the page's paint clock: presentFrame() bumps this once per animation
+// frame, and window_webgl.cpp's Atomics.wait blocks until the next bump. Without it the splash screens render several
+// frames inside one 16.7 ms interval and the page only ever sees the last one.
+const vsyncRing = new SharedArrayBuffer(4);
+const vsyncCounter = new Int32Array(vsyncRing);
+// One frame in flight: the worker only takes another ImageBitmap after the page has presented the last one. Without
+// this, a throttled/hidden page leaves the worker posting 60 bitmaps a second that are created and dropped, which
+// grows the GPU process by gigabytes over a long session.
+const frameAck = new Int32Array(new SharedArrayBuffer(4));
+let debugOn = debugDiagnostic;
+
+// Input, the same way: the game's worker never returns to its JavaScript event loop, so a posted message would wait
+// for a frame that never yields. The page writes events into a SharedArrayBuffer the window layer (window_webgl.cpp)
+// polls each frame: header write, read, capacity, mouse dx, dy, wheel, buttons, shift; then 32-byte records
+// (type, down, x, y, key code bytes).
+const inputFrames = 512;
+const inputRing = new SharedArrayBuffer(32 + inputFrames * 32);
+const inputHeader = new Int32Array(inputRing, 0, 8);
+const inputWords = new Int32Array(inputRing);
+const inputBytes = new Uint8Array(inputRing);
+inputHeader.set([0, 0, inputFrames, 0, 0, 0, 0, 0]);
+function pushInput(type, down, key, x, y)
+{
+    const write = Atomics.load(inputHeader, 0);
+    const record = 8 + (write % inputFrames) * 8;
+    const at = record * 4;
+    inputWords.fill(0, record, record + 8);
+    inputWords[record] = type;
+    inputWords[record + 1] = down;
+    inputWords[record + 2] = x;
+    inputWords[record + 3] = y;
+    for (let i = 0; i < 16 && i < key.length; i++)
+        inputBytes[at + 16 + i] = key.charCodeAt(i);
+    Atomics.store(inputHeader, 0, write + 1);
+}
+const log = document.getElementById('log');
+const screen = document.getElementById('screen');
+
+// The page's input into the ring. `code` is the layout-independent DOM code ("KeyW", "ArrowUp", "Escape"), which
+// window_webgl.cpp maps to the game's RsKeyCodes; the mouse deltas feed DirectInput's relative axes and the absolute
+// position feeds the front end's menus.
+let lastMouseX = 0, lastMouseY = 0;
+function mousePosition(event)
+{
+    const bounds = screen.getBoundingClientRect();
+    return [(event.clientX - bounds.left) * screen.width / Math.max(1, bounds.width),
+            (event.clientY - bounds.top) * screen.height / Math.max(1, bounds.height)];
+}
+window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+    if (event.code === 'ShiftLeft') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) | 1);
+    if (event.code === 'ShiftRight') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) | 2);
+    pushInput(1, 1, event.code || event.key, 0, 0);
+    if (event.code === 'ArrowUp' || event.code === 'ArrowDown' || event.code === 'ArrowLeft' ||
+        event.code === 'ArrowRight' || event.code === 'Space' || event.code === 'Tab')
+        event.preventDefault();
+}, {passive: false});
+window.addEventListener('keyup', (event) => {
+    if (event.code === 'ShiftLeft') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) & ~1);
+    if (event.code === 'ShiftRight') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) & ~2);
+    pushInput(1, 0, event.code || event.key, 0, 0);
+});
+screen.addEventListener('mousemove', (event) => {
+    const [x, y] = mousePosition(event);
+    const dx = event.movementX !== undefined ? event.movementX : x - lastMouseX;
+    const dy = event.movementY !== undefined ? event.movementY : y - lastMouseY;
+    lastMouseX = x;
+    lastMouseY = y;
+    // Only pointer-locked movement is relative camera look. Without the lock the browser still reports movementX/Y for
+    // cursor motion, which used to spin the camera (and snap after a stall or lost lock); menus use the absolute event
+    // pushed below instead.
+    if (document.pointerLockElement === screen && (dx || dy)) {
+        Atomics.add(inputHeader, 3, Math.round(dx));
+        Atomics.add(inputHeader, 4, Math.round(dy));
+    }
+    pushInput(3, 0, '', Math.round(x), Math.round(y));
+});
+screen.addEventListener('mousedown', (event) => {
+    Atomics.store(inputHeader, 6, Atomics.load(inputHeader, 6) | (1 << event.button));
+    pushInput(2, 1, '', 0, 0);
+    event.preventDefault();
+});
+window.addEventListener('mouseup', (event) => {
+    Atomics.store(inputHeader, 6, Atomics.load(inputHeader, 6) & ~(1 << event.button));
+    pushInput(2, 0, '', 0, 0);
+});
+screen.addEventListener('wheel', (event) => {
+    Atomics.add(inputHeader, 5, event.deltaY > 0 ? 120 : -120);
+    event.preventDefault();
+}, {passive: false});
+screen.addEventListener('contextmenu', (event) => event.preventDefault());
+function tryPointerLock()
+{
+    if (wantPointerLock && document.pointerLockElement !== screen) {
+        try {
+            const request = screen.requestPointerLock();
+            if (request && request.catch)
+                request.catch(() => {});
+        } catch (error) {}
+    }
+}
+// The game asks for the mouse when DirectInput takes it exclusively and drops it when it releases it. Browsers only
+// grant Pointer Lock from a user gesture, so try on every input and on the game's request (the player has already
+// clicked to start playing by then); no prompt or button is shown.
+screen.addEventListener('pointerdown', tryPointerLock);
+screen.addEventListener('click', tryPointerLock);
+window.addEventListener('keydown', tryPointerLock);
+// A lost/reacquired pointer lock must not replay movement that accumulated while the lock was changing (the browser
+// can deliver a final large movementX/Y around a lock transition). Reset the relative-mouse accumulators both ways.
+document.addEventListener('pointerlockchange', () => {
+    Atomics.store(inputHeader, 3, 0);
+    Atomics.store(inputHeader, 4, 0);
+    Atomics.store(inputHeader, 5, 0);
+});
+document.addEventListener('pointerlockerror', () => {
+    Atomics.store(inputHeader, 3, 0);
+    Atomics.store(inputHeader, 4, 0);
+});
+// no blur/focus events into the game: the PC game pauses when its window loses focus, but a browser tab is
+// routinely unfocused while the run is watched; the web build keeps its own clock running instead
+
+// ---- gamepad and touch, translated into the same input ring the keyboard uses ----
+// The game still sees its normal keyboard/mouse controls. This keeps the browser's Gamepad API and touch UI
+// independent of the game's DirectInput layer, and works in every menu without a separate controller config.
+const syntheticKeys = new Set();
+const touchKeys = new Set();
+const padKeys = new Set();
+const touchParams = new URLSearchParams(location.search);
+function touchMode()
+{
+    const asked = touchParams.get('touch');
+    if (asked === '1') return true;
+    if (asked === '0') return false;
+    return navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+}
+if (touchMode())
+    document.body.classList.add('touch');
+
+function setSyntheticKey(code, down)
+{
+    if (down) {
+        if (syntheticKeys.has(code))
+            return;
+        syntheticKeys.add(code);
+        pushInput(1, 1, code, 0, 0);
+    } else {
+        if (!syntheticKeys.has(code))
+            return;
+        syntheticKeys.delete(code);
+        pushInput(1, 0, code, 0, 0);
+    }
+    if (code === 'ShiftLeft')
+        Atomics.store(inputHeader, 7, down ? (Atomics.load(inputHeader, 7) | 1) : (Atomics.load(inputHeader, 7) & ~1));
+    else if (code === 'ShiftRight')
+        Atomics.store(inputHeader, 7, down ? (Atomics.load(inputHeader, 7) | 2) : (Atomics.load(inputHeader, 7) & ~2));
+}
+
+function syncSyntheticKeys()
+{
+    const desired = new Set([...touchKeys, ...padKeys]);
+    for (const code of Array.from(syntheticKeys))
+        if (!desired.has(code))
+            setSyntheticKey(code, false);
+    for (const code of desired)
+        if (!syntheticKeys.has(code))
+            setSyntheticKey(code, true);
+}
+
+let touchMouseBits = 0, padMouseBits = 0, syntheticMouseBits = 0;
+function syncSyntheticMouse()
+{
+    const next = touchMouseBits | padMouseBits;
+    if (next === syntheticMouseBits)
+        return;
+    const value = Atomics.load(inputHeader, 6);
+    Atomics.store(inputHeader, 6, (value & ~syntheticMouseBits) | next);
+    syntheticMouseBits = next;
+}
+
+// poll the first connected standard gamepad
+let lastPadIndex = null;
+function pollGamepad()
+{
+    if (!navigator.getGamepads) {
+        requestAnimationFrame(pollGamepad);
+        return;
+    }
+    const pads = navigator.getGamepads();
+    let pad = null;
+    for (const candidate of pads)
+        if (candidate) { pad = candidate; break; }
+    const padIndex = pad ? pad.index : -1;
+    if (padIndex !== lastPadIndex) {
+        lastPadIndex = padIndex;
+        padKeys.clear();
+        padMouseBits = 0;
+        syncSyntheticKeys();
+        syncSyntheticMouse();
+    }
+    if (pad) {
+        padKeys.clear();
+        const axes = pad.axes || [];
+        const buttons = pad.buttons || [];
+        const pressed = (index) => !!(buttons[index] && buttons[index].pressed);
+        if ((axes[1] || 0) < -0.35) padKeys.add('KeyW');
+        if ((axes[1] || 0) > 0.35) padKeys.add('KeyS');
+        if ((axes[0] || 0) < -0.35) padKeys.add('KeyA');
+        if ((axes[0] || 0) > 0.35) padKeys.add('KeyD');
+        const rx = axes[2] || 0, ry = axes[3] || 0;
+        if (Math.abs(rx) > 0.12 || Math.abs(ry) > 0.12) {
+            Atomics.add(inputHeader, 3, Math.round(rx * 12));
+            Atomics.add(inputHeader, 4, Math.round(ry * 12));
+        }
+        // A = enter/confirm, B = back/pause, X = jump, Y = crouch, LB = sprint, RB = horn,
+        // D-pad = menu arrows, LT = aim (right mouse), RT = fire (left mouse).
+        if (pressed(0)) padKeys.add('Enter');
+        if (pressed(1)) padKeys.add('Escape');
+        if (pressed(2)) padKeys.add('Space');
+        if (pressed(3)) padKeys.add('KeyC');
+        if (pressed(4)) padKeys.add('ShiftLeft');
+        if (pressed(5)) padKeys.add('KeyH');
+        if (pressed(8) || pressed(9)) padKeys.add('Escape');
+        if (pressed(12)) padKeys.add('ArrowUp');
+        if (pressed(13)) padKeys.add('ArrowDown');
+        if (pressed(14)) padKeys.add('ArrowLeft');
+        if (pressed(15)) padKeys.add('ArrowRight');
+        padMouseBits = (pressed(7) ? 1 : 0) | (pressed(6) ? 2 : 0);
+        syncSyntheticKeys();
+        syncSyntheticMouse();
+    }
+    requestAnimationFrame(pollGamepad);
+}
+requestAnimationFrame(pollGamepad);
+
+// ---- touch controls ----
+const touchStick = document.getElementById('touchstick');
+const touchKnob = document.getElementById('touchknob');
+const touchButtons = document.getElementById('touchbuttons');
+let touchStickPointer = null;
+let touchStickCentre = null;
+const touchMoveKeys = ['KeyW', 'KeyS', 'KeyA', 'KeyD'];
+function clearTouchMove()
+{
+    for (const code of touchMoveKeys) touchKeys.delete(code);
+    syncSyntheticKeys();
+}
+function updateTouchStick(event)
+{
+    if (!touchStickCentre) return;
+    const dx = event.clientX - touchStickCentre.x;
+    const dy = event.clientY - touchStickCentre.y;
+    const radius = touchStickCentre.radius;
+    const nx = Math.max(-1, Math.min(1, dx / radius));
+    const ny = Math.max(-1, Math.min(1, dy / radius));
+    touchKnob.style.transform = 'translate(' + (nx * 36) + 'px,' + (ny * 36) + 'px)';
+    clearTouchMove();
+    if (ny < -0.35) touchKeys.add('KeyW');
+    if (ny > 0.35) touchKeys.add('KeyS');
+    if (nx < -0.35) touchKeys.add('KeyA');
+    if (nx > 0.35) touchKeys.add('KeyD');
+    syncSyntheticKeys();
+}
+touchStick.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    const box = touchStick.getBoundingClientRect();
+    touchStickPointer = event.pointerId;
+    touchStickCentre = {x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width / 2};
+    touchStick.setPointerCapture(event.pointerId);
+    updateTouchStick(event);
+    event.preventDefault();
+});
+touchStick.addEventListener('pointermove', (event) => {
+    if (event.pointerId === touchStickPointer) {
+        updateTouchStick(event);
+        event.preventDefault();
+    }
+});
+function endTouchStick(event)
+{
+    if (event.pointerId !== touchStickPointer) return;
+    touchStickPointer = null;
+    touchStickCentre = null;
+    touchKnob.style.transform = '';
+    clearTouchMove();
+}
+touchStick.addEventListener('pointerup', endTouchStick);
+touchStick.addEventListener('pointercancel', endTouchStick);
+
+for (const button of touchButtons.querySelectorAll('button')) {
+    const code = button.getAttribute('data-touch-key');
+    const mouse = button.getAttribute('data-touch-mouse');
+    const down = (event) => {
+        if (event.pointerType !== 'touch') return;
+        button.setPointerCapture(event.pointerId);
+        if (code) { touchKeys.add(code); syncSyntheticKeys(); }
+        if (mouse) { touchMouseBits |= 1 << Number(mouse); syncSyntheticMouse(); }
+        event.preventDefault();
+    };
+    const up = (event) => {
+        if (event.pointerType !== 'touch') return;
+        if (code) { touchKeys.delete(code); syncSyntheticKeys(); }
+        if (mouse) { touchMouseBits &= ~(1 << Number(mouse)); syncSyntheticMouse(); }
+        event.preventDefault();
+    };
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointercancel', up);
+}
+
+// Drag on the game canvas to look around on a touch screen.
+let touchLook = null;
+screen.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    touchLook = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    try { screen.setPointerCapture(event.pointerId); } catch (error) {}
+    event.preventDefault();
+});
+screen.addEventListener('pointermove', (event) => {
+    if (!touchLook || event.pointerId !== touchLook.id) return;
+    const dx = event.clientX - touchLook.x;
+    const dy = event.clientY - touchLook.y;
+    touchLook.x = event.clientX;
+    touchLook.y = event.clientY;
+    Atomics.add(inputHeader, 3, Math.round(dx * 1.5));
+    Atomics.add(inputHeader, 4, Math.round(dy * 1.5));
+    event.preventDefault();
+});
+function endTouchLook(event)
+{
+    if (touchLook && event.pointerId === touchLook.id)
+        touchLook = null;
+}
+screen.addEventListener('pointerup', endTouchLook);
+screen.addEventListener('pointercancel', endTouchLook);
+
+const pageStarted = Date.now();
+function add(text)
+{
+    const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+    text = '[' + ((Date.now() - pageStarted) / 1000).toFixed(1) + 's] ' + text;
+    log.textContent += text + '\n';
+    if (log.textContent.length > 400000)
+        log.textContent = log.textContent.slice(-200000);
+    if (atBottom)
+        log.scrollTop = log.scrollHeight;
+
+    let match = /game state (\d+)/.exec(text);
+    if (match) { boxes.state.textContent = match[1]; currentState = match[1]; }
+    if (/audio: the first mix/.test(text)) boxes.sound.textContent = 'on';
+    if (/audio: no ring|AudioWorklet/.test(text)) { boxes.sound.textContent = 'none'; }
+    match = /frames: (\d+) to go/.exec(text);
+    if (match) boxes.frames.textContent = match[1];
+}
+
+// A finished frame from the worker (window_webgl.cpp's gtasa_present_frame): Emscripten's commit_frame is a no-op
+// in this version, and the worker's game loop never yields, so the page presents the ImageBitmap itself
+function drawDebugPixels(message)
+{
+    const size = message.width * message.height * 4;
+    if (debugScreen.width !== message.width || debugScreen.height !== message.height) {
+        debugScreen.width = message.width;
+        debugScreen.height = message.height;
+    }
+    const pixels = new Uint8ClampedArray(new Uint8Array(framePixels, 0, size));
+    debugScreen.getContext('2d').putImageData(new ImageData(pixels, message.width, message.height), 0, 0);
+    // averages of the first few rows and a row further down, as a quick readout of the band
+    const rows = [];
+    for (const y of [0, 5, 10, 20, 50]) {
+        let r = 0, g = 0, b = 0;
+        for (let x = 0; x < message.width; x++) {
+            const i = (y * message.width + x) * 4;
+            r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2];
+        }
+        rows.push(y + ': ' + Math.round(r / message.width) + ',' + Math.round(g / message.width) + ',' + Math.round(b / message.width));
+    }
+    debugInfo.dataset.readback = message.width + 'x' + message.height + '  ' + rows.join('  ');
+    debugInfo.textContent = (debugInfo.dataset.canvas || 'canvas: (waiting)') + '\n' + debugInfo.dataset.readback;
+}
+
+function debugTopRows(canvas)
+{
+    const c = document.createElement('canvas');
+    c.width = canvas.width;
+    c.height = canvas.height;
+    const g = c.getContext('2d');
+    g.drawImage(canvas, 0, 0);
+    const pixels = g.getImageData(0, 0, c.width, c.height).data;
+    const rows = [];
+    for (const y of [0, 5, 10, 20, 50]) {
+        let r = 0, g2 = 0, b = 0;
+        for (let x = 0; x < c.width; x++) {
+            const i = (y * c.width + x) * 4;
+            r += pixels[i]; g2 += pixels[i + 1]; b += pixels[i + 2];
+        }
+        rows.push(y + ': ' + Math.round(r / c.width) + ',' + Math.round(g2 / c.width) + ',' + Math.round(b / c.width));
+    }
+    return c.width + 'x' + c.height + '  ' + rows.join('  ');
+}
+
+let displayContext = null;
+function drawFrame(bitmap)
+{
+    if (screen.width !== bitmap.width || screen.height !== bitmap.height) {
+        screen.width = bitmap.width;
+        screen.height = bitmap.height;
+        displayContext = null;
+    }
+    if (!displayContext) {
+        // The game view's frames are already ImageBitmaps: a bitmaprenderer moves the bitmap onto the visible canvas
+        // without the 2D context's copy. The diagnostic page keeps 2D for its pixel readouts.
+        const gameView = document.body.classList.contains('game') && !debugDiagnostic;
+        displayContext = gameView
+            ? (screen.getContext('bitmaprenderer') || screen.getContext('2d'))
+            : screen.getContext('2d');
+    }
+    if (displayContext.transferFromImageBitmap) {
+        displayContext.transferFromImageBitmap(bitmap);
+        // transferFromImageBitmap consumes the bitmap, but closing it explicitly makes the release definite on
+        // browsers whose canvas wrapper keeps the backing texture alive (the long-session GPU-memory growth)
+        try { bitmap.close(); } catch (error) {}
+    } else {
+        displayContext.drawImage(bitmap, 0, 0);
+        bitmap.close();
+    }
+    if (debugDiagnostic) {
+        debugInfo.dataset.canvas = debugTopRows(screen);
+        debugInfo.textContent = (debugInfo.dataset.canvas || 'canvas: (waiting)') + '\n' +
+                                (debugInfo.dataset.readback || 'readback: (waiting)');
+    }
+}
+
+let wantPointerLock = false;
+let currentState = '';
+let presented;
+// Present at the page's next paint, not the moment the worker's message arrives: a bitmap copied into the visible
+// canvas mid-refresh can show a strip of the previous frame at the top. One pending frame is enough; the worker keeps
+// at most one unacknowledged frame in flight, so a throttled page cannot accumulate bitmaps.
+let pendingFrame = null;
+let pendingPixels = null;
+function presentFrame()
+{
+    requestAnimationFrame(presentFrame);
+    if (pendingPixels) {
+        const pixels = pendingPixels;
+        pendingPixels = null;
+        if (screen.width !== pixels.width || screen.height !== pixels.height) {
+            screen.width = pixels.width;
+            screen.height = pixels.height;
+            displayContext = null;
+        }
+        const context = screen.getContext('2d');
+        context.putImageData(new ImageData(pixels.data, pixels.width, pixels.height), 0, 0);
+        presented++;
+        Atomics.add(frameAck, 0, 1);
+    } else if (pendingFrame) {
+        const bitmap = pendingFrame;
+        pendingFrame = null;
+        presented++;
+        drawFrame(bitmap);
+        Atomics.add(frameAck, 0, 1);
+    }
+    // after presenting (and acknowledging) this frame, let the worker take the next one
+    Atomics.add(vsyncCounter, 0, 1);
+}
+requestAnimationFrame(presentFrame);
+// Read-ahead lives on the page, not in the game worker: the worker's main loop never yields, so its fetch-promise
+// callbacks can starve. The page can keep fetching chunks while the worker is blocked in a synchronous read.
+const prefetchSeen = new Set();
+const prefetchQueue = [];
+let prefetchActive = 0;
+
+// Shared chunk cache: one 1 MB slot per chunk, readable synchronously by the game worker without an XHR round-trip.
+// Metadata per slot: [state, chunkIndex, length, 0]. state: 0 free, 1 page writing, 2 ready, 3 worker copying.
+const CHUNK_CACHE_SLOTS = 32;
+const CHUNK_CACHE_SLOT_SIZE = 1048576;
+const CHUNK_CACHE_META_WORDS = CHUNK_CACHE_SLOTS * 4;
+const CHUNK_CACHE_DATA_OFFSET = CHUNK_CACHE_META_WORDS * 4;
+let chunkCache = null;
+let chunkCacheMeta = null;
+let chunkCacheData = null;
+function setupChunkCache(sab)
+{
+    chunkCache = sab;
+    chunkCacheMeta = new Int32Array(sab, 0, CHUNK_CACHE_META_WORDS);
+    chunkCacheData = new Uint8Array(sab, CHUNK_CACHE_DATA_OFFSET, CHUNK_CACHE_SLOTS * CHUNK_CACHE_SLOT_SIZE);
+}
+function sharedChunkPut(index, bytes)
+{
+    if (!chunkCacheMeta || !bytes || bytes.length === 0 || bytes.length > CHUNK_CACHE_SLOT_SIZE)
+        return;
+    const meta = chunkCacheMeta, data = chunkCacheData;
+    for (let i = 0; i < CHUNK_CACHE_SLOTS; i++) {
+        const base = i * 4;
+        if (Atomics.load(meta, base) === 2 && Atomics.load(meta, base + 1) === index)
+            return;
+    }
+    let slot = -1;
+    for (let i = 0; i < CHUNK_CACHE_SLOTS; i++) {
+        const base = i * 4;
+        if (Atomics.compareExchange(meta, base, 0, 1) === 0) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        for (let i = 0; i < CHUNK_CACHE_SLOTS; i++) {
+            const base = i * 4;
+            if (Atomics.compareExchange(meta, base, 2, 1) === 2) {
+                slot = i;
+                break;
+            }
+        }
+    }
+    if (slot < 0)
+        return;
+    const base = slot * 4;
+    Atomics.store(meta, base + 1, index);
+    Atomics.store(meta, base + 2, bytes.length);
+    data.set(bytes, slot * CHUNK_CACHE_SLOT_SIZE);
+    Atomics.store(meta, base, 2);
+}
+
+function pumpPrefetch()
+{
+    while (prefetchActive < 3 && prefetchQueue.length) {
+        const index = prefetchQueue.shift();
+        prefetchActive++;
+        const name = String(index).padStart(6, '0') + '.bin';
+        const url = new URL('chunks/' + name, location.href);
+        fetch(url, {headers: {'x-webandreas-prefetch': '1'}})
+            .then((response) => {
+                if (!response.ok)
+                    throw new Error('prefetch HTTP ' + response.status);
+                return response.arrayBuffer();
+            })
+            .then((buffer) => {
+                if (buffer)
+                    sharedChunkPut(index, new Uint8Array(buffer));
+            })
+            .catch(() => { prefetchSeen.delete(index); })
+            .then(() => {
+                prefetchActive--;
+                pumpPrefetch();
+            });
+    }
+}
+function queuePrefetch(start, count)
+{
+    // the stream-ahead filler reads this to yield the link whenever the game itself is reading
+    window.__webandreasLastRead = performance.now();
+    for (let i = 0; i < count; i++) {
+        const index = start + i;
+        if (index < 0 || prefetchSeen.has(index))
+            continue;
+        prefetchSeen.add(index);
+        prefetchQueue.push(index);
+    }
+    pumpPrefetch();
+}
+
+// Whole-asset prefetch for the Lua/C++ streamer. The worker cannot wait on promises (the game loop never yields), so
+// it posts the request and polls the shared status word; this page fetches the file's chunks while the game runs.
+// 0 = loading, 1 = ready, 2 = failed.
+function prefetchAsset(message)
+{
+    const status = streamerAssetStatus ? new Int32Array(streamerAssetStatus) : null;
+    const finish = (code) => { if (status) Atomics.store(status, message.slot, code); };
+    if (Array.isArray(message.chunks)) {
+        if (message.chunks.length === 0) {
+            finish(1);
+            return;
+        }
+        // Fetch in reverse order: the 24-slot shared cache keeps the last-written chunks, and the loader reads from
+        // the beginning of the file. For assets larger than the shared cache this leaves the first chunks resident.
+        const chunks = message.chunks.slice().reverse();
+        let remaining = chunks.length;
+        let next = 0;
+        let active = 0;
+        let failed = false;
+        const pumpChunks = () => {
+            while (active < 4 && next < chunks.length) {
+                const index = chunks[next++];
+                active++;
+                const name = String(index).padStart(6, '0') + '.bin';
+                const url = new URL('chunks/' + name, location.href);
+                fetch(url, {headers: {'x-webandreas-prefetch': '1'}})
+                    .then((response) => {
+                        if (!response.ok)
+                            throw new Error('prefetch HTTP ' + response.status);
+                        return response.arrayBuffer();
+                    })
+                    .then((buffer) => { if (buffer) sharedChunkPut(index, new Uint8Array(buffer)); })
+                    .catch(() => { failed = true; })
+                    .then(() => {
+                        active--;
+                        if (--remaining === 0)
+                            finish(failed ? 2 : 1);
+                        else
+                            pumpChunks();
+                    });
+            }
+        };
+        pumpChunks();
+        return;
+    }
+    if (message.path) {
+        const relative = String(message.path).replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+        fetch(new URL('game/' + relative, location.href))
+            .then((response) => {
+                if (!response.ok)
+                    throw new Error('prefetch HTTP ' + response.status);
+                return response.arrayBuffer();
+            })
+            .then(() => finish(1), () => finish(2));
+        return;
+    }
+    finish(1);
+}
+function report(message)
+{
+    if (message.type === 'pixels') {
+        if (debugOn) {
+            drawDebugPixels(message);
+            return;
+        }
+        const size = message.width * message.height * 4;
+        // copy now: the worker can start the next frame's readback while this one waits for the next paint
+        pendingPixels = {width: message.width, height: message.height,
+                        data: new Uint8ClampedArray(new Uint8Array(framePixels, 0, size))};
+        return;
+    }
+    if (message.type === 'frame') {
+        if (window.hideLoading)
+            window.hideLoading();
+        if (pendingFrame) pendingFrame.close();
+        pendingFrame = message.bitmap;
+        return;
+    }
+    if (message.type === 'userfile') {
+        // the worker sends a copy of a /user file it just saw change (window_webgl.cpp); this page is the disk that
+        // survives a reload, because the game loop leaves the worker no event loop for IDBFS writes
+        storeUserFile(message.path, new Uint8Array(message.data));
+        return;
+    }
+    if (message.type === 'userdelete') {
+        forgetUserFile(message.path);
+        return;
+    }
+    if (message.type === 'heap') {
+        window.__webandreasHeap = message;
+        boxes.heap.textContent = (message.bytes / 1048576).toFixed(0) + ' MB';
+        // Emergency only: the window layer reclaims caches first. A restart this close to the 2 GB ceiling prevents
+        // the browser from killing the tab if the game's live asset heap still grows through the reclamation pass.
+        if (message.bytes > 1800 * 1024 * 1024 && !heapRestarting) {
+            heapRestarting = true;
+            add('page: heap over 1800 MB, restarting the game worker');
+            boxes.worker.textContent = 'memory reset';
+            setTimeout(start, 1000);
+        }
+        return;
+    }
+    if (message.type === 'contextlost') {
+        add('worker: WebGL context lost');
+        boxes.worker.textContent = 'context lost';
+        if (!contextRestarted) {
+            contextRestarted = true;
+            setTimeout(start, 1000);
+        }
+        return;
+    }
+    if (message.type === 'contextrestored') {
+        add('worker: WebGL context restored');
+        return;
+    }
+    if (message.type === 'shaderUniforms') {
+        const filters = [
+            'brightness(' + message.brightness.toFixed(3) + ')',
+            'saturate(' + message.saturation.toFixed(3) + ')',
+            'contrast(' + message.contrast.toFixed(3) + ')',
+        ];
+        if (Math.abs(message.hue || 0) > 0.01)
+            filters.push('hue-rotate(' + message.hue.toFixed(1) + 'deg)');
+        screen.style.filter = filters.join(' ');
+        const grade = document.getElementById('vibrant-grade');
+        if (grade) {
+            const temperature = Number(message.temperature) || 0;
+            if (temperature > 0.001) {
+                grade.style.background = 'rgb(255,145,55)';
+                grade.style.opacity = Math.min(0.45, temperature * 0.45).toFixed(3);
+            } else if (temperature < -0.001) {
+                grade.style.background = 'rgb(60,130,255)';
+                grade.style.opacity = Math.min(0.45, -temperature * 0.45).toFixed(3);
+            } else {
+                grade.style.opacity = '0';
+            }
+        }
+        const vignette = document.getElementById('vibrant-vignette');
+        if (vignette)
+            vignette.style.opacity = Math.min(1, Math.max(0, Number(message.vignette) || 0) * 0.85).toFixed(3);
+        return;
+    }
+    if (message.type === 'pointerlock') {
+        wantPointerLock = !!message.lock;
+        if (wantPointerLock)
+            tryPointerLock();
+        else if (document.pointerLockElement)
+            document.exitPointerLock();
+        return;
+    }
+    if (message.type === 'cursor') {
+        screen.style.cursor = message.show ? 'default' : 'none';
+        return;
+    }
+    if (message.type === 'prefetch') {
+        queuePrefetch(message.start, message.count);
+        return;
+    }
+    if (message.type === 'prefetchAsset') {
+        prefetchAsset(message);
+        return;
+    }
+    if (message.type === 'out') { add(message.text); return; }
+    if (message.type === 'mount') { add('run-browser: mounted ' + message.files + ' files at /game'); return; }
+    if (message.type === 'exit') {
+        boxes.worker.textContent = 'exited';
+        boxes.end.textContent = String(message.code);
+        boxes.endChip.className = message.code === 0 ? 'chip' : 'chip bad';
+        let note = 'run-browser: exit ' + message.code + ' after ' + message.seconds + ' s';
+        if (message.stats) {
+            const mb = (message.stats.bytes / (1024 * 1024)).toFixed(1);
+            boxes.wire.textContent = message.stats.requests + ' ranges, ' + mb + ' MB';
+            note += ' ??? ' + message.stats.requests + ' range requests, ' + mb + ' MB from the game\'s folder, ' +
+                    message.stats.cacheHits + ' from the read-ahead';
+        }
+        add(note);
+        return;
+    }
+    if (message.type === 'abort') {
+        const text = 'run-browser: aborted: ' + message.text;
+        add(text);
+        if (/OOM|out of memory|cannot enlarge/i.test(message.text) && !heapRestarting) {
+            heapRestarting = true;
+            boxes.worker.textContent = 'memory reset';
+            add('page: restarting after a memory failure');
+            setTimeout(start, 1500);
+        }
+        return;
+    }
+    if (message.type === 'error') {
+        add('run-browser: ' + message.text);
+        boxes.worker.textContent = 'error';
+        if (/OOM|out of memory|cannot enlarge/i.test(message.text) && !heapRestarting) {
+            heapRestarting = true;
+            boxes.worker.textContent = 'memory reset';
+            setTimeout(start, 1500);
+        }
+    }
+}
+
+// ---- the user folder's persistence ----
+// The game's loop never returns to the worker's event loop, so a mounted IDBFS could load at startup but never finish
+// an asynchronous write while the game plays. The worker copies each changed /user file to this page instead
+// (window_webgl.cpp's gtasa_sync_user_files), and the page keeps them in IndexedDB; boot-static writes them into /user
+// before main starts, so saves, settings, the Gallery and replay.rep survive a reload.
+const userFiles = {};
+let userDatabase = null;
+function openUserDatabase()
+{
+    return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        let request;
+        try {
+            request = indexedDB.open('webandreas-user', 1);
+        } catch (error) {
+            add('saves: IndexedDB unavailable: ' + error.message);
+            resolve(null);
+            return;
+        }
+        request.onupgradeneeded = () => request.result.createObjectStore('files');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => {
+            add('saves: IndexedDB unavailable: ' + (request.error && request.error.message));
+            resolve(null);
+        };
+        request.onblocked = () => resolve(null);
+    });
+}
+function readUserFiles(db)
+{
+    return new Promise((resolve) => {
+        if (!db) { resolve(); return; }
+        let transaction;
+        try {
+            transaction = db.transaction('files', 'readonly');
+        } catch (error) {
+            resolve();
+            return;
+        }
+        const store = transaction.objectStore('files');
+        const keys = store.getAllKeys();
+        const values = store.getAll();
+        transaction.oncomplete = () => {
+            const foundKeys = keys.result || [], foundValues = values.result || [];
+            for (let i = 0; i < foundKeys.length; i++)
+                userFiles[String(foundKeys[i])] = new Uint8Array(foundValues[i]);
+            resolve();
+        };
+        transaction.onerror = () => resolve();
+        transaction.onabort = () => resolve();
+    });
+}
+// a blocked IndexedDB open must not keep the game off the screen; after this long the run starts without the old
+// user folder, and the next well-behaved load will restore it
+const userFilesReady = Promise.race([
+    openUserDatabase().then((db) => { userDatabase = db; return readUserFiles(db); }),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+]);
+function storeUserFile(path, data)
+{
+    userFiles[path] = data;
+    if (!userDatabase)
+        return;
+    try {
+        userDatabase.transaction('files', 'readwrite').objectStore('files').put(data, path);
+    } catch (error) {
+        add('saves: write failed: ' + error.message);
+    }
+}
+function forgetUserFile(path)
+{
+    delete userFiles[path];
+    if (!userDatabase)
+        return;
+    try {
+        userDatabase.transaction('files', 'readwrite').objectStore('files').delete(path);
+    } catch (error) {}
+}
+
+let worker = null;
+let streamerAssetStatus = null;
+let heapRestarting = false;
+let contextRestarted = false;
+
+// a run ends with its frame budget or on this button: the worker is the game, so terminating it is stopping it.
+// The visible #screen stays on the page; the worker draws on a hidden canvas of its own, whose frames arrive as
+// ImageBitmaps (drawFrame), so a restart keeps the page's one display element
+let startToken = 0;
+let gpsLuaReady = null;
+let widescreenLuaReady = null;
+let vibrantLuaReady = null;
+
+// The built-in GPS script lives next to the page as gps.lua, the same sample users can import. It is mounted into
+// moonloader/ only for this run, so the toggle does not add a permanent user mod.
+function loadGpsLua()
+{
+    if (!gpsLuaReady) {
+        gpsLuaReady = fetch('gps.lua', {cache: 'no-cache'})
+            .then((response) => response.ok ? response.arrayBuffer() : null)
+            .then((buffer) => buffer ? new Uint8Array(buffer) : null)
+            .catch(() => null);
+    }
+    return gpsLuaReady;
+}
+
+// Built-in Widescreen Fix: same /widescreen.lua sample, mounted only when the MODS toggle is on. Off by default.
+function loadWidescreenLua()
+{
+    if (!widescreenLuaReady) {
+        widescreenLuaReady = fetch('widescreen.lua', {cache: 'no-cache'})
+            .then((response) => response.ok ? response.arrayBuffer() : null)
+            .then((buffer) => buffer ? new Uint8Array(buffer) : null)
+            .catch(() => null);
+    }
+    return widescreenLuaReady;
+}
+
+// Built-in Vibrant Visuals: a Lua shader-uniform preset mounted only when the MODS toggle is on. Off by default.
+function loadVibrantLua()
+{
+    if (!vibrantLuaReady) {
+        vibrantLuaReady = fetch('vibrant_visuals.lua', {cache: 'no-cache'})
+            .then((response) => response.ok ? response.arrayBuffer() : null)
+            .then((buffer) => buffer ? new Uint8Array(buffer) : null)
+            .catch(() => null);
+    }
+    return vibrantLuaReady;
+}
+
+async function start()
+{
+    // a restart can be asked for twice (the button and the heap watcher); the later one wins, the earlier one stops
+    // before it creates a second worker
+    const token = ++startToken;
+    // The heap watcher's latch is per worker, not per page: a new worker deserves its own chance to catch a later
+    // growth episode. Without this, the first auto-restart permanently disables the watcher.
+    heapRestarting = false;
+    if (worker) {
+        worker.terminate();
+        worker = null;
+    }
+    // Release everything the previous worker/run left behind on the page: an unshown ImageBitmap, pending readback
+    // pixels, and Lua audio streams (including their Web Audio nodes). The frame acknowledgement counter must restart
+    // with the new worker's framesPosted counter, or the one-frame-in-flight bound is lost after a restart.
+    if (pendingFrame) {
+        try { pendingFrame.close(); } catch (error) {}
+        pendingFrame = null;
+    }
+    pendingPixels = null;
+    stopAllMoonSounds();
+    prefetchQueue.length = 0;
+    Atomics.store(frameAck, 0, 0);
+    log.textContent = '';
+    boxes.state.textContent = '???';
+    boxes.frames.textContent = '???';
+    boxes.fps.textContent = '???';
+    boxes.wire.textContent = '???';
+    boxes.end.textContent = '???';
+    boxes.endChip.className = 'chip';
+    boxes.build.textContent = build;
+    boxes.worker.textContent = 'running';
+    boxes.sound.textContent = soundOn ? audioContext.state : '???';
+    presented = 0;
+    // the new worker writes from the ring's write count: empty what the last run left unplayed
+    Atomics.store(ringHeader, 0, Atomics.load(ringHeader, 1));
+    // wait for the stored user folder, so boot-static can put it in /user before the game creates its own folders
+    await userFilesReady;
+    if (token !== startToken)
+        return;
+    const savedUser = {};
+    for (const path of Object.keys(userFiles))
+        savedUser[path] = userFiles[path];
+    let builtinGps = null;
+    if (gpsModEnabled) {
+        const gpsBytes = await loadGpsLua();
+        if (gpsBytes)
+            builtinGps = {'moonloader/webandreas_gps.lua': gpsBytes};
+        else
+            add('gps: gps.lua was not found; the built-in GPS is off');
+    }
+    let builtinWidescreen = null;
+    if (widescreenModEnabled) {
+        const widescreenBytes = await loadWidescreenLua();
+        if (widescreenBytes)
+            builtinWidescreen = {'moonloader/webandreas_widescreen.lua': widescreenBytes};
+        else
+            add('widescreen: widescreen.lua was not found; the built-in Widescreen Fix is off');
+    }
+    let builtinVibrant = null;
+    if (vibrantModEnabled) {
+        const vibrantBytes = await loadVibrantLua();
+        if (vibrantBytes)
+            builtinVibrant = {'moonloader/webandreas_vibrant.lua': vibrantBytes};
+        else
+            add('vibrant: vibrant_visuals.lua was not found; the built-in Vibrant Visuals is off');
+    }
+    if (token !== startToken)
+        return;
+    const surface = document.createElement('canvas');
+    // The launcher's aspect choice is the game's canvas pixel size. The web port's first video mode is this size, so
+    // the page does not depend on a desktop gta_sa.set mode (osw_linux.cpp forces the canvas mode on web).
+    const wantedRes = /^(\d+)x(\d+)$/.exec(launchRes || query.get('res') || '1280x720');
+    surface.width = wantedRes ? Number(wantedRes[1]) : 1280;
+    surface.height = wantedRes ? Number(wantedRes[2]) : 720;
+    const offscreen = surface.transferControlToOffscreen();
+    const workerQuery = new URLSearchParams(location.search);
+    workerQuery.delete('build');
+    workerQuery.set('build', build);
+    if (launchRes)
+        workerQuery.set('res', launchRes);
+    worker = new Worker('boot-static.js?build=' + encodeURIComponent(build) + '&' + workerQuery.toString());
+    worker.onmessage = (event) => {
+        const data = event.data;
+        if (data && data.__moonAudio) {
+            handleMoonAudio(data.__moonAudio);
+            return;
+        }
+        report(data);
+    };
+    worker.onerror = (event) => {
+        const text = event.message || String(event);
+        add('worker error: ' + text);
+        boxes.worker.textContent = 'error';
+        if (/OOM|out of memory|cannot enlarge/i.test(text) && !heapRestarting) {
+            heapRestarting = true;
+            boxes.worker.textContent = 'memory reset';
+            setTimeout(start, 1500);
+        }
+    };
+    debugWrap.style.display = 'none';
+    // Shared status words for the Lua streamer: 256 slots, written by prefetchAsset above and polled with Atomics by
+    // the worker's streamerStatus.
+    streamerAssetStatus = new SharedArrayBuffer(256 * 4);
+    setupChunkCache(new SharedArrayBuffer(CHUNK_CACHE_DATA_OFFSET + CHUNK_CACHE_SLOTS * CHUNK_CACHE_SLOT_SIZE));
+    worker.postMessage({canvas: offscreen, audioRing, inputRing, framePixels, debugFlag, vsyncCounter, frameAck,
+                        opfs: !!window.__webandreasOpfs, savedUser, assetStatus: streamerAssetStatus,
+                        chunkCache: chunkCache,
+                        mods: Object.assign({}, builtinGps || {}, builtinWidescreen || {}, builtinVibrant || {}, modFiles)}, [offscreen]);
+}
+
+// The gesture that starts the sound: a Web Audio context has to be made and resumed inside a click (or a key). The
+// game mixes into the ring only once the gate is set, so nothing is lost by starting it before this. The node is kept
+// in `audioMixer`: in Chrome a worklet node referenced only by the audio graph was collected after a few seconds, and
+// the ring then stopped draining while the AudioContext still reported `running`.
+let audioContext = null;
+let audioMixer = null;
+let soundOn = false;
+let startingAudio = false;
+
+// Custom mod audio: an <audio> element per stream, optionally routed through a Web Audio panner.
+const moonSounds = new Map();
+function releaseMoonSound(entry)
+{
+    if (!entry)
+        return;
+    try { entry.audio.pause(); } catch (error) {}
+    if (entry.source) {
+        try { entry.source.disconnect(); } catch (error) {}
+        entry.source = null;
+    }
+    if (entry.panner) {
+        try { entry.panner.disconnect(); } catch (error) {}
+        entry.panner = null;
+    }
+    try {
+        entry.audio.removeAttribute('src');
+        entry.audio.load();
+    } catch (error) {}
+}
+function stopAllMoonSounds()
+{
+    for (const entry of moonSounds.values())
+        releaseMoonSound(entry);
+    moonSounds.clear();
+}
+function moonAudioContext()
+{
+    if (!audioContext)
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === 'suspended')
+        audioContext.resume().catch(() => {});
+    return audioContext;
+}
+
+function moonSetPanner(entry, x, y, z)
+{
+    if (!entry.panner)
+        return;
+    const panner = entry.panner;
+    if (panner.positionX) {
+        panner.positionX.value = x;
+        panner.positionY.value = y;
+        panner.positionZ.value = z;
+    } else {
+        panner.setPosition(x, y, z);
+    }
+}
+
+function moonEnsurePanner(entry)
+{
+    if (entry.panner || entry.pannerFailed)
+        return;
+    try {
+        const context = moonAudioContext();
+        const source = context.createMediaElementSource(entry.audio);
+        const panner = context.createPanner();
+        panner.panningModel = 'HRTF';
+        panner.distanceModel = 'inverse';
+        panner.refDistance = 10;
+        panner.maxDistance = 1000;
+        panner.rolloffFactor = 1;
+        source.connect(panner).connect(context.destination);
+        entry.source = source;
+        entry.panner = panner;
+        if (entry.pos)
+            moonSetPanner(entry, entry.pos.x, entry.pos.y, entry.pos.z);
+    } catch (error) {
+        entry.pannerFailed = true;
+    }
+}
+
+function handleMoonAudio(message)
+{
+    const id = Number(message.id) || 0;
+    const cmd = Number(message.cmd) || 0;
+    if (cmd === 0) {
+        const audio = new Audio(message.url);
+        audio.loop = !!message.loop;
+        audio.volume = Math.max(0, Math.min(1, Number(message.volume) || 0));
+        audio.crossOrigin = 'anonymous';
+        audio.preload = 'auto';
+        const entry = {audio: audio, pos: null, source: null, panner: null};
+        moonSounds.set(id, entry);
+        // One-shot streams that end on their own were never removed from the map (scripts usually only call
+        // stopAudioStream for loops), retaining the element and its Web Audio graph for the rest of the session.
+        audio.addEventListener('ended', () => {
+            if (moonSounds.get(id) !== entry)
+                return;
+            moonSounds.delete(id);
+            releaseMoonSound(entry);
+        });
+        audio.play().catch((error) => add('audio: ' + (error && error.message ? error.message : error)));
+        return;
+    }
+    const entry = moonSounds.get(id);
+    if (cmd === 1) {
+        if (entry) {
+            moonSounds.delete(id);
+            releaseMoonSound(entry);
+        }
+        return;
+    }
+    if (!entry)
+        return;
+    if (cmd === 2) {
+        entry.audio.volume = Math.max(0, Math.min(1, Number(message.volume) || 0));
+    } else if (cmd === 3) {
+        entry.pos = {x: Number(message.x) || 0, y: Number(message.y) || 0, z: Number(message.z) || 0};
+        moonEnsurePanner(entry);
+        moonSetPanner(entry, entry.pos.x, entry.pos.y, entry.pos.z);
+    } else if (cmd === 4) {
+        const context = moonAudioContext();
+        const listener = context.listener;
+        const x = Number(message.x) || 0, y = Number(message.y) || 0, z = Number(message.z) || 0;
+        if (listener.positionX) {
+            listener.positionX.value = x;
+            listener.positionY.value = y;
+            listener.positionZ.value = z;
+        } else {
+            listener.setPosition(x, y, z);
+        }
+    }
+}
+
+// Move what the mixer has buffered into a pair of float channels. Returns the number of frames taken; the page's
+// ScriptProcessor sink uses it, and audio-worklet.js has the same loop on the audio thread.
+function pullRing(header, samples, capacity, left, right, frames)
+{
+    const read = Atomics.load(header, 0);
+    const available = Math.max(0, Atomics.load(header, 1) - read);
+    const take = Math.min(frames, available);
+    let at = read % capacity, peak = 0;
+    for (let i = 0; i < take; i++) {
+        const l = samples[at * 2], r = samples[at * 2 + 1];
+        left[i] = l / 32768;
+        right[i] = r / 32768;
+        const a = Math.max(Math.abs(l), Math.abs(r));
+        if (a > peak) peak = a;
+        if (++at === capacity) at = 0;
+    }
+    for (let i = take; i < frames; i++) {
+        left[i] = 0;
+        right[i] = 0;
+    }
+    if (take > 0) {
+        Atomics.store(header, 0, read + take);
+        Atomics.store(header, 7, peak);
+        if (peak > Atomics.load(header, 6))
+            Atomics.store(header, 6, peak);
+    }
+    if (take < frames) Atomics.add(header, 4, 1);
+    return take;
+}
+
+// An AudioWorklet is the right sink (audio-worklet.js runs it on its own thread), but some Chromium builds leave
+// addModule() pending forever even for a blob module: try it briefly, then use ScriptProcessorNode, which the page's
+// main thread services. That thread is otherwise idle because the game itself runs in the worker.
+async function makeSink(context)
+{
+    if (context.audioWorklet) {
+        try {
+            await Promise.race([
+                context.audioWorklet.addModule('audio-worklet.js'),
+                new Promise((resolve, reject) => setTimeout(() => reject(new Error('timeout')), 700)),
+            ]);
+            const node = new AudioWorkletNode(context, 'gtasa-mixer', {
+                numberOfInputs: 0,
+                numberOfOutputs: 1,
+                outputChannelCount: [2],
+                processorOptions: {ring: audioRing, capacity: ringFrames},
+            });
+            node.connect(context.destination);
+            add('page: audio worklet, ' + context.sampleRate + ' Hz');
+            return node;
+        } catch (error) {
+            add('page: the audio worklet did not start (' + error.message + '); using a script processor');
+        }
+    }
+    const node = context.createScriptProcessor(2048, 0, 2);
+    const header = new Int32Array(audioRing, 0, 8);
+    const samples = new Int16Array(audioRing, 32);
+    node.onaudioprocess = (event) => {
+        const output = event.outputBuffer;
+        pullRing(header, samples, ringFrames, output.getChannelData(0), output.getChannelData(1), output.length);
+    };
+    node.connect(context.destination);
+    add('page: audio script processor, ' + context.sampleRate + ' Hz');
+    return node;
+}
+
+async function startAudio() {
+    if (soundOn || startingAudio) return;
+    startingAudio = true;
+    const gameSound = document.getElementById('gamesound');
+    try {
+        if (!audioContext)
+            audioContext = new AudioContext({sampleRate: 48000, latencyHint: 'interactive'});
+        if (!audioMixer)
+            audioMixer = await makeSink(audioContext);
+        await audioContext.resume();
+        // the game has been mixing into the ring since it started: skip what it put there before the speakers
+        // existed, so the sound starts now rather than 170 ms ago
+        Atomics.store(ringHeader, 0, Atomics.load(ringHeader, 1));
+        soundOn = true;
+        boxes.sound.textContent = audioContext.state;
+        gameSound.style.display = 'none';
+    } catch (error) {
+        add('page: no sound: ' + (error && error.message ? error.message : String(error)));
+        boxes.sound.textContent = 'none';
+        // keep a visible retry in the game view, where the normal "sound on" button is hidden
+        gameSound.textContent = 'sound failed - click to retry';
+        gameSound.style.display = 'block';
+        gameSound.style.opacity = '1';
+    } finally {
+        startingAudio = false;
+    }
+}
+document.getElementById('soundon').addEventListener('click', startAudio);
+// Browsers only allow an AudioContext to start from a user gesture. Start it on the first click or key; the same
+// gesture is what the player uses for the menu or the game, so no extra sound button is needed.
+window.addEventListener('pointerdown', startAudio);
+window.addEventListener('keydown', startAudio);
+document.getElementById('debugbtn').addEventListener('click', () => {
+    // the readback ring is only allocated for ?debug=1, so enable it with a reload instead of reserving it for everyone
+    if (framePixels.byteLength < 1920 * 1080 * 4) {
+        const url = new URL(location.href);
+        url.searchParams.set('debug', '1');
+        location.href = url;
+        return;
+    }
+    debugOn = true;
+    Atomics.store(debugWords, 0, 1);
+    debugWrap.style.display = 'block';
+    add('page: debug readback on');
+});
+// The game view's own gesture button: it is outside the canvas, so starting the sound cannot also press a menu item
+document.getElementById('gamesound').addEventListener('click', startAudio);
+document.getElementById('restart').addEventListener('click', start);
+
+// Stop the worker (and its wasm heap): the page's IndexedDB copy of /user is already being kept up to date by the
+// worker's once-a-second sync, so there is nothing to flush here.
+window.addEventListener('pagehide', () => {
+    if (worker) {
+        worker.terminate();
+        worker = null;
+    }
+    if (pendingFrame) {
+        pendingFrame.close();
+        pendingFrame = null;
+    }
+    if (audioContext) {
+        audioContext.close().catch(() => {});
+        audioContext = null;
+    }
+});
+
+// The page can only present what the worker sends: this is the frame rate on screen, not the game's own clock.
+setInterval(() => {
+    if (presented !== undefined) {
+        boxes.fps.textContent = presented;
+        presented = 0;
+    }
+}, 1000);
+// ----------------------------------------------------------------------------------------------------------------
+// Launcher: San Andreas front end owned by the page. The game worker is not created until PLAY.
+// ----------------------------------------------------------------------------------------------------------------
+const RATIOS = [
+    {label: '16:9', ratio: 16 / 9, fill: false},
+    {label: '16:10', ratio: 16 / 10, fill: false},
+    {label: '4:3', ratio: 4 / 3, fill: false},
+    {label: '21:9', ratio: 21 / 9, fill: false},
+    {label: 'FILL', ratio: 16 / 9, fill: true},
+];
+// Heights rather than fixed sizes: the aspect row and the resolution row together choose the canvas's pixel size. 720p
+// is the recommended default; 4K is capped at 3840x2160 after applying the chosen aspect.
+const RESOLUTIONS = [
+    {label: '480p', height: 480},
+    {label: '720p', height: 720, recommended: true},
+    {label: '1080p', height: 1080},
+    {label: '1440p', height: 1440},
+    {label: '4K', height: 2160},
+];
+const ASSET_LABELS = {stream: 'STREAM', download: 'DOWNLOAD', source: 'SOURCE'};
+const isStatic = typeof window.startAfterPreload === 'function';
+let ratioIndex = 0;
+let resolutionIndex = 1;
+let assetMode = isStatic ? 'stream' : 'source';
+let launcherStarting = false;
+
+function targetResolution()
+{
+    const ratio = RATIOS[ratioIndex];
+    let aspect = ratio.fill
+        ? window.innerWidth / Math.max(1, window.innerHeight)
+        : ratio.ratio;
+    let height = RESOLUTIONS[resolutionIndex].height;
+    let width = Math.round(height * aspect);
+    if (width > 3840) {
+        width = 3840;
+        height = Math.round(width / aspect);
+    }
+    if (height > 2160) {
+        height = 2160;
+        width = Math.round(height * aspect);
+    }
+    width = Math.max(320, width - (width & 1));
+    height = Math.max(200, height - (height & 1));
+    return {width: width, height: height};
+}
+
+function applyResolution()
+{
+    const size = targetResolution();
+    launchRes = size.width + 'x' + size.height;
+    const value = document.querySelector('#launch-res .wa-val');
+    if (value) {
+        const resolution = RESOLUTIONS[resolutionIndex];
+        value.textContent = resolution.label + (resolution.recommended ? ' ? REC' : '');
+    }
+    const note = document.getElementById('launch-note');
+    if (note)
+        note.textContent = size.width + ' ? ' + size.height + ' ? ' + noteForAsset();
+}
+
+function applyRatio()
+{
+    const ratio = RATIOS[ratioIndex];
+    const value = document.querySelector('#launch-ratio .wa-val');
+    if (value)
+        value.textContent = ratio.label;
+    applyResolution();
+}
+
+function noteForAsset()
+{
+    if (assetMode === 'stream')
+        return isStatic
+            ? 'Streaming from the hosted archive; chunks are cached as they are read.'
+            : 'Streaming the game files from this source server with Range requests.';
+    if (assetMode === 'download')
+        return isStatic
+            ? 'Download the complete archive to local storage once, then read it synchronously. The first install is large.'
+            : 'Download is only available from the hosted build; this source server streams its files.';
+    return isStatic
+        ? 'Use your own game folder through the included server.js, then open its address here.'
+        : 'Using the original game files served by this source server.';
+}
+
+function applyAsset()
+{
+    const value = document.querySelector('#launch-assets .wa-val');
+    if (value)
+        value.textContent = ASSET_LABELS[assetMode];
+    applyResolution();
+}
+
+function applyGps()
+{
+    const button = document.getElementById('launch-gps');
+    if (!button)
+        return;
+    button.classList.toggle('on', gpsModEnabled);
+    button.textContent = 'GPS MOD: ' + (gpsModEnabled ? 'ON' : 'OFF');
+}
+
+function applyWidescreen()
+{
+    const button = document.getElementById('launch-widescreen');
+    if (!button)
+        return;
+    button.classList.toggle('on', widescreenModEnabled);
+    button.textContent = 'WIDESCREEN MOD: ' + (widescreenModEnabled ? 'ON' : 'OFF');
+}
+
+function applyVibrant()
+{
+    const button = document.getElementById('launch-vibrant');
+    if (!button)
+        return;
+    button.classList.toggle('on', vibrantModEnabled);
+    button.textContent = 'VIBRANT VISUALS: ' + (vibrantModEnabled ? 'ON' : 'OFF');
+}
+
+function saveLaunchSettings()
+{
+    try {
+        localStorage.setItem(LAUNCH_KEY, JSON.stringify({
+            ratio: ratioIndex,
+            resolution: resolutionIndex,
+            asset: assetMode,
+            gps: gpsModEnabled,
+            widescreen: widescreenModEnabled,
+            vibrant: vibrantModEnabled,
+            source: document.getElementById('launch-source-url')?.value || '',
+        }));
+    } catch (error) {}
+}
+
+function hideLauncher()
+{
+    const launcher = document.getElementById('launcher');
+    if (launcher)
+        launcher.classList.add('wa-hidden');
+    document.body.classList.remove('launcher');
+    document.body.classList.add('game');
+    document.body.classList.toggle('fill', RATIOS[ratioIndex].fill);
+}
+
+async function launchGame()
+{
+    if (launcherStarting)
+        return;
+    if (isStatic && assetMode === 'source') {
+        showSourcePanel(true);
+        return;
+    }
+    if (!isStatic && assetMode === 'download') {
+        const note = document.getElementById('launch-note');
+        if (note)
+            note.textContent = noteForAsset();
+        return;
+    }
+    launcherStarting = true;
+    try {
+        await modsReady;
+        window.__webandreasForceOpfs = assetMode === 'download';
+        hideLauncher();
+        if (isStatic && window.startAfterPreload)
+            await window.startAfterPreload();
+        else
+            await start();
+    } catch (error) {
+        add('launcher: ' + (error && error.message ? error.message : error));
+        launcherStarting = false;
+    }
+}
+
+function showSourcePanel(show)
+{
+    const panel = document.getElementById('launch-source-panel');
+    if (panel)
+        panel.hidden = !show;
+}
+
+function showModsPanel(show)
+{
+    const panel = document.getElementById('launch-mods-panel');
+    if (panel)
+        panel.hidden = !show;
+}
+
+// ---- loose-file mods ----
+const MOD_DB = 'webandreas-mods';
+const MOD_STORE = 'files';
+const MOD_MAX_FILE = 256 * 1024 * 1024;
+
+function modDatabase()
+{
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+        }
+        const request = indexedDB.open(MOD_DB, 1);
+        request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains(MOD_STORE))
+                request.result.createObjectStore(MOD_STORE, {keyPath: 'path'});
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+    });
+}
+
+function modTransaction(db, mode)
+{
+    return db.transaction(MOD_STORE, mode).objectStore(MOD_STORE);
+}
+
+async function loadModFiles()
+{
+    try {
+        const db = await modDatabase();
+        const records = await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readonly').getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error);
+        });
+        for (const record of records) {
+            if (!record.path)
+                continue;
+            const bytes = record.data instanceof Uint8Array
+                ? record.data
+                : new Uint8Array(record.data);
+            modFiles[record.path] = bytes;
+        }
+    } catch (error) {
+        // private mode / no IndexedDB: session-only mods still work
+    }
+    renderMods();
+}
+
+async function saveMod(path, bytes)
+{
+    if (bytes.length > MOD_MAX_FILE)
+        throw new Error('file is too large (max 256 MB)');
+    modFiles[path] = bytes;
+    try {
+        const db = await modDatabase();
+        await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readwrite').put({path: path, data: bytes});
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {}
+}
+
+async function removeMod(path)
+{
+    delete modFiles[path];
+    try {
+        const db = await modDatabase();
+        await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readwrite').delete(path);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {}
+    renderMods();
+}
+
+async function clearMods()
+{
+    for (const path of Object.keys(modFiles))
+        delete modFiles[path];
+    try {
+        const db = await modDatabase();
+        await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readwrite').clear();
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {}
+    renderMods();
+}
+
+function setModNote(text)
+{
+    const note = document.getElementById('launch-mod-note');
+    if (note)
+        note.textContent = text || '';
+}
+
+function renderMods()
+{
+    const list = document.getElementById('launch-mod-list');
+    if (!list)
+        return;
+    list.textContent = '';
+    const paths = Object.keys(modFiles).sort();
+    for (const path of paths) {
+        const row = document.createElement('div');
+        row.className = 'wa-mod';
+        const label = document.createElement('span');
+        const bytes = modFiles[path];
+        label.textContent = path + '  ?  ' + (bytes.length >= 1048576
+            ? (bytes.length / 1048576).toFixed(1) + ' MB'
+            : Math.max(1, Math.round(bytes.length / 1024)) + ' KB');
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'REMOVE';
+        remove.addEventListener('click', () => removeMod(path));
+        row.appendChild(label);
+        row.appendChild(remove);
+        list.appendChild(row);
+    }
+    const value = document.querySelector('#launch-mods .wa-val');
+    if (value)
+        value.textContent = paths.length;
+}
+
+const MOD_LOOSE = {
+    'handling.cfg': 'data/handling.cfg',
+    'vehicles.ide': 'data/vehicles.ide',
+    'peds.ide': 'data/peds.ide',
+    'default.ide': 'data/default.ide',
+    'timecyc.dat': 'data/timecyc.dat',
+    'popcycle.dat': 'data/popcycle.dat',
+    'water.dat': 'data/water.dat',
+    'object.dat': 'data/object.dat',
+    'ped.dat': 'data/ped.dat',
+    'gta.dat': 'data/gta.dat',
+    'cargrp.dat': 'data/cargrp.dat',
+    'carmods.dat': 'data/carmods.dat',
+    'train.dat': 'data/train.dat',
+    'tracks.dat': 'data/tracks.dat',
+    'weapon.dat': 'data/weapon.dat',
+    'melee.dat': 'data/melee.dat',
+    'surfinfo.dat': 'data/surfinfo.dat',
+    'surface.dat': 'data/surface.dat',
+    'animgrp.dat': 'data/animgrp.dat',
+    'pedgrp.dat': 'data/pedgrp.dat',
+    'american.gxt': 'text/american.gxt',
+    'stream.ini': 'stream.ini',
+};
+
+function normalizeModPath(raw)
+{
+    let path = String(raw || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!path || /(^|\/)\.\.(\/|$)/.test(path))
+        return null;
+    const parts = path.split('/').filter(Boolean);
+    if (!parts.length || /^(__MACOSX|\.DS_Store|Thumbs\.db)$/i.test(parts[0]))
+        return null;
+    if (parts[0].toLowerCase() === 'modloader')
+        parts.shift();
+    const roots = new Set(['models', 'data', 'text', 'audio', 'anim', 'movies', 'moonloader']);
+    while (parts.length > 1 && !roots.has(parts[0].toLowerCase()))
+        parts.shift();
+    const first = parts.length ? parts[0].toLowerCase() : '';
+    if (!roots.has(first)) {
+        const loose = MOD_LOOSE[parts.join('/').toLowerCase()];
+        if (loose)
+            return loose;
+        // MoonLoader scripts are Lua; the port's MoonLoader-compatible runtime runs them.
+        if (/\.lua$/i.test(parts[parts.length - 1]))
+            return 'moonloader/' + parts[parts.length - 1].toLowerCase();
+        return null;
+    }
+    return parts.join('/').toLowerCase();
+}
+
+async function readZip(file)
+{
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 65557); at--) {
+        if (view.getUint32(at, true) === 0x06054b50) {
+            eocd = at;
+            break;
+        }
+    }
+    if (eocd < 0)
+        throw new Error('not a zip archive');
+    const count = view.getUint16(eocd + 10, true);
+    let cursor = view.getUint32(eocd + 16, true);
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+        if (view.getUint32(cursor, true) !== 0x02014b50)
+            throw new Error('bad zip central directory');
+        const flags = view.getUint16(cursor + 8, true);
+        const method = view.getUint16(cursor + 10, true);
+        const compressedSize = view.getUint32(cursor + 20, true);
+        const nameLength = view.getUint16(cursor + 28, true);
+        const extraLength = view.getUint16(cursor + 30, true);
+        const commentLength = view.getUint16(cursor + 32, true);
+        const localOffset = view.getUint32(cursor + 42, true);
+        const name = new TextDecoder('utf-8').decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+        cursor += 46 + nameLength + extraLength + commentLength;
+        if (name.endsWith('/') || flags & 1)
+            continue;
+        if (view.getUint32(localOffset, true) !== 0x04034b50)
+            continue;
+        const localNameLength = view.getUint16(localOffset + 26, true);
+        const localExtraLength = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+        const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
+        let data;
+        if (method === 0) {
+            data = compressed;
+        } else if (method === 8) {
+            if (typeof DecompressionStream !== 'function')
+                throw new Error('zip deflate is unavailable in this browser');
+            data = new Uint8Array(await new Response(
+                new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+        } else {
+            continue;
+        }
+        entries.push({path: name, data: data});
+    }
+    return entries;
+}
+
+// `.cleo`, `.asi` and `.dll` are native x86 plugin binaries, not scripts; `.sp`/`.fp` are plugin modules some mods
+// ship (the First Person Mod, for example). They are listed in the import result so a native-only mod does not look
+// like a half-working asset mod.
+const NATIVE_MOD_FILE = /\.(asi|cleo|dll|exe|fp|sp)$/i;
+const CLEO_SCRIPT_FILE = /\.(cs|cs3|cs4)$/i;
+
+async function importModFiles(fileList)
+{
+    const files = Array.from(fileList || []);
+    let added = 0;
+    let skipped = 0;
+    const cleoSkipped = [];
+    const nativeSkipped = [];
+    const otherSkipped = [];
+    const skipName = (name) => {
+        skipped++;
+        const base = String(name || '').split('/').pop();
+        if (!base)
+            return;
+        if (CLEO_SCRIPT_FILE.test(base))
+            cleoSkipped.push(base);
+        else
+            (NATIVE_MOD_FILE.test(base) ? nativeSkipped : otherSkipped).push(base);
+    };
+    setModNote('Reading ' + files.length + ' item(s)...');
+    for (const file of files) {
+        try {
+            if (file.name.toLowerCase().endsWith('.zip')) {
+                const entries = await readZip(file);
+                for (const entry of entries) {
+                    const path = normalizeModPath(entry.path);
+                    if (!path) {
+                        skipName(entry.path);
+                        continue;
+                    }
+                    await saveMod(path, entry.data);
+                    added++;
+                }
+            } else {
+                const name = file.webkitRelativePath || file.name;
+                const path = normalizeModPath(name);
+                if (!path) {
+                    skipName(name);
+                    continue;
+                }
+                await saveMod(path, new Uint8Array(await file.arrayBuffer()));
+                added++;
+            }
+        } catch (error) {
+            setModNote('Mod error: ' + (error && error.message ? error.message : error));
+            skipped++;
+        }
+    }
+    renderMods();
+    let note = added + ' file(s) added';
+    if (skipped) {
+        const names = cleoSkipped.concat(nativeSkipped, otherSkipped);
+        const listed = names.slice(0, 8).join(', ') + (names.length > 8 ? ', +' + (names.length - 8) + ' more' : '');
+        note += '. ' + skipped + ' skipped' + (listed ? ': ' + listed : '');
+        if (cleoSkipped.length)
+            note += '. CLEO scripts are not supported in this build.';
+        if (nativeSkipped.length)
+            note += '. ASI/DLL plugins are native x86 code and cannot run in the browser.';
+        else if (!cleoSkipped.length)
+            note += '. Put loose DFF/TXD inside a matching game folder.';
+    }
+    setModNote(note.endsWith('.') ? note : note + '.');
+}
+
+function initLauncher()
+{
+    const launcher = document.getElementById('launcher');
+    if (!launcher)
+        return;
+    let saved = {};
+    try {
+        saved = JSON.parse(localStorage.getItem(LAUNCH_KEY) || '{}') || {};
+    } catch (error) {}
+    if (typeof saved.ratio === 'number' && saved.ratio >= 0 && saved.ratio < RATIOS.length)
+        ratioIndex = saved.ratio;
+    if (typeof saved.resolution === 'number' && saved.resolution >= 0 && saved.resolution < RESOLUTIONS.length)
+        resolutionIndex = saved.resolution;
+    if (saved.asset && ASSET_LABELS[saved.asset])
+        assetMode = saved.asset;
+    if (typeof saved.gps === 'boolean')
+        gpsModEnabled = saved.gps;
+    if (typeof saved.widescreen === 'boolean')
+        widescreenModEnabled = saved.widescreen;
+    if (typeof saved.vibrant === 'boolean')
+        vibrantModEnabled = saved.vibrant;
+    if (!isStatic && assetMode === 'download')
+        assetMode = 'source';
+    if (saved.source)
+        document.getElementById('launch-source-url').value = saved.source;
+    applyRatio();
+    applyAsset();
+    applyGps();
+    applyWidescreen();
+    applyVibrant();
+
+    document.getElementById('launch-play').addEventListener('click', launchGame);
+    document.getElementById('launch-ratio').addEventListener('click', () => {
+        ratioIndex = (ratioIndex + 1) % RATIOS.length;
+        applyRatio();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-res').addEventListener('click', () => {
+        resolutionIndex = (resolutionIndex + 1) % RESOLUTIONS.length;
+        applyResolution();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-assets').addEventListener('click', () => {
+        const order = isStatic ? ['stream', 'download', 'source'] : ['source', 'stream'];
+        assetMode = order[(order.indexOf(assetMode) + 1) % order.length];
+        applyAsset();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-gps').addEventListener('click', () => {
+        gpsModEnabled = !gpsModEnabled;
+        applyGps();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-widescreen').addEventListener('click', () => {
+        widescreenModEnabled = !widescreenModEnabled;
+        applyWidescreen();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-vibrant').addEventListener('click', () => {
+        vibrantModEnabled = !vibrantModEnabled;
+        applyVibrant();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-mods').addEventListener('click', () => showModsPanel(true));
+    document.getElementById('launch-mods-close').addEventListener('click', () => showModsPanel(false));
+    document.getElementById('launch-lua-docs').addEventListener('click', () => window.open('lua-api.html', '_blank', 'noopener'));
+    document.getElementById('launch-mods-clear').addEventListener('click', clearMods);
+    document.getElementById('launch-mod-lua').addEventListener('change', async (event) => {
+        const files = Array.from(event.target.files || []);
+        let added = 0;
+        for (const file of files) {
+            if (!/\.lua$/i.test(file.name))
+                continue;
+            const name = file.name.split(/[\\/]/).pop().toLowerCase();
+            if (!name)
+                continue;
+            await saveMod('moonloader/' + name, new Uint8Array(await file.arrayBuffer()));
+            added++;
+        }
+        renderMods();
+        setModNote(added + ' Lua mod(s) added to moonloader/.');
+        event.target.value = '';
+    });
+    document.getElementById('launch-mod-files').addEventListener('change', async (event) => {
+        await importModFiles(event.target.files);
+        event.target.value = '';
+    });
+    document.getElementById('launch-mod-folder').addEventListener('change', async (event) => {
+        await importModFiles(event.target.files);
+        event.target.value = '';
+    });
+    document.getElementById('launch-source-back').addEventListener('click', () => showSourcePanel(false));
+    document.getElementById('launch-source-open').addEventListener('click', () => {
+        const url = document.getElementById('launch-source-url').value.trim();
+        try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+                throw new Error('http or https only');
+            saveLaunchSettings();
+            location.href = parsed.href;
+        } catch (error) {
+            setModNote('Source address: ' + (error && error.message ? error.message : error));
+        }
+    });
+
+    modsReady = loadModFiles().catch(() => renderMods());
+    renderMods();
+}
+
+if (skipLauncher) {
+    if (window.startAfterPreload)
+        window.startAfterPreload();
+    else
+        start();
+} else {
+    initLauncher();
+}
+</script>
+</body>
+</html>

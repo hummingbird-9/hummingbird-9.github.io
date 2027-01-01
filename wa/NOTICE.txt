@@ -1,0 +1,5 @@
+wa/ is a mirror of the prebuilt browser site of WebAndreas
+(https://github.com/plutogotspeed/WebAndreas, GPL-3.0; the licence text is in
+LICENSE-WebAndreas.txt). Build 2026-12-06-fps-61-mxs1fv4n, copied from
+https://webandreas.pages.dev/ on 2027-01-01. The game data is not in this
+repository: the Cloudflare Worker cdn-pt5-web streams it from cdn-pt5.
