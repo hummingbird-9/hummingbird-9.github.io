@@ -414,17 +414,64 @@ const __waGta = (() => {
   return { handle };
 })();
 
-const __waBase = ue;
+const __waOldOrigin = 'https://9cd31816-cdn-pt5.humming6ird-9.workers.dev';
+const __waSelfOrigin = 'https://cdn-pt5.humming6ird-9.workers.dev';
+function __waOldURL(u) {
+  const v = new URL(u);
+  v.protocol = 'https:';
+  v.host = '9cd31816-cdn-pt5.humming6ird-9.workers.dev';
+  return v.toString();
+}
+async function __waOldFetch(input, init) {
+  const req = input instanceof Request ? input : new Request(input, init);
+  const headers = new Headers(req.headers);
+  headers.delete('host');
+  const method = req.method;
+  const bodyAllowed = method !== 'GET' && method !== 'HEAD';
+  const r = new Request(__waOldURL(req.url), {
+    method,
+    headers,
+    body: bodyAllowed ? req.body : undefined,
+    redirect: 'manual',
+  });
+  return fetch(r);
+}
+const __waEnv = (env) => Object.assign({}, env, {
+  ASSETS: {
+    fetch: (input, init) => __waOldFetch(input, init),
+  },
+});
+async function __waProxy(request) {
+  const up = await __waOldFetch(request);
+  const headers = new Headers(up.headers);
+  const loc = headers.get('location');
+  if (loc && loc.indexOf(__waOldOrigin) >= 0) {
+    headers.set('location', loc.split(__waOldOrigin).join(__waSelfOrigin));
+  }
+  const ct = (headers.get('content-type') || '').toLowerCase();
+  if (ct.indexOf('text/html') >= 0 && request.method !== 'HEAD' && up.body) {
+    let html = await up.text();
+    if (html.indexOf(__waOldOrigin) >= 0 || html.indexOf('9cd31816-cdn-pt5.humming6ird-9.workers.dev') >= 0) {
+      html = html.split(__waOldOrigin).join(__waSelfOrigin);
+      html = html.split('9cd31816-cdn-pt5.humming6ird-9.workers.dev').join('cdn-pt5.humming6ird-9.workers.dev');
+    }
+    const bytes = new TextEncoder().encode(html);
+    headers.delete('content-encoding');
+    headers.set('content-length', String(bytes.byteLength));
+    return new Response(bytes, { status: up.status, statusText: up.statusText, headers });
+  }
+  return new Response(up.body, { status: up.status, statusText: up.statusText, headers });
+}
 const __waWorker = {
   async fetch(request, env, ctx) {
     const p = new URL(request.url).pathname;
     if (p === '/GTA-San-Andreas' || p.startsWith('/GTA-San-Andreas/') ||
         p === '/__play/GTA-San-Andreas' || p.startsWith('/__play/GTA-San-Andreas/') ||
         p === '/manifest.json' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) {
-      const res = await __waGta.handle(request, env, ctx);
+      const res = await __waGta.handle(request, __waEnv(env), ctx);
       if (res) return res;
     }
-    return __waBase.fetch(request, env, ctx);
+    return __waProxy(request);
   },
 };
 export{__waWorker as default};
