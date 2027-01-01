@@ -2650,6 +2650,12 @@
     }
 
     async function openGame(game, requestedFile) {
+      if (game && game.folder === 'GTA-San-Andreas') {
+        if (!openGameTarget('https://cdn-pt5-web.humming6ird-9.workers.dev/', game, 'Opened GTA San Andreas in a new tab.')) {
+          window.location.href = 'https://cdn-pt5-web.humming6ird-9.workers.dev/';
+        }
+        return;
+      }
       const requestedHtml = requestedFile && game.htmlFiles.includes(requestedFile)
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
