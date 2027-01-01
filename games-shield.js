@@ -1,9 +1,9 @@
 // Hummingbird games shield, loaded by games.html before games-page.js.
-//  1. Loads each game from its own CDN part (cdn-ptN) through that part's /__play/ route,
-//     which cleans every game's HTML: repairs broken loader code, removes ad/tracker/SDK
-//     tags, injects the no-ads shim, serves blocked jsDelivr genizy / gn-math files from
-//     the githack mirror and serves a working Ace Combat 3 entry. Assets (JS/CSS/images)
-//     are still fetched straight from the CDN part.
+//  1. Loads each game page through its CDN part's /__play/ route, which cleans every
+//     game's HTML: repairs broken loader code, removes ad/tracker/SDK tags, injects the
+//     no-ads shim, serves blocked jsDelivr genizy / gn-math files from the githack mirror
+//     and serves a working Ace Combat 3 entry. The cleaned page keeps a <base> on its own
+//     CDN part (cdn-ptN), so assets (JS/CSS/images) are fetched straight from that part.
 //  2. Sandboxes cross-origin game frames so an ad redirect cannot navigate the site tab
 //     or open pop-up ads.
 //  3. Sends cdn-games /cdn-asset/ requests (downloads, ZIP and offline copies) through the
@@ -11,7 +11,8 @@
 (function () {
   'use strict';
 
-  var CLEAN_PROXY_ROOT = 'https://cdn-games-html.humming6ird-9.workers.dev/cdn-asset/';
+  var CLEAN_WORKER_ROOT = 'https://cdn-games-html.humming6ird-9.workers.dev';
+  var CLEAN_PROXY_ROOT = CLEAN_WORKER_ROOT + '/cdn-asset/';
   var OLD_ASSET_ROOT = 'https://cdn-games.humming6ird-9.workers.dev/cdn-asset/';
   var CDN_GAME_URL_RE = /^https:\/\/cdn-pt(1[0-2]|[1-9])\.humming6ird-9\.workers\.dev\/([^/?#]+)\/([^?#]*)(\?[^#]*)?/i;
   var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-orientation-lock allow-presentation';
