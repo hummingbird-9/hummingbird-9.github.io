@@ -72,22 +72,6 @@
     #gamesLibraryPanel .games-search-side-actions > .games-sort-control select {
       border-radius: 8px !important;
     }
-    /* suggested games strip inside the game viewer */
-    .suggested-games { flex: 0 0 auto; padding: 8px 14px 10px; background: #0b0d10; border-bottom: 1px solid #24272c; text-align: left; }
-    .suggested-games[hidden] { display: none; }
-    .suggested-games-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
-    .suggested-games-head h3 { margin: 0; color: #f2f5f7; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-    .suggested-games-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; scrollbar-color: #3a3f45 transparent; }
-    .suggested-game { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; width: 112px; min-width: 112px; margin: 0; padding: 5px; border: 1px solid #262a2f; border-radius: 8px; background: #15181c; background-image: none; color: #eef2f4; font: inherit; text-align: left; cursor: pointer; box-shadow: none; transform: none; filter: none; }
-    .suggested-game:hover, .suggested-game:focus-visible { border-color: #3d7a5a; background: #1a1f24; background-image: none; box-shadow: none; transform: none; filter: none; }
-    .suggested-game:active { transform: none; filter: none; }
-    .suggested-game-thumb { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 5px; background: #0b0d10; color: #9fb0a6; font-size: 18px; font-weight: 700; }
-    .suggested-game-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .suggested-game-name { display: block; max-width: 100%; overflow: hidden; font-size: 11.5px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-width: 640px) {
-      .suggested-games { padding: 7px 8px 8px; }
-      .suggested-game { width: 96px; min-width: 96px; }
-    }
   </style>
 </head>
 <body class="gallery-body">
@@ -154,12 +138,6 @@
         <button id="closeGame" class="utility-btn" type="button">Close</button>
       </div>
     </header>
-    <section id="suggestedGames" class="suggested-games" aria-label="Suggested games" hidden>
-      <div class="suggested-games-head">
-        <h3>Suggested games</h3>
-      </div>
-      <div id="suggestedGamesList" class="suggested-games-list"></div>
-    </section>
     <div id="gameFrameWrap" class="game-frame-wrap"></div>
   </section>
 
@@ -169,7 +147,7 @@
   'use strict';
 
   const storageKeys = Object.freeze({
-    catalogCache: 'hummingbird-games-catalog-v16-krillion-embedded-proxy-cover',
+    catalogCache: 'hummingbird-games-catalog-v17-krillion-embedded-proxy-cover',
     accessMode: 'hummingbird-games-access-mode-v1',
     bookmarks: 'hummingbird-games-bookmarks-v1',
     recentlyPlayed: 'hummingbird-games-recent-v1',
@@ -1612,11 +1590,13 @@
 <script>
 /* games-shield.js (inlined) */
 // Hummingbird games shield, loaded by games.html before games-page.js.
-//  1. Loads each game page through its CDN part's /__play/ route, which cleans every
-//     game's HTML: repairs broken loader code, removes ad/tracker/SDK tags, injects the
-//     no-ads shim, serves blocked jsDelivr genizy / gn-math files from the githack mirror
-//     and serves a working Ace Combat 3 entry. The cleaned page keeps a <base> on its own
-//     CDN part (cdn-ptN), so assets (JS/CSS/images) are fetched straight from that part.
+//  1. Loads each game page through the cleaning worker's /play/ptN/ route, which cleans
+//     every game's HTML: repairs broken loader code, removes ad/tracker/SDK tags, injects
+//     the no-ads shim, serves jsDelivr/githack/statically/unpkg files through the worker's
+//     own /gh/ and /npm/ routes (no jsDelivr or githack dependency) and serves a working
+//     Ace Combat 3 entry. The cleaned page keeps a <base> on its own CDN part (cdn-ptN), so
+//     assets load straight from that part; service-worker and CDN-script games keep their
+//     base on the /play/ route so the worker proxies them and can rewrite scripts too.
 //  2. Sandboxes cross-origin game frames so an ad redirect cannot navigate the site tab
 //     or open pop-up ads.
 //  3. Sends cdn-games /cdn-asset/ requests (downloads, ZIP and offline copies) through the
@@ -1630,10 +1610,10 @@
   var CDN_GAME_URL_RE = /^https:\/\/cdn-pt(1[0-2]|[1-9])\.humming6ird-9\.workers\.dev\/([^/?#]+)\/([^?#]*)(\?[^#]*)?/i;
   var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-orientation-lock allow-presentation';
 
-  // Loaded straight from their CDN part instead of through /__play/:
+  // Loaded straight from their CDN part instead of through the cleaning worker's /play/ route:
   //  * Morrowind needs SharedArrayBuffer / the un-sandboxed isolated page.
   //  * Huge single-file games (over 4 MB of HTML, no ad scripts). The worker passes
-  //    HTML that big through untouched anyway, so /__play/ is not needed.
+  //    HTML that big through untouched anyway, so the /play/ route is not needed.
   var DIRECT_GAMES = Object.create(null);
   [
     'Morrowind',
@@ -1659,7 +1639,7 @@
     if (!match) return url;
     if (DIRECT_GAMES[decodeSegment(match[2])]) return url;
     var query = match[4] || '';
-    return 'https://cdn-pt' + Number(match[1]) + '.humming6ird-9.workers.dev/__play/' +
+    return CLEAN_WORKER_ROOT + '/play/pt' + Number(match[1]) + '/' +
       match[2] + '/' + match[3] + query;
   }
 
@@ -1836,7 +1816,7 @@
     let activeSearchQuery = '';
     let restoredGameFromAddress = false;
     let sortMode = 'featured';
-    const FEATURED_GAME_ORDER = ["20 Minutes Till Dawn", "Portal", "GTA-San-Andreas", "GTA-Vice-City", "GTA 3", "Eaglercraft 1.12.2 u3", "Eaglercraft 26.2", "Eaglercraft 1.8.8 u53", "Undertale", "Deltarune", "Ace Combat 3", "Undertale Yellow", "Hollow Knight", "Hollow Knight Silksong", "Celeste", "Cuphead", "Pizza Tower", "Pizza Tower Scoutdigo", "Fears To Fathom", "Sally Face", "R.E.P.O", "Yume Nikki", "Endoparasitic", "God's Flesh", "Side Effects", "Little Runmo", "Arthur's Nightmare", "Bad Parenting 1", "Wounded Summer Baby", "Happy Sheepies", "Sandboxels", "People Playground", "World Box", "Getting Over It with Bennett Foddy", "Jelly Mario", "Sandtris", "Raft", "Supermarket 3D", "Minecraft 1.21.4", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Majora's Mask", "Super Metroid Redux", "Pokemon Emerald", "Castlevania Aria of Sorrow", "DOOM", "Super Smash Flash", "Super Smash Bros Remix", "Ultimate Mortal Kombat 3", "Street Fighter 3 - 3rd Strike", "Counter Strike 1.6", "Five Nights at Freddys Ultimate Custom Night", "FNAF", "FNAF 2", "Granny", "Slender", "Baldi's Basics", "Bloons TD 5", "Moto X3M", "Run 3", "Slope", "Drift Hunters", "Madalin Stunt Cars 2", "Madalin Stunt Cars 3", "ClusterTruck", "Tunnel Rush", "Stick War Legacy", "Happy Wheels", "Riddle School", "Hobo 1", "Fancy Pants Adventure", "Papa's Freezeria", "Fireboy and Watergirl 2", "Bad Ice Cream", "Gun Mayhem", "Rooftop Snipers", "Duck Life", "Retro Bowl", "Basket Random", "Basketball Stars", "Monkey Mart", "Doodle Jump", "Crossy Road", "BitLife", "Fruit Ninja", "Gorilla Tag", "Mr. Mine", "Idle Breakout", "Suika Game", "Stickman Hook", "Time Shooter", "Swords and Souls", "Three Goblets", "War The Knights", "Stickman Golf", "Evowars.io", "Growden.io", "Krillion", "Wordle", "Escape Road 2", "Age of War"];
+    const FEATURED_GAME_ORDER = ["20 Minutes Till Dawn", "Portal", "GTA-San-Andreas", "GTA-Vice-City", "GTA 3", "Eaglercraft 1.12.2 u3", "Eaglercraft 26.2", "Eaglercraft 1.8.8 u53", "Undertale", "Deltarune", "Ace Combat 3", "Undertale Yellow", "Hollow Knight", "Hollow Knight Silksong", "Celeste", "Cuphead", "Pizza Tower", "Pizza Tower Scoutdigo", "Fears To Fathom", "Sally Face", "R.E.P.O", "Yume Nikki", "Endoparasitic", "God's Flesh", "Side Effects", "Little Runmo", "Arthur's Nightmare", "Bad Parenting 1", "Wounded Summer Baby", "Happy Sheepies", "Sandboxels", "People Playground", "World Box", "Getting Over It with Bennett Foddy", "Jelly Mario", "Sandtris", "Raft", "Supermarket 3D", "Minecraft 1.21.4", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Majora's Mask", "Super Metroid Redux", "Pokemon Emerald", "Castlevania Aria of Sorrow", "DOOM", "Super Smash Flash", "Super Smash Bros Remix", "Ultimate Mortal Kombat 3", "Street Fighter 3 - 3rd Strike", "Counter Strike 1.6", "Five Nights at Freddys Ultimate Custom Night", "FNAF", "FNAF 2", "Granny", "Slender", "Baldi's Basics"];
     const featuredRank = new Map(FEATURED_GAME_ORDER.map((folder, index) => [folder, index]));
     let activeGame = null;
     let activeHtml = 'index.html';
@@ -2752,7 +2732,6 @@
 
       recordRecentlyPlayed(game);
       activeGame = game;
-      window.HummingSuggestedGames?.update(game);
       activeHtml = requestedHtml;
       viewerTitle.textContent = game.title;
       setHtmlChoices(game);
@@ -2853,7 +2832,6 @@
       document.body.classList.remove('game-viewer-open');
       document.body.style.overflow = '';
       activeGame = null;
-      window.HummingSuggestedGames?.clear?.();
       activeLoadToken++;
       updateDownloadMenu();
       const frame = document.getElementById('gameFrame');
@@ -3020,375 +2998,12 @@
       }
     }
 
-    window.HummingGamesViewer = {
-      openGame: game => openGame(game),
-      getGames: () => games,
-      hasFeatured: folder => featuredRank.has(folder),
-      featuredRankOf: folder => featuredRank.has(folder) ? featuredRank.get(folder) : 9999,
-      coverUrls(game) {
-        const urls = [];
-        if (typeof game.coverUrl === 'string' && game.coverUrl.trim()) urls.push(game.coverUrl.trim());
-        const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
-        if (!urls.length && !(game.coverManifestKnown === true && !declaredCoverPath) && !proxyGameRoot(game)) {
-          const coverPath = game.folder + '/' + (declaredCoverPath || 'cover.png');
-          gamePartRoots(game).forEach(root => urls.push(root + encodePath(coverPath)));
-        }
-        return urls;
-      }
-    };
-
     const initialQuery = new URLSearchParams(window.location.search).get('q') || '';
     searchBar.value = initialQuery;
     activeSearchQuery = initialQuery.trim().toLowerCase();
     void loadOfflineState();
     loadGames(false);
   })();
-  </script>
-<script>
-/* Suggested games (inlined) */
-// Suggested games: builds the "Suggested games" strip inside the game viewer.
-(function () {
-  'use strict';
-
-  const viewerApi = window.HummingGamesViewer;
-  const section = document.getElementById('suggestedGames');
-  const list = document.getElementById('suggestedGamesList');
-  if (!viewerApi || !section || !list) return;
-
-
-
-  const STOP_WORDS = new Set(('a an the of and or in on to for with at by from as is it be are was were this that these those my your you me i we us they he she his her its our their vs versus game games play free online web html5 browser unblocked official site full edition remastered remaster remake classic redux deluxe definitive version demo beta alpha update mod mods part vol volume episode chapter phase 3d 2d time life evil crazy ii iii iv vi vii viii ix xi xii xiii').split(' '));
-
-  const ROMAN = new Set(['ii', 'iii', 'iv', 'vi', 'vii', 'viii', 'ix', 'xi', 'xii', 'xiii', 'xiv', 'xv']);
-
-  const FRANCHISE_TAGS = [
-    ['gta', /\bgta\b|\bgrand theft auto\b/],
-    ['fnaf', /\bfnaf\b|\bfive nights\b|\bfreddy|\bfazbear|\bfrickbears\b|\bwinston s\b|\bultimate custom night\b|\binto the pit\b|\bcandy s\b/],
-    ['fnf', /\bfnf\b|\bfriday night funkin\b|\bfunkin\b|\bfriday night flashing\b/],
-    ['mario', /\bmario\b|\bluigi\b|\byoshi\b|\bwario\b/],
-    ['sonic', /\bsonic\b/],
-    ['pokemon', /\bpokemon\b/],
-    ['zelda', /\bzelda\b/],
-    ['minecraft', /\bminecraft\b|\beaglercraft\b|\bclassicube\b/],
-    ['undertale', /\bundertale\b|\bdeltarune\b|\bdeltatraveler\b|\boutertale\b/],
-    ['touhou', /\btouhou\b/],
-    ['castlevania', /\bcastlevania\b/],
-    ['metroid', /\bmetroid\b/],
-    ['doom', /\bdoom\b/],
-    ['quake', /\bquake\b/],
-    ['residentevil', /\bresident evil\b/],
-    ['nfs', /\bneed for speed\b/],
-    ['papa', /\bpapa\b/],
-    ['baldi', /\bbaldi\b|\braldi\b/],
-    ['granny', /\bgranny\b/],
-    ['fears', /\bfears to fathom\b/],
-    ['pvz', /\bplants vs zombies\b|\bpvz\b/],
-    ['halflife', /\bhalf life\b/],
-    ['counterstrike', /\bcounter strike\b/],
-    ['tf2', /\bteam fortress\b/],
-    ['smash', /\bsmash bros\b|\bsmash flash\b|\bsuper smash\b/],
-    ['spongebob', /\bspongebob\b/],
-    ['riddleschool', /\briddle (school|transfer)\b/],
-    ['fancypants', /\bfancy pants\b/],
-    ['redball', /\bred ball\b/],
-    ['dadish', /\bdadish\b/],
-    ['vex', /\bvex\b/],
-    ['wheely', /\bwheely\b/],
-    ['hobo', /\bhobo\b/],
-    ['ducklife', /\bduck life\b/],
-    ['cuttherope', /\bcut the rope\b/],
-    ['fireboy', /\bfireboy\b/],
-    ['badicecream', /\bbad ice cream\b/],
-    ['bloons', /\bbloons\b/],
-    ['gunmayhem', /\bgun mayhem\b/],
-    ['motocross', /\bmoto x3m\b/],
-    ['hollowknight', /\bhollow knight\b/],
-    ['celeste', /\bceleste\b/],
-    ['pizzatower', /\bpizza tower\b/],
-    ['kindergarten', /\bkindergarten\b/],
-    ['fearhunger', /\bfear hunger\b/],
-    ['endoparasitic', /\bendoparasitic\b/],
-    ['oneshot', /\boneshot\b|\bone shot\b/],
-    ['timeshooter', /\btime shooter\b/],
-    ['escaperoad', /\bescape road\b/],
-    ['onewayticket', /\bone way ticket\b/],
-    ['moto', /\bmoto\b/],
-    ['daveandbambi', /\bdave and bambi\b/],
-    ['valve', /\bhalf life\b|\bcounter strike\b|\bteam fortress\b|\bportal\b/],
-    ['retroshooter', /\bdoom\b|\bquake\b|\bwolfenstein\b|\bultrakill\b/],
-    ['fearsim', /\bfears to fathom\b/],
-    ['gorillatag', /\bgorilla tag\b/]
-  ];
-
-  const GENRE_TAGS = [
-    ['platformer', /\bceleste\b|\bmeatboy\b|\bhollow knight\b|\bcuphead\b|\bpizza tower\b|\bfancy pants\b|\bdadish\b|\bred ball\b|\bmario\b|\bsonic\b|\bkirby\b|\bmetroid\b|\bcastlevania\b|\bshovel\b|\brayman\b|\bspyro\b|\bcrash bandicoot\b|\bgeometry dash\b|\bvex\b|\bi wanna be the guy\b|\bhardest game\b|\bfireboy\b|\bpiku\b|\bantonblast\b|\bmega man\b|\bdonkey kong\b|\bjelly mario\b|\bdoodle jump\b|\bbit planes\b|\bpico\b|\bpeaks of yore\b|\bdreadhead\b|\bwall crawler\b|\bstickman hook\b|\bovo\b|\bworlds hardest\b/],
-    ['metroidvania', /\bhollow knight\b|\bmetroid\b|\bcastlevania\b|\bcave story\b|\bdead cells\b/],
-    ['roguelike', /\brogue\b|\bbinding of isaac\b|\bbinding of issac\b|\bbrotato\b|\bdead cells\b|\bspelunky\b|\bvampire survivors\b|\bminutes till dawn\b|\binscryption\b|\bclover pit\b|\brisk of rain\b/],
-    ['survivors', /\bminutes till dawn\b|\bvampire survivors\b|\bbrotato\b|\bsurvivor io\b|\bsurvivors\b/],
-    ['horror', /\bfnaf\b|\bfive nights\b|\bgranny\b|\bslender|\bfears to fathom\b|\bsally face\b|\bbendy\b|\bamanda the adventurer\b|\bbackrooms\b|\bgarten of banban\b|\btattletail\b|\bfear hunger\b|\bsilent hill\b|\bresident evil\b|\bhorror\b|\bscary\b|\bscp\b|\blethal company\b|\biron lung\b|\bmiside\b|\bneedy streamer\b|\byandere\b|\bdead plate\b|\bcasualties unknown\b|\bman in the window\b|\bshift at midnight\b|\blook outside\b|\bcaseoh\b|\barthur s nightmare\b|\bbad parenting\b|\bendoparasitic\b|\bside effects\b|\bgod s flesh\b|\blittle runmo\b|\bwounded summer baby\b|\bhappy sheepies\b|\bslendytubbies\b|\bclass of 09\b|\bmilk inside\b|\bmilk outside\b|\bpacman horror\b|\bshrek s hotel\b|\bhungry lamu\b|\bjoy of creation\b|\bsprunki\b|\bpibby\b|\bspooky\b|\bhalloween\b|\bomori\b|\bendroll\b|\bdark room\b|\braldi\b|\bcrackhouse\b|\bepstein\b/],
-    ['rhythm', /\bfriday night funkin\b|\bfnf\b|\bfunkin\b|\brhythm\b|\bdance of fire\b|\bosu\b|\bbeatblock\b|\bparappa\b|\bvib ribbin\b|\bum jammer\b|\bjust shapes\b|\bmagic tiles\b|\bgeometry dash\b/],
-    ['shooter', /\bdoom\b|\bquake\b|\bwolfenstein\b|\bcounter strike\b|\bhalf life\b|\bteam fortress\b|\bravenfield\b|\brecoil\b|\bpixel gun\b|\btime shooter\b|\b10 bullets\b|\bnazi zombies\b|\bshoot|\bsuperhot\b|\bultrakill\b|\bcall of duty\b|\bbattlefield\b|\bhalo\b|\bportal\b|\btitanfall\b|\boverwatch\b|\bfortnite\b|\bkrunker\b|\bblockpost\b|\bgetaway shooter\b|\bstickman and guns\b|\bcamouflage and sniper\b|\bgun clone\b|\bgun runner\b|\bgunspin\b|\brooftop snipers\b|\brobot invasion\b|\bweapon craft\b|\bweapon upgrade\b/],
-    ['sandbox', /\bminecraft\b|\beaglercraft\b|\bclassicube\b|\bsandboxels\b|\bsandspiel\b|\bpeople playground\b|\bmelon playground\b|\bworld box\b|\bterraria\b|\bhypper sandbox\b|\bragdoll\b|\bmutilate a doll\b|\bsolar smash\b|\bworldbox\b/],
-    ['racing', /\bneed for speed\b|\bracing\b|\bracer\b|\brace\b|\bdrift\b|\brally\b|\bkart\b|\bmadalin\b|\bpolytrack\b|\bpoly track\b|\bhill climb\b|\btraffic\b|\bcar\b|\bcars\b|\bparking\b|\bhighway\b|\boffroad\b|\bbmx\b|\bbike\b|\bspeed stars\b|\bhexgl\b|\bslowroads\b|\bf zero\b|\bsuper star car\b|\bescape road\b|\bcrazy grand prix\b|\bcool cars\b|\bcrush cars\b|\bdestroy the car\b|\btug of war with cars\b|\bsnow rider\b|\bmoto x3m\b|\bduck life\b|\bvex x3m\b|\brocket league\b/],
-    ['sports', /\bsoccer\b|\bfootball\b|\bbasketball\b|\bbasket\b|\bbaseball\b|\bbowl\b|\btennis\b|\bgolf\b|\bhockey\b|\bfifa\b|\bnba\b|\bnfl\b|\bwwe\b|\bwrestling\b|\bboxing\b|\bufc\b|\bvolley\b|\bpool\b|\bbilliards\b|\bsports\b|\brocket goal\b|\bfc 25\b|\bmadden\b|\brocket league\b/],
-    ['fighting', /\bmortal kombat\b|\bstreet fighter\b|\bsmash\b|\btekken\b|\bnewgrounds rumble\b|\bfighter\b|\bfight ragdoll\b|\bstickman duel\b|\bstickman kombat\b|\bsupreme duelist\b|\bjojo\b|\bmarvel vs capcom\b|\bswordfight\b|\bgladihoppers\b|\bdraw joust\b|\bboxing\b|\bwrestling\b|\bsouls\b/],
-    ['puzzle', /\b2048\b|\btetris\b|\bsudoku\b|\bminesweeper\b|\bchess\b|\bmahjong\b|\bsolitaire\b|\bcrossword\b|\bwordle\b|\bmatch\b|\bmerge\b|\bsort\b|\bblock\b|\bpuzzle\b|\bquiz\b|\bsuika\b|\bsandtris\b|\bhextris\b|\bportal\b|\bpeggle\b|\bplinko\b|\bcut the rope\b|\btrivia\b|\btic tac toe\b|\bbreaklock\b|\bplease dont touch\b|\bscribblenauts\b|\btiletopia\b|\bimpossible quiz\b|\bshapez\b|\bcell machine\b|\bcolor\b|\bbreakout\b|\bpeaks of yore\b|\bstack\b|\bbloxorz\b|\bfruit merge\b|\btriple match\b|\bblock blast\b|\broom sort\b|\bwater sort\b/],
-    ['idle', /\bidle\b|\bclicker\b|\bcapitalist\b|\bmr mine\b|\bdogeminer\b|\bclicker heroes\b|\bcookie clicker\b|\bspacebar clicker\b/],
-    ['simulation', /\bsimulator\b|\btycoon\b|\bpapa\b|\bcooking\b|\bkitchen\b|\brestaurant\b|\bsupermarket\b|\bshop\b|\bfarm\b|\bempire\b|\bpizzatron\b|\bpottery\b|\bmonkey mart\b|\btasty pastry\b|\bcooking mama\b|\bclothing shop\b|\bmake a superb/],
-    ['towerdefense', /\bbloons\b|\btower defense\b|\btd\b|\bcity defense\b|\broyal towers\b/],
-    ['story', /\bace attorney\b|\bphoenix wright\b|\bapollo justice\b|\bmiles edgeworth\b|\bpapers please\b|\boneshot\b|\bone shot\b|\bomori\b|\byume nikki\b|\bendroll\b|\bclass of 09\b|\bmilk inside\b|\bmilk outside\b|\bneedy streamer\b|\bmiside\b|\binscryption\b|\bundertale\b|\bdeltarune\b|\boutertale\b|\bdeltatraveler\b|\bsally face\b|\bendacopia\b|\blook outside\b|\bin stars and time\b|\bserial experiments lain\b|\bfundamental paper\b|\bhelltaker\b|\bkindergarten\b|\boregon trail\b|\bsam max\b|\bdoki\b|\bwe become what we behold\b|\bwounded summer baby\b|\bstardew valley\b|\bthe final earth\b/],
-    ['openworld', /\bgta\b|\bgrand theft auto\b|\bhotline miami\b|\bpostal\b|\bravenfield\b|\bwatch dogs\b|\bsaints row\b|\bmafia\b|\bjust cause\b|\bamazing rope police\b|\bsleeping dogs\b/],
-    ['cardboard', /\bchess\b|\bmahjong\b|\bsolitaire\b|\bpoker\b|\bblackjack\b|\broulette\b|\btic tac toe\b|\bwordle\b|\btrivia\b|\bplinko\b/],
-    ['battleroyale', /\bbattle royale\b|\bfortzone\b/],
-    ['fnafspin', /\bfreddy|\bfazbear|\bcandy s\b|\bwinston s\b|\bfrickbears\b|\bultimate custom night\b|\binto the pit\b|\bjoy of creation\b|\bepstein\b/],
-    ['runner', /\brun \d|\bdeath run\b|\bdestiny run\b|\bkaji run\b|\brich run\b|\bmaze speedrun\b|\btunnel rush\b|\bslope\b|\bcluster rush\b|\bsnow rider\b|\bdreadhead\b|\bparkour\b|\bstickman boost\b|\bwall crawler\b|\bstickman hook\b|\bjetpack joyride\b|\bom nom run\b|\bcrossy road\b|\bdoodle jump\b|\bflappy\b|\bspeedrun\b|\bsubway\b/],
-    ['climbing', /getting over it|difficult game about climbing|peaks of yore|i wanna be the guy|hardest game|only level|jump king|stickman climb|\bclimb\b/],
-    ['arcade', /\bflappy\b|\bcrossy road\b|\bdoodle jump\b|\bjetpack joyride\b|\bfruit ninja\b|\bslice it all\b|\bsuika\b|\b2048\b|\btetris\b|\bstack\b|\bhelix\b|\bball blast\b|\bcolor match\b|\bmagic tiles\b|\bpou\b|\bpopcat\b|\bsushi roll\b|\bfruit merge\b|\bom nom\b|\bflappy dunk\b|\bcut the rope\b|\bbasket random\b|\bvolley random\b|\bgoogle snake\b|\bminesweeper\b|\bpacman\b|\bpac man\b|\bsolitaire\b|\bmahjong\b/],
-    ['slice', /\bslice\b|\bfruit ninja\b|\bsushi roll\b/],
-    ['choicesim', /bitlife|sort the court|oregon trail|plague inc|papers please/],
-    ['social', /among us|find the alien|\bmurder\b|gorilla tag|lethal company|justfall|hide n seek|fortzone/],
-    ['bike', /moto x3m|vex x3m|rigbmx|\bbmx\b|mountain bike|offroad mountain bike/],
-    ['stickman', /\bstickman\b|\bstick war\b|\bstick with it\b|\bstick slasher\b/],
-    ['physics', /\btelekinesis\b|\bhappy wheels\b|\bmutilate a doll\b|\bpeople playground\b|\bmelon playground\b|\bsolar smash\b|\bragdoll\b|\bsandboxels\b|\bsandspiel\b|\bworld box\b|\bhypper sandbox\b/]
-  ];
-
-  const CURATED = {
-    'GTA-San-Andreas': ['GTA-Vice-City', 'GTA 3', 'Ravenfield', 'Hotline Miami', 'Postal Play Free on the Web', 'Amazing Rope Police'],
-    'GTA-Vice-City': ['GTA-San-Andreas', 'GTA 3', 'Ravenfield', 'Hotline Miami', 'Postal Play Free on the Web', 'Amazing Rope Police'],
-    'GTA 3': ['GTA-San-Andreas', 'GTA-Vice-City', 'Ravenfield', 'Hotline Miami', 'Postal Play Free on the Web', 'Amazing Rope Police'],
-    'Celeste': ['Celeste Pico', 'Meatboy', 'Hollow Knight', 'Cuphead', 'Pizza Tower', 'Fancy Pants Adventure'],
-    'Celeste Pico': ['Celeste', 'Meatboy', 'Hollow Knight', 'Cuphead', 'Pizza Tower', 'Fancy Pants Adventure'],
-    '20 Minutes Till Dawn': ['10 Minutes Till Dawn', 'Vampire Survivors', 'Brotato', 'brotato Paws and Claws: Abyssal Terrors', 'The Binding of Isaac', 'Survivor.io'],
-    '10 Minutes Till Dawn': ['20 Minutes Till Dawn', 'Vampire Survivors', 'Brotato', 'brotato Paws and Claws: Abyssal Terrors', 'The Binding of Isaac', 'Survivor.io'],
-    'Brotato': ['brotato Paws and Claws: Abyssal Terrors', '20 Minutes Till Dawn', '10 Minutes Till Dawn', 'Vampire Survivors', 'The Binding of Isaac', 'Survivor.io'],
-    'brotato Paws and Claws: Abyssal Terrors': ['Brotato', '20 Minutes Till Dawn', '10 Minutes Till Dawn', 'Vampire Survivors', 'The Binding of Isaac', 'Survivor.io'],
-    'Vampire Survivors': ['20 Minutes Till Dawn', '10 Minutes Till Dawn', 'Brotato', 'brotato Paws and Claws: Abyssal Terrors', 'The Binding of Isaac', 'Survivor.io'],
-    'Undertale': ['Deltarune', 'Undertale Yellow', 'Undertale Last Breath', 'Outertale', 'Deltatraveler', 'Undertale Last Breath Phase 3'],
-    'Deltarune': ['Undertale', 'Deltatraveler', 'FNF_ Seeks Cool Deltarune', 'Outertale', 'Undertale Yellow', 'Undertale Last Breath'],
-    'Hollow Knight': ['Hollow Knight Silksong', 'Celeste', 'Metroid', 'Super Metroid Redux', 'Castlevania Aria of Sorrow', 'Cuphead'],
-    'Hollow Knight Silksong': ['Hollow Knight', 'Celeste', 'Metroid', 'Super Metroid Redux', 'Castlevania Aria of Sorrow', 'Cuphead'],
-    'Portal': ['Superhot', 'The Impossible Quiz', 'Please Dont Touch Anything', 'Scribblenauts', 'Inscryption', 'Sandtris'],
-    'People Playground': ['Melon Playground', 'Sandboxels', 'World Box', 'Sandspiel', 'Mutilate a Doll 2', 'Solar Smash'],
-    'R.E.P.O': ['Lethal Company', 'Backrooms', 'Iron Lung', 'SCP Containment Breach', 'Fears To Fathom', 'Slender'],
-    'The Legend of Zelda Ocarina of Time': ["The Legend of Zelda Majora's Mask", 'Super Mario 64', 'Super Mario 63', 'Ape Escape', 'Castlevania Aria of Sorrow', 'Super Metroid Redux'],
-    "The Legend of Zelda Majora's Mask": ['The Legend of Zelda Ocarina of Time', 'Super Mario 64', 'Super Mario 63', 'Ape Escape', 'Castlevania Aria of Sorrow', 'Super Metroid Redux'],
-    'Totally Accurate Battle Simulator (TABS)': ['Clash Of Vikings', 'Gladihoppers', 'Stick War Legacy', 'Age of War', 'War The Knights', 'Brawl Simulator 3D'],
-    'Getting Over It with Bennett Foddy': ['A Difficult Game About Climbing', 'Peaks of Yore', 'I Wanna Be The Guy', "The World's Hardest Game", 'This Is The Only Level', 'Dreadhead Parkour'],
-    'A Difficult Game About Climbing': ['Getting Over It with Bennett Foddy', 'Peaks of Yore', 'I Wanna Be The Guy', "The World's Hardest Game", 'This Is The Only Level', 'Dreadhead Parkour'],
-    'Among Us': ['Murder', 'Find the Alien', 'Gorilla Tag', 'Fortzone Battle Royale', 'JustFall.lol', 'Lethal Company'],
-    'BitLife': ['Sort the Court', 'The Oregon Trail', 'Plague Inc', 'Papers Please', 'Supermarket 3D', 'Monkey Mart'],
-    'Raft': ['Raft Wars', 'Raft Wars 2', 'Minecraft 1.21.4', 'Terraria', 'Eaglercraft 1.12.2 u3', 'People Playground'],
-    'Gorilla Tag': ['Tag', 'Among Us', 'Find the Alien', 'JustFall.lol', 'Fortzone Battle Royale', 'Lethal Company'],
-    'Slice It All': ['Fruit Ninja', 'Sushi Roll', 'Fruit Merge', 'Cut the Rope', 'Choppy Orc', 'Fork N Sausage'],
-    'Counter Strike 1.6': ['Half Life', 'Half Life Opposing Force', 'Team Fortress 2', 'Ravenfield', 'Recoil', 'Blockpost'],
-    'DOOM': ['DOOM II', 'Doom 3', 'Quake III Arena', 'Wolfenstein 3D', 'Ultrakill', 'Half Life'],
-    'DOOM II': ['DOOM', 'Doom 3', 'Quake III Arena', 'Wolfenstein 3D', 'Ultrakill', 'Half Life'],
-    'Doom 3': ['DOOM', 'DOOM II', 'Quake III Arena', 'Wolfenstein 3D', 'Ultrakill', 'Half Life'],
-    'Resident Evil': ['Resident Evil 2', 'Silent Hill', 'Fear & Hunger', 'Backrooms', 'Iron Lung', 'SCP Containment Breach']
-  };
-
-  function normalize(text) {
-    return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/['’]s\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  }
-  function stem(token) {
-    if (token.length > 4 && token.endsWith('ies')) return token.slice(0, -3) + 'y';
-    if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) return token.slice(0, -1);
-    return token;
-  }
-  function tokensOf(text) {
-    const out = new Set();
-    normalize(text).split(' ').forEach(raw => {
-      if (!raw || raw.length < 2 || /^\d+$/.test(raw) || STOP_WORDS.has(raw) || ROMAN.has(raw)) return;
-      out.add(stem(raw));
-    });
-    return out;
-  }
-
-  function create(games, featuredRank) {
-    const entries = [];
-    const byFolder = new Map();
-    const tagFreq = new Map();
-    const tokenFreq = new Map();
-    const franchiseNames = new Set(FRANCHISE_TAGS.map(x => x[0]));
-    games.forEach((game, index) => {
-      if (!game || !game.folder) return;
-      const text = ' ' + normalize((game.title || '') + ' ' + game.folder) + ' ';
-      const tags = new Set();
-      FRANCHISE_TAGS.forEach(([tag, re]) => { if (re.test(text)) tags.add(tag); });
-      GENRE_TAGS.forEach(([tag, re]) => { if (re.test(text)) tags.add(tag); });
-      const tokens = tokensOf((game.title || '') + ' ' + game.folder);
-      const entry = { game, index, tags, tokens, features: new Map(), weight: 0 };
-      entries.push(entry);
-      byFolder.set(game.folder, entry);
-      tags.forEach(t => tagFreq.set(t, (tagFreq.get(t) || 0) + 1));
-      tokens.forEach(t => tokenFreq.set(t, (tokenFreq.get(t) || 0) + 1));
-    });
-    const N = entries.length || 1;
-    const idfCache = new Map();
-    function idf(kind, key) {
-      const cacheKey = kind + ':' + key;
-      if (idfCache.has(cacheKey)) return idfCache.get(cacheKey);
-      const df = kind === 't' ? (tokenFreq.get(key) || 0) : (tagFreq.get(key) || 0);
-      const value = Math.log(1 + N / (1 + df));
-      idfCache.set(cacheKey, value);
-      return value;
-    }
-    entries.forEach(entry => {
-      entry.tokens.forEach(t => {
-        const w = idf('t', t);
-        entry.features.set('t:' + t, w);
-        entry.weight += w;
-      });
-      entry.tags.forEach(t => {
-        const w = idf('g', t) * (franchiseNames.has(t) ? 2.6 : 1.7);
-        entry.features.set('g:' + t, w);
-        entry.weight += w;
-      });
-    });
-
-    function rankOf(folder) {
-      return featuredRank.has(folder) ? featuredRank.get(folder) : 9999;
-    }
-    function prior(entry) {
-      return 0.05 / (1 + rankOf(entry.game.folder) / 12);
-    }
-    const scoreCache = new Map();
-    function score(a, b) {
-      const key = a.game.folder + '\u0000' + b.game.folder;
-      if (scoreCache.has(key)) return scoreCache.get(key);
-      let shared = 0;
-      a.features.forEach((w, feature) => {
-        const other = b.features.get(feature);
-        if (other) shared += Math.min(w, other) * 1.15;
-      });
-      const value = shared ? shared / (Math.sqrt(a.weight * b.weight) || 1) : 0;
-      scoreCache.set(key, value);
-      return value;
-    }
-
-    function suggest(game, limit) {
-      limit = limit || 6;
-      if (!game || !game.folder) return [];
-      const picked = [];
-      const seen = new Set([game.folder]);
-      const push = folder => {
-        const entry = byFolder.get(folder);
-        if (!entry || seen.has(folder)) return false;
-        seen.add(folder);
-        picked.push(entry.game);
-        return true;
-      };
-      const curated = CURATED[game.folder];
-      if (curated) curated.forEach(push);
-      if (picked.length >= limit) return picked.slice(0, limit);
-      const self = byFolder.get(game.folder);
-      const ranked = entries.filter(entry => entry.game.folder !== game.folder)
-        .map(entry => ({ entry, s: (self ? score(self, entry) : 0) + prior(entry) }))
-        .sort((x, y) => y.s - x.s || x.entry.game.title.localeCompare(y.entry.game.title));
-      for (const item of ranked) {
-        if (picked.length >= limit) break;
-        if (self && score(self, item.entry) < 0.01) break;
-        push(item.entry.game.folder);
-      }
-      if (picked.length < limit) {
-        // Spread the popular fallback picks so unrelated games do not all get the same list.
-        const pool = entries.filter(entry => featuredRank.has(entry.game.folder))
-          .sort((x, y) => rankOf(x.game.folder) - rankOf(y.game.folder) ||
-            x.game.title.localeCompare(y.game.title));
-        const source = pool.length ? pool : entries;
-        let hash = 2166136261;
-        for (let i = 0; i < game.folder.length; i++) {
-          hash ^= game.folder.charCodeAt(i);
-          hash = Math.imul(hash, 16777619) >>> 0;
-        }
-        const start = source.length ? hash % source.length : 0;
-        for (let step = 0; step < source.length && picked.length < limit; step++) {
-          push(source[(start + step) % source.length].game.folder);
-        }
-      }
-      return picked.slice(0, limit);
-    }
-    return { suggest, entries, byFolder };
-  }
-
-  let cachedSuggester = null;
-  let cachedGames = null;
-  let cachedLength = -1;
-
-  function getSuggester(games) {
-    if (cachedSuggester && cachedGames === games && cachedLength === games.length) return cachedSuggester;
-    const ranks = new Map();
-    games.forEach(game => {
-      if (viewerApi.hasFeatured(game.folder)) ranks.set(game.folder, viewerApi.featuredRankOf(game.folder));
-    });
-    cachedSuggester = create(games, ranks);
-    cachedGames = games;
-    cachedLength = games.length;
-    return cachedSuggester;
-  }
-
-  function makeSuggestionCard(game) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'suggested-game';
-    button.title = 'Play ' + (game.title || game.folder);
-    button.setAttribute('aria-label', 'Play ' + (game.title || game.folder));
-
-    const thumb = document.createElement('span');
-    thumb.className = 'suggested-game-thumb';
-    const initial = document.createElement('span');
-    initial.textContent = String(game.title || game.folder || '?').slice(0, 1).toUpperCase();
-    const coverUrls = viewerApi.coverUrls(game);
-    if (coverUrls.length) {
-      const img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      let coverIndex = 1;
-      img.addEventListener('error', () => {
-        if (coverIndex < coverUrls.length) {
-          img.src = coverUrls[coverIndex++];
-        } else {
-          img.remove();
-          thumb.replaceChildren(initial);
-        }
-      });
-      img.src = coverUrls[0];
-      thumb.appendChild(img);
-    } else {
-      thumb.appendChild(initial);
-    }
-
-    const name = document.createElement('span');
-    name.className = 'suggested-game-name';
-    name.textContent = game.title || game.folder;
-    button.append(thumb, name);
-    button.addEventListener('click', () => {
-      list.scrollLeft = 0;
-      viewerApi.openGame(game);
-    });
-    return button;
-  }
-
-  function update(game) {
-    if (!game || !game.folder) { clear(); return; }
-    const games = viewerApi.getGames();
-    if (!Array.isArray(games) || !games.length) { clear(); return; }
-    const suggestions = getSuggester(games).suggest(game, 6);
-    if (!suggestions.length) { clear(); return; }
-    list.replaceChildren(...suggestions.map(makeSuggestionCard));
-    list.scrollLeft = 0;
-    section.hidden = false;
-  }
-
-  function clear() {
-    list.replaceChildren();
-    section.hidden = true;
-  }
-
-  window.HummingSuggestedGames = { update, clear };
-})();
   </script>
   <script>
     // Morrowind runs with SharedArrayBuffer inside the game viewer, so games.html must be cross-origin isolated.
