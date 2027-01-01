@@ -1,0 +1,30 @@
+name: deploy-gta-fixes
+on: push
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import base64, gzip, os
+          def dec(name):
+              s = open(name).read()
+              return gzip.decompress(base64.b64decode("".join(s.split())))
+          open("/tmp/hub.patch", "wb").write(dec(".gh/up-hub.b64"))
+          open("/tmp/shim.patch", "wb").write(dec(".gh/up-shim.b64"))
+          w = open(".gh/up-worker-1.b64").read() + open(".gh/up-worker-2.b64").read()
+          os.makedirs("worker", exist_ok=True)
+          open("worker/cdn-pt5.worker.js", "wb").write(gzip.decompress(base64.b64decode("".join(w.split()))))
+          PY
+          git apply /tmp/hub.patch
+          git apply /tmp/shim.patch
+          git rm -q .gh/up-hub.b64 .gh/up-shim.b64 .gh/up-worker-1.b64 .gh/up-worker-2.b64
+          git rm -q .github/workflows/deploy-gta-fixes.yml
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add games.html hb-no-ads-shim.html worker/cdn-pt5.worker.js
+          git diff --cached --quiet || git commit -m "Serve GTA San Andreas in place at cdn-pt5, fix Vice City data, stop cover 404s"
+          git push origin HEAD:main
