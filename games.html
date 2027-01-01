@@ -1677,6 +1677,8 @@
 
     // hides repo folders that are not games
     const HIDDEN_GAME_FOLDERS = new Set(['cloudflare', 'PolyTrack  0.6.3 Ranked']);
+    // games whose cover image is not on any CDN part: skip the request and show the letter tile
+    const MISSING_COVERS = new Set(["Attack Hole", "Bottle Jump 3D", "Bridge Race", "Build a Queen", "Dalgona Candy Honeycomb Cookie", "Draw Climber", "Eggy Car", "Fashion Battle", "Flick Goal", "Flip Master", "Going Balls", "Makeover Run", "Mizzurna Falls", "Morrowind", "Stacky Dash", "Steal A Brainrot", "Subway Surfers", "Subway Surfers Barcelona", "Subway Surfers Beijing", "Subway Surfers Berlin", "Subway Surfers Buenos Aires", "Subway Surfers Havana", "Subway Surfers Houston", "Subway Surfers Iceland", "Subway Surfers London", "Subway Surfers Mexico", "Subway Surfers Miami", "Subway Surfers Monaco", "Subway Surfers New Orleans", "Subway Surfers San Francisco", "Subway Surfers St Petersburg", "Subway Surfers Winter Holiday", "Subway Surfers Zurich", "Tall Man Run", "Temple Run 2", "The World's Hardest Game 2", "Twerk Race 3D"]);
     function isDisplayableGame(game) {
       return !!game && typeof game.folder === 'string' && !!game.folder &&
         !HIDDEN_GAME_FOLDERS.has(game.folder);
@@ -1787,11 +1789,8 @@
         const root = partRoot(key);
         if (root && !roots.includes(root)) roots.push(root);
       });
-      // part 5 mirrors some covers, so try it last
-      CDN_PART_ROOTS.forEach(root => {
-        if (root !== PART5_ROOT && !roots.includes(root)) roots.push(root);
-      });
-      if (!roots.includes(PART5_ROOT)) roots.push(PART5_ROOT);
+      // only fall back to every part when the catalog has no part for the game
+      if (!roots.length) CDN_PART_ROOTS.forEach(root => roots.push(root));
       return roots;
     }
 
@@ -1805,6 +1804,7 @@
 
     function probeRootWithCover(game) {
       return new Promise(resolve => {
+        if (MISSING_COVERS.has(game.folder)) { resolve(''); return; }
         const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
         if (!declaredCoverPath) { resolve(''); return; }
         const coverPath = game.folder + '/' + declaredCoverPath;
@@ -1829,13 +1829,19 @@
         game.resolvedCdnRoot = cached;
         return cached;
       }
+      const declaredRoot = partRoot(game.cdnPart ?? game.cdn_part);
+      if (declaredRoot) {
+        resolvedGameRoots.set(game.folder, declaredRoot);
+        game.resolvedCdnRoot = declaredRoot;
+        return declaredRoot;
+      }
       const coverRoot = await probeRootWithCover(game);
       if (coverRoot) {
         resolvedGameRoots.set(game.folder, coverRoot);
         game.resolvedCdnRoot = coverRoot;
         return coverRoot;
       }
-      return partRoot(game.cdnPart ?? game.cdn_part) || CDN_PART_ROOTS[0];
+      return CDN_PART_ROOTS[0];
     }
 
     function gameAssetUrl(game, relativePath) {
@@ -1888,7 +1894,6 @@
     }
 
     function gameUrl(game, htmlFile) {
-      if (game && game.folder === 'GTA-San-Andreas') return 'https://cdn-pt5-web.humming6ird-9.workers.dev/';
       const file = htmlFile || 'index.html';
       const proxyRoot = proxyGameRoot(game);
       if (proxyRoot) {
@@ -2025,7 +2030,7 @@
       // a complete manifest with no cover path means there is no cover to request
       const declaredCoverPath = typeof game.coverPath === 'string' ? game.coverPath.trim() : '';
       const directCoverUrl = typeof game.coverUrl === 'string' ? game.coverUrl.trim() : '';
-      const coverKnownMissing = !directCoverUrl && game.coverManifestKnown === true && !declaredCoverPath;
+      const coverKnownMissing = !directCoverUrl && (MISSING_COVERS.has(game.folder) || (game.coverManifestKnown === true && !declaredCoverPath));
       if (coverKnownMissing) {
         addCoverPlaceholder();
       } else {
@@ -2198,9 +2203,8 @@
     }
 
     async function fetchGameFileList(game) {
-      // part 5 has the file lists, so try it first
       await resolveGameRoot(game);
-      const roots = [...new Set([PART5_ROOT, gameFilesRoot(game), ...gamePartRoots(game)])];
+      const roots = [...new Set([gameFilesRoot(game), ...gamePartRoots(game), ...CDN_PART_ROOTS])];
       let lastError = '';
       for (const root of roots) {
         try {
@@ -2651,8 +2655,9 @@
 
     async function openGame(game, requestedFile) {
       if (game && game.folder === 'GTA-San-Andreas') {
-        if (!openGameTarget('https://cdn-pt5-web.humming6ird-9.workers.dev/', game, 'Opened GTA San Andreas in a new tab.')) {
-          window.location.href = 'https://cdn-pt5-web.humming6ird-9.workers.dev/';
+        const target = 'https://cdn-pt5.humming6ird-9.workers.dev/GTA-San-Andreas/';
+        if (!openGameTarget(target, game, 'Opened GTA San Andreas in a new tab.')) {
+          window.location.href = target;
         }
         return;
       }

@@ -1,0 +1,430 @@
+var X=Object.defineProperty,z=(e,t)=>X(e,"name",{value:t,configurable:!0}),b={"GTA-San-Andreas/pkg/sa_game_bg.wasm":{id:"248e2e852303d189019e",size:32315172,sha256:"feebda1fa8110d2a089c9f23bd368cd29d7776e37e88a1dec58015a88d2dc9dd",type:"application/wasm",lastModified:"Thu, 31 Dec 2026 10:16:29 GMT",chunks:[{name:"00000",size:20971520},{name:"00001",size:11343652}]}},Y={html:"text/html; charset=utf-8",htm:"text/html; charset=utf-8",js:"text/javascript; charset=utf-8",mjs:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",json:"application/json",map:"application/json",wasm:"application/wasm",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml",ico:"image/x-icon",mp3:"audio/mpeg",ogg:"audio/ogg",oga:"audio/ogg",wav:"audio/wav",m4a:"audio/mp4",mp4:"video/mp4",webm:"video/webm",woff:"font/woff",woff2:"font/woff2",ttf:"font/ttf",otf:"font/otf",txt:"text/plain; charset=utf-8",xml:"application/xml",swf:"application/x-shockwave-flash",zip:"application/zip",cue:"application/x-cue",glsl:"text/plain; charset=utf-8"},R={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Range, Content-Type, If-Range","Access-Control-\
+Allow-Methods":"GET, HEAD, OPTIONS","Access-Control-Expose-Headers":"Accept-Ranges, Content-Length, Content-Range, ETag, Last-Modified","Cross-Origin-Resource-Policy":"cross-origin"};function N(e,t){if(t&&t.type)return t.type;const o=e.includes(".")?e.slice(e.lastIndexOf(".")+1).toLowerCase():"";return Y[o]||"application/octet-stream"}z(N,"mimeFor");function P(e){let t=e;try{t=decodeURIComponent(e)}catch{}if(t=t.replace(/^\/+/,""),Object.prototype.hasOwnProperty.call(b,t))return{key:t,entry:b[t]};if(t.endsWith("/")){const o=t+"index.html";if(Object.prototype.hasOwnProperty.call(b,o))return{key:o,entry:b[o]}}else{const o=t+"/index.html";if(Object.prototype.hasOwnProperty.call(b,o))return{key:o,entry:b[o]}}return null}z(P,"lookup");function H(e,t,o){return{...R,"Content-Type":N(e,t),"Content-Length":String(o),"Accept-Ranges":"bytes","Cache-Control":"public, max-age=3600",ETag:'"'+t.sha256+'"',"Last-Modified":t.lastModified||"Thu, 01 Jan 1970 00:00:00 GMT"}}z(H,"baseHeaders");var j={async fetch(e,t){const o=new URL(e.url),s=P(o.pathname);if(!s)return t.ASSETS.fetch(e);const{key:i,entry:n}=s;if(e.method==="OPTIONS")return new Response(null,{status:204,headers:R});if(e.method!=="GET"&&e.
+method!=="HEAD")return new Response("Method Not Allowed",{status:405,headers:{Allow:"GET, HEAD, OPTIONS",...R}});let a=0,c=n.size-1,l=200;const u=e.headers.get("range"),r=H(i,n,n.size);if(u&&!u.includes(",")){const d=/^bytes=(\d*)-(\d*)$/i.exec(u.trim());if(d&&(d[1]!==""||d[2]!=="")){let g=d[1]===""?null:Number(d[1]),f=d[2]===""?null:Number(d[2]);if(g===null){const y=Math.min(f,n.size);g=n.size-y,f=n.size-1}else(f===null||f>=n.size)&&(f=n.size-1);if(Number.isFinite(g)&&Number.isFinite(f)&&g>=0&&g<=f&&g<n.size)a=g,c=f,l=206;else return new Response(null,{status:416,headers:{...R,"Content-Range":"bytes */"+n.size}})}}const m=c-a+1;if(l===206&&(r["Content-Length"]=String(m),r["Content-Range"]="bytes "+a+"-"+c+"/"+n.size),e.headers.get("if-none-match")===r.ETag)return new Response(null,{status:304,headers:r});if(e.method==="HEAD"||n.size===0)return new Response(null,{status:l,headers:r});const{readable:p,writable:h}=new FixedLengthStream(m);return(async()=>{let d=0;try{for(const g of n.chunks){const f=d,y=d+g.size-1;if(d+=g.size,y<a)continue;if(f>c)break;const $=new URL("/__hb_chunks/"+n.id+"/"+g.name,o.origin).toString(),w=await t.ASSETS.fetch(new Request($,{method:"GET"}));if(!w.ok||
+!w.body)throw new Error("chunk fetch failed: "+w.status);const v=Math.max(a,f)-f,x=Math.min(c,y)-f;if(v===0&&x===g.size-1)await w.body.pipeTo(h,{preventClose:!0});else{const _=w.body.getReader(),M=h.getWriter();let A=0,T=x-v+1;try{for(;T>0;){const{value:k,done:K}=await _.read();if(K)break;const O=A,W=A+k.length-1;if(A+=k.length,W<v||O>x)continue;const D=Math.max(0,v-O),G=Math.min(k.length,x-O+1);if(G>D){const E=k.subarray(D,G),C=Math.min(T,E.length);await M.write(C===E.length?E:E.subarray(0,C)),T-=C}}}finally{try{await _.cancel()}catch{}M.releaseLock()}}}await h.close()}catch(g){try{await h.abort(g)}catch{}}})(),new Response(p,{status:l,headers:r})}},U=4e6,B="/__play/",F=["https://raw.githubusercontent.com/hummingbird-9/hummingbird-9.github.io/main/hb-no-ads-shim.html","https://ghp.hummingbird.rf.gd/hb-no-ads-shim.html","https://cdn.jsdelivr.net/gh/hummingbird-9/hummingbird-9.github.io@main/hb-no-ads-shim.html"],Q='<script id="hb-no-ads-shim">(function(){window.__hbNoAds=true;})();<\/script>',Z='<script>(function(){window.dataLayer=window.dataLayer||[];if(typeof window.gtag!=="function")window.gtag=function(){try{window.dataLayer.push(arguments);}catch(e){}};window.adsbygoogle=wind\
+ow.adsbygoogle||[];if(typeof window.ga!=="function")window.ga=function(){};var noop=function(){};if(!window.GameAnalytics){window.GameAnalytics={setEnabledEvent:noop,setEnabledInfoLog:noop,setEnabledVerboseLog:noop,setEnabledErrorReporting:noop,initialize:noop,configureAvailableCustomDimensions01:noop,configureAvailableCustomDimensions02:noop,configureAvailableCustomDimensions03:noop,configureAvailableResourceCurrencies:noop,configureAvailableResourceItemTypes:noop,configureBuild:noop,configureSessionNumber:noop,configureUserId:noop,addBusinessEvent:noop,addResourceEvent:noop,addProgressionEvent:noop,addDesignEvent:noop,addErrorEvent:noop,setCustomDimension01:noop,setCustomDimension02:noop,setCustomDimension03:noop};}if(!window.gameanalytics)window.gameanalytics=window.GameAnalytics;if(!window.kongregateAPI){window.kongregateAPI={loadAPI:function(cb){try{cb&&cb({getAPI:function(){return {services:{getUsername:function(){return "";},getUserID:function(){return 0;},connect:noop,resizeViewport:noop},stats:{submit:noop,getStats:function(){return {};}},scores:{submit:noop,getScores:function(){return {};}},chat:{connect:noop,joinRoom:noop,sendMessage:noop},sharedContent:{getIP:function()\
+{return "";}}};}});}catch(e){}}};}})();<\/script>',S=/(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|googleadservices\.com|amazon-adsystem\.com|adsterra|highperformanceformat\.com|propellerads|popads\.net|popcash\.net|monetag\.com|onclickads|ad-maven\.com|admaven\.com|cpmstar\.com|applovin\.com|unityads\.unity3d\.com|img\.y8\.com|cloudflareinsights\.com|getclicky\.com|imasdk\.googleapis\.com|yandex-sdk|sdk\.games\.yandex|poki-sdk|poki2\.js|poki3\.js|pk-sdk|game-cdn\.poki\.com|poki\.com\/scripts|poki-gdn|gamemonetize|gamedistribution|gdsdk|gamedock-sdk|gamepix\.com|gameanalytics\.js|st39\/sdk|ima3\.js|game-capture\.js)/i,ee=/sites\.google\.com|classroom6x|ubg98\.github\.io|ubg44\.github\.io|(?:^|\.)y8\.com/i,te={Deltarune:!0,"R.E.P.O":!0,"Yume Nikki":!0},de="Ace Combat 3";function L(e,t){return/<head\b[^>]*>/i.test(e)?e.replace(/<head\b[^>]*>/i,function(o){return o+t}):/<html\b[^>]*>/i.test(e)?e.replace(/<html\b[^>]*>/i,function(o){return o+t}):t+e}function ne(e,t){var o=e.slice(0,2e3),s=/<meta\b[^>]{0,400}\bcharset\s*=[^>]{0,100}>/i.exec(o);if(s){var i=s.index+s[0].length;return e.slice(0,i)+t+e.slice(i)}return L(e,t)}function q(e){var t=e.replace(
+/^\/+/,""),o=t.indexOf("/"),s=o<0?t:t.slice(0,o);try{return decodeURIComponent(s)}catch{return s}}function oe(e,t,o){var s=t+o,i=/<base\b[^>]*>/i.exec(e);if(!i){var n=o.lastIndexOf("/"),a=n>=0?o.slice(0,n+1):"/";return L(e,'<base href="'+t+a+'">')}var c=i[0],l=/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(c);if(!l)return e;var u=l[1]!=null?l[1]:l[2]!=null?l[2]:l[3],r="";if(/^\/\//.test(u))r="https:"+u;else{if(/^[a-z][a-z0-9+.-]*:/i.test(u)||/^[#?]/.test(u))return e;if(u.charAt(0)==="/")r=t+u;else try{r=new URL(u,s).href}catch{return e}}if(!r||r===u)return e;var m=c.replace(/(\bhref\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s>]+)/i,function(p,h){return h+'"'+r.replace(/"/g,"&quot;")+'"'});return e.slice(0,i.index)+m+e.slice(i.index+c.length)}function se(e,t,o,s){var i=/<base\b[^>]*>/i.exec(e);if(i){var n=i[0],a=n.replace(/(\bhref\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s>]+)/i,function(u,r){return r+'"'+s+'"'});return a===n&&/\bhref/i.test(n)?e:e.slice(0,i.index)+a+e.slice(i.index+n.length)}var c=o.lastIndexOf("/"),l=c>=0?o.slice(0,c+1):"/";return L(e,'<base href="'+t+l+'">')}function ie(e){return e.replace(/(?:https?:)?\/\/cdn\.jsdelivr\.net\/gh\/(genizy|gn-math)\/([^"'()\s<>\\?#]+)/gi,function(t,o,s){
+var i=s.indexOf("/");if(i<0)return t;var n=s.slice(0,i),a=s.slice(i),c=n.indexOf("@");return c>=0?n=n.slice(0,c)+"/"+n.slice(c+1):n=n+"/main","https://rawcdn.githack.com/"+o+"/"+n+a})}function ae(e){var t=!1,o="\u0001HBREMOVE\u0001";e=e.replace(/<script\b[^>]{0,3000}\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]{0,3000}>/gi,function(i,n,a,c){var l=n||a||c||"";return S.test(l)?(t=!0,o):i}),e=e.replace(/<iframe\b[^>]{0,3000}\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]{0,3000}>/gi,function(i,n,a,c){var l=n||a||c||"";return S.test(l)?(t=!0,o):i}),e=e.replace(new RegExp(o+"\\s*<\\/(?:script|iframe)\\s*>","gi"),""),e=e.replace(new RegExp(o,"g"),""),e=e.replace(/<link\b[^>]{0,3000}\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]{0,3000}>/gi,function(i,n,a,c){var l=n||a||c||"";return S.test(l)?"":i});var s=e;return e=e.replace(/<ins\b[^>]{0,2000}\bclass\s*=\s*(?:"[^"]*\badsbygoogle\b[^"]*"|'[^']*\badsbygoogle\b[^']*')[^>]{0,2000}>[\s\S]{0,8000}?<\/ins\s*>/gi,""),e!==s&&(t=!0),e=e.replace(/<a\b[^>]{0,2000}\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]{0,2000}>/gi,function(i,n,a,c){return ee.test(n||a||c||"")?"<a hidden":i}),{html:e,changed:t}}function re(e,t,o,s,i){var n=ie(e),a=n.replace(
+/var\s+buildUrl\s*=\s*"Build"\s*;/g,function(p){return n.indexOf("wounded_summer_baby.loader.js")>=0?'var buildUrl = "https://storage.y8.com/y8-studio/unity_webgl/hammergames/wounded-summer-baby-edition/Build";':p}).replace(/\.rrayBuffer\s*\(/g,".arrayBuffer(");a=a.replace(/EJS_color\s*=\s*"#0064ff";a(\s*(?:\r?\n|$))/,'EJS_color = "#0064ff";$1'),a!==n&&(n=a);var c=ae(n);n=c.html;var l=q(o);if(te[l]===!0){var u=o.lastIndexOf("/"),r=u>=0?o.slice(0,u+1):"/";n=se(n,t,o,t+r)}var m=(n.indexOf("hb-no-ads-shim")<0?i:"")+Z;return n=ne(n,m),s&&(n=oe(n,t,o)),n}var I=null;function ce(){return I||(I=(async function(){for(var e=0;e<F.length;e++)try{var t=await fetch(F[e],{headers:{Accept:"text/plain,*/*"}});if(t&&t.ok){var o=await t.text();if(o&&o.length>4e3&&o.indexOf("hb-no-ads-shim")>=0)return o}}catch{}return Q})()),I}function le(e,t,o){var s=new Headers(o||{});return s.delete("etag"),s.delete("last-modified"),s.delete("content-length"),s.delete("content-encoding"),s.set("content-type","text/html; charset=utf-8"),s.set("access-control-allow-origin","*"),s.set("cross-origin-resource-policy","cross-origin"),s.set("content-length",String(new TextEncoder().encode(e).byteLength)),new Response(e,{
+status:200,statusText:t||"OK",headers:s})}function J(e,t,o){var s=new Headers(t||{});return s.delete("etag"),s.delete("last-modified"),s.delete("content-length"),s.delete("content-encoding"),s.set("content-length",String(new TextEncoder().encode(e).byteLength)),new Response(e,{status:200,statusText:o||"OK",headers:s})}async function V(e,t,o){const s=(e.headers.get("content-type")||"").toLowerCase();if(!(/\.html?$/i.test(o)||o.slice(-1)==="/"||s.indexOf("text/html")>=0)||e.status!==200)return e;const i=Number(e.headers.get("content-length")||"");if(Number.isFinite(i)&&i>U)return e;let n;try{n=await e.text()}catch{return e}if(!n)return e;if(n.length>U)return J(n,e.headers,e.statusText);try{const a=await ce(),c=re(n,t,o,!0,a);return le(c,e.statusText,e.headers)}catch{return J(n,e.headers,e.statusText)}}var ue={async fetch(e,t,o){const s=new URL(e.url),i=s.pathname,n=i.indexOf(B)===0,a=n?"/"+i.slice(B.length):i;if(n&&a.length<=1)return new Response("Not found",{status:404});const c=q(a);if(n){if(e.method!=="GET")return j.fetch(e,t,o);let u=a,r=null;for(let m=0;m<4;m++){const p=new URL(s.href);p.pathname=u;let h;try{h=new Request(p.toString(),{method:"GET",headers:e.headers})}catch{h=new Request(
+p.toString(),{method:"GET"})}if(r=await j.fetch(h,t,o),r&&(r.status===301||r.status===302||r.status===307||r.status===308)){const d=r.headers.get("location")||"";if(d.charAt(0)==="/"){try{r.body&&await r.body.cancel()}catch{}u=d.split("?")[0].split("#")[0];continue}}break}return r?await V(r,s.origin,u):new Response("Not found",{status:404})}const l=await j.fetch(e,t,o);return!l||e.method!=="GET"||l.status!==200||e.headers.get("range")||/^\/__hb_chunks\//.test(i)?l:await V(l,s.origin,i)}};/* WebAndreas (GTA: San Andreas) host on cdn-pt5.
+   Serves the WebAndreas build at /GTA-San-Andreas/ from the game files already
+   stored in this worker's ASSETS binding. Page code comes from the wa/ mirror;
+   the 1 MiB archive chunks are built on demand from the local game files. */
+const __waGta = (() => {
+  const SELF = 'https://cdn-pt5.humming6ird-9.workers.dev';
+  const GAME_PREFIX = '/GTA-San-Andreas/game/';
+  const INDEX_URL = SELF + GAME_PREFIX + 'game-index.json';
+  const MIRRORS = [
+    'https://raw.githubusercontent.com/hummingbird-9/hummingbird-9.github.io/main/wa/',
+    'https://ghp.hummingbird.rf.gd/wa/',
+    'https://cdn.jsdelivr.net/gh/hummingbird-9/hummingbird-9.github.io@main/wa/',
+  ];
+  const ASSET_TAG = 'wa-20261206a';
+  const CHUNK = 1048576;
+  const PART = 16777216;
+  const WASM_NAME = '__gta_sa.wasm__';
+  const WASM_SIZE = 5076562;
+  const ISO = {
+    'cross-origin-opener-policy': 'same-origin',
+    'cross-origin-embedder-policy': 'require-corp',
+    'cross-origin-resource-policy': 'same-origin',
+  };
+  const ASSET_TYPES = {
+    html: 'text/html; charset=utf-8',
+    js: 'text/javascript; charset=utf-8',
+    mjs: 'text/javascript; charset=utf-8',
+    css: 'text/css; charset=utf-8',
+    json: 'application/json; charset=utf-8',
+    lua: 'text/x-lua; charset=utf-8',
+    ttf: 'font/ttf',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+    svg: 'image/svg+xml',
+    ico: 'image/x-icon',
+    txt: 'text/plain; charset=utf-8',
+    wasm: 'application/wasm',
+  };
+
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  let cachedIndex = null;
+  const memParts = new Map();
+  let memPartsBytes = 0;
+  const MEM_PARTS_MAX = 32 * 1024 * 1024;
+  const memSmall = new Map();
+  let memSmallBytes = 0;
+  const MEM_SMALL_MAX = 8 * 1024 * 1024;
+
+  function encodePath(path) {
+    return String(path).split('/').map(encodeURIComponent).join('/');
+  }
+  function lruGet(map, key) {
+    const v = map.get(key);
+    if (v) { map.delete(key); map.set(key, v); }
+    return v;
+  }
+  function lruPutParts(key, buf) {
+    if (buf.byteLength > MEM_PARTS_MAX) return;
+    const old = memParts.get(key);
+    if (old) { memParts.delete(key); memPartsBytes -= old.byteLength; }
+    memParts.set(key, buf);
+    memPartsBytes += buf.byteLength;
+    while (memPartsBytes > MEM_PARTS_MAX && memParts.size > 1) {
+      const k = memParts.keys().next().value;
+      memPartsBytes -= memParts.get(k).byteLength;
+      memParts.delete(k);
+    }
+  }
+  function lruPutSmall(key, buf) {
+    if (buf.byteLength > MEM_SMALL_MAX) return;
+    const old = memSmall.get(key);
+    if (old) { memSmall.delete(key); memSmallBytes -= old.byteLength; }
+    memSmall.set(key, buf);
+    memSmallBytes += buf.byteLength;
+    while (memSmallBytes > MEM_SMALL_MAX && memSmall.size > 1) {
+      const k = memSmall.keys().next().value;
+      memSmallBytes -= memSmall.get(k).byteLength;
+      memSmall.delete(k);
+    }
+  }
+  async function cacheGet(key) {
+    if (!cache) return null;
+    try {
+      const hit = await cache.match(new Request(key));
+      if (hit && hit.ok) {
+        const buf = new Uint8Array(await hit.arrayBuffer());
+        if (buf.byteLength) return buf;
+      }
+    } catch {}
+    return null;
+  }
+  function cachePut(key, buf, ctx) {
+    if (!cache) return;
+    try {
+      const res = new Response(buf, {
+        status: 200,
+        headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=2592000' },
+      });
+      const p = cache.put(new Request(key), res).catch(() => {});
+      if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+    } catch {}
+  }
+  function buildLayout(list) {
+    const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+    const big = list.filter(f => f.size >= CHUNK).sort(byPath);
+    const small = list.filter(f => f.size < CHUNK).sort((a, b) => (b.size - a.size) || byPath(a, b));
+    let best = null;
+    for (let k = 8; k <= 16; k++) {
+      const bins = [];
+      for (const f of small) {
+        let placed = false;
+        for (const b of bins) {
+          if (b.items.length < k && b.sum + f.size <= CHUNK) {
+            b.items.push(f); b.sum += f.size; placed = true; break;
+          }
+        }
+        if (!placed) bins.push({ items: [f], sum: f.size });
+      }
+      if (!best || bins.length < best.length) best = bins;
+    }
+    const entries = [];
+    let off = 0;
+    for (const f of big) { entries.push([f.path, off, f.size]); off += f.size; }
+    for (const b of best || []) {
+      off = Math.ceil(off / CHUNK) * CHUNK;
+      for (const f of b.items) { entries.push([f.path, off, f.size]); off += f.size; }
+    }
+    off = Math.ceil(off / CHUNK) * CHUNK;
+    entries.push([WASM_NAME, off, WASM_SIZE]);
+    off += WASM_SIZE;
+    return { files: entries, total: off, manifest: JSON.stringify({ chunkSize: CHUNK, files: entries }) };
+  }
+  async function assetFetch(env, url, init) {
+    let current = url;
+    for (let i = 0; i < 4; i++) {
+      const r = await env.ASSETS.fetch(new Request(current, init));
+      if (r && (r.status === 301 || r.status === 302 || r.status === 307 || r.status === 308)) {
+        const loc = r.headers.get('location') || '';
+        if (!loc) return r;
+        try { if (r.body) await r.body.cancel(); } catch {}
+        current = new URL(loc, current).toString();
+        continue;
+      }
+      return r;
+    }
+    throw new Error('too many ASSETS redirects');
+  }
+  async function loadGameIndex(env, ctx) {
+    if (cachedIndex) return cachedIndex;
+    const key = SELF + '/__wa-gta-index/' + ASSET_TAG;
+    let text = null;
+    if (cache) {
+      try { const hit = await cache.match(new Request(key)); if (hit && hit.ok) text = await hit.text(); } catch {}
+    }
+    if (!text) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2 && !text; attempt++) {
+        try {
+          const r = await assetFetch(env, INDEX_URL, { headers: { accept: 'application/json' } });
+          if (!r.ok) throw new Error('game-index HTTP ' + r.status);
+          text = await r.text();
+        } catch (e) { lastErr = e; }
+      }
+      if (!text) throw lastErr || new Error('game-index unavailable');
+      if (cache) {
+        try {
+          const p = cache.put(new Request(key), new Response(text, {
+            status: 200,
+            headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' },
+          })).catch(() => {});
+          if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+        } catch {}
+      }
+    }
+    const data = JSON.parse(text);
+    const raw = Array.isArray(data) ? data : data.files;
+    if (!Array.isArray(raw)) throw new Error('bad game-index');
+    cachedIndex = buildLayout(raw);
+    return cachedIndex;
+  }
+  async function getGameBytes(env, url, expected, ctx, small) {
+    const mem = small ? memSmall : memParts;
+    const hit = lruGet(mem, url);
+    if (hit) return hit;
+    const cacheKey = SELF + '/__wa-gta-data/' + encodeURIComponent(url);
+    const cached = await cacheGet(cacheKey);
+    if (cached) {
+      if (small) lruPutSmall(url, cached); else lruPutParts(url, cached);
+      return cached;
+    }
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await assetFetch(env, url, { headers: { accept: 'application/octet-stream' } });
+        if (!r.ok) throw new Error('ASSETS HTTP ' + r.status + ' for ' + url);
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (!buf.byteLength) throw new Error('ASSETS returned no bytes for ' + url);
+        if (expected && buf.byteLength !== expected) {
+          throw new Error('ASSETS size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
+        }
+        if (small) lruPutSmall(url, buf); else lruPutParts(url, buf);
+        cachePut(cacheKey, buf, ctx);
+        return buf;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('ASSETS read failed');
+  }
+  async function fetchWasmSlice(lo, hi) {
+    let lastErr = null;
+    for (const base of MIRRORS) {
+      try {
+        const r = await fetch(base + 'gta_sa.wasm', { headers: { Range: 'bytes=' + lo + '-' + (hi - 1), accept: '*/*' } });
+        if (r.status === 206) {
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          if (bytes.byteLength === hi - lo) return bytes;
+          lastErr = new Error('short wasm range');
+          continue;
+        }
+        if (r.ok) {
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          if (bytes.byteLength >= hi) return bytes.subarray(lo, hi);
+          lastErr = new Error('short wasm file');
+          continue;
+        }
+        lastErr = new Error('wasm mirror HTTP ' + r.status);
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('wasm read failed');
+  }
+  async function readFileSlice(env, entry, lo, hi, ctx) {
+    const path = entry[0], size = entry[2];
+    if (path === WASM_NAME) return fetchWasmSlice(lo, hi);
+    if (size > PART) {
+      const out = new Uint8Array(hi - lo);
+      const firstPart = Math.floor(lo / PART);
+      const lastPart = Math.floor((hi - 1) / PART);
+      const parts = [];
+      for (let pi = firstPart; pi <= lastPart; pi++) {
+        const partStart = pi * PART;
+        const partSize = Math.min(PART, size - partStart);
+        const url = SELF + GAME_PREFIX + encodePath('.parts/' + path + '.parts/' + String(pi).padStart(6, '0') + '.bin');
+        parts.push(getGameBytes(env, url, partSize, ctx, false).then(buf => ({ partStart, partSize, buf })));
+      }
+      const got = await Promise.all(parts);
+      for (const p of got) {
+        const a = Math.max(lo, p.partStart) - p.partStart;
+        const b = Math.min(hi, p.partStart + p.partSize) - p.partStart;
+        out.set(p.buf.subarray(a, b), Math.max(lo, p.partStart) - lo);
+      }
+      return out;
+    }
+    const url = SELF + GAME_PREFIX + encodePath(path);
+    const buf = await getGameBytes(env, url, size, ctx, size <= CHUNK);
+    if (buf.byteLength < hi) throw new Error('short game file ' + path);
+    return buf.subarray(lo, hi);
+  }
+  function firstEntryAt(files, offset) {
+    let lo = 0, hi = files.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const e = files[mid];
+      if (e[1] + e[2] <= offset) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }
+  async function serveChunk(env, idx, index, ctx) {
+    const start = index * CHUNK;
+    if (!Number.isFinite(start) || start < 0 || start >= idx.total) {
+      return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    const end = Math.min(idx.total, start + CHUNK);
+    const out = new Uint8Array(end - start);
+    const jobs = [];
+    const files = idx.files;
+    for (let i = firstEntryAt(files, start); i < files.length; i++) {
+      const e = files[i];
+      const off = e[1], size = e[2];
+      if (off >= end) break;
+      const lo = Math.max(start, off) - off;
+      const hi = Math.min(end, off + size) - off;
+      if (hi <= lo) continue;
+      const dest = Math.max(start, off) - start;
+      jobs.push(readFileSlice(env, e, lo, hi, ctx).then(bytes => { out.set(bytes, dest); }));
+    }
+    await Promise.all(jobs);
+    return new Response(out, {
+      status: 200,
+      headers: {
+        'content-type': 'application/octet-stream',
+        'content-length': String(out.byteLength),
+        'cache-control': 'public, max-age=86400',
+        'x-wa-chunk': String(index),
+      },
+    });
+  }
+  async function serveAsset(env, path, ctx) {
+    const ext = (path.match(/\.([A-Za-z0-9]+)$/) || ['', ''])[1].toLowerCase();
+    const type = ASSET_TYPES[ext] || 'application/octet-stream';
+    const headers = {
+      'content-type': type,
+      'cache-control': path === 'index.html' ? 'no-cache' : 'public, max-age=3600',
+    };
+    const key = SELF + '/__wa-gta-asset/' + ASSET_TAG + '/' + encodePath(path);
+    if (cache) {
+      try {
+        const hit = await cache.match(new Request(key));
+        if (hit && hit.ok) return new Response(await hit.arrayBuffer(), { status: 200, headers });
+      } catch {}
+    }
+    let res = null, lastErr = null, lastStatus = 0;
+    for (const base of MIRRORS) {
+      try {
+        const r = await fetch(base + encodePath(path), { headers: { accept: '*/*' } });
+        if (r.ok) { res = r; break; }
+        lastStatus = r.status;
+        lastErr = new Error('mirror HTTP ' + r.status + ' for ' + path);
+      } catch (e) { lastErr = e; }
+    }
+    if (!res) {
+      if (lastStatus === 404) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      throw lastErr || new Error('mirror failed for ' + path);
+    }
+    const buf = await res.arrayBuffer();
+    if (cache) {
+      try {
+        const cached = new Response(buf, {
+          status: 200,
+          headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' },
+        });
+        const p = cache.put(new Request(key), cached).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+      } catch {}
+    }
+    return new Response(buf, { status: 200, headers });
+  }
+  function finishHeaders(extra) {
+    const headers = new Headers(extra);
+    for (const k of Object.keys(ISO)) headers.set(k, ISO[k]);
+    return headers;
+  }
+  function finish(res, method) {
+    const headers = new Headers(res.headers);
+    for (const k of Object.keys(ISO)) headers.set(k, ISO[k]);
+    if (method === 'HEAD') return new Response(null, { status: res.status, statusText: res.statusText, headers });
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  }
+  async function serveIndex(env, ctx, method) {
+    const res = await serveAsset(env, 'index.html', ctx);
+    if (res.status !== 200) return finish(res, method);
+    let html = await res.text();
+    if (!/<base\b/i.test(html)) html = html.replace(/<head\b[^>]*>/i, m => m + '<base href="/GTA-San-Andreas/">');
+    const bytes = new TextEncoder().encode(html);
+    return finish(new Response(method === 'HEAD' ? null : bytes, {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-cache',
+        'content-length': String(bytes.byteLength),
+      },
+    }), method);
+  }
+  async function handle(request, env, ctx) {
+    const method = request.method;
+    if (method !== 'GET' && method !== 'HEAD') {
+      return new Response('Method Not Allowed', { status: 405, headers: finishHeaders({ allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' }) });
+    }
+    const p = new URL(request.url).pathname;
+    let prefix = '';
+    if (p === '/__play/GTA-San-Andreas' || p.startsWith('/__play/GTA-San-Andreas/')) prefix = '/__play/GTA-San-Andreas';
+    else if (p === '/GTA-San-Andreas' || p.startsWith('/GTA-San-Andreas/')) prefix = '/GTA-San-Andreas';
+    let sub = '';
+    if (prefix) sub = p.slice(prefix.length) || '/';
+    else if (p === '/manifest.json' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) sub = p;
+    else return null;
+    try {
+      if (sub === '/' || sub === '/index.html') return await serveIndex(env, ctx, method);
+      if (sub === '/manifest.json') {
+        const idx = await loadGameIndex(env, ctx);
+        return finish(new Response(idx.manifest, {
+          status: 200,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' },
+        }), method);
+      }
+      const cm = /^\/chunks\/(\d{1,6})\.bin$/.exec(sub);
+      if (cm) {
+        const idx = await loadGameIndex(env, ctx);
+        return finish(await serveChunk(env, idx, parseInt(cm[1], 10), ctx), method);
+      }
+      let path = sub.replace(/^\/+/, '');
+      try { path = decodeURIComponent(path); } catch {}
+      if (!path || path.includes('..') || !/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(path)) {
+        return finish(new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } }), method);
+      }
+      return finish(await serveAsset(env, path, ctx), method);
+    } catch (e) {
+      return finish(new Response('cdn-pt5: ' + (e && e.message ? e.message : e), {
+        status: 502,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+      }), method);
+    }
+  }
+  return { handle };
+})();
+
+const __waBase = ue;
+const __waWorker = {
+  async fetch(request, env, ctx) {
+    const p = new URL(request.url).pathname;
+    if (p === '/GTA-San-Andreas' || p.startsWith('/GTA-San-Andreas/') ||
+        p === '/__play/GTA-San-Andreas' || p.startsWith('/__play/GTA-San-Andreas/') ||
+        p === '/manifest.json' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) {
+      const res = await __waGta.handle(request, env, ctx);
+      if (res) return res;
+    }
+    return __waBase.fetch(request, env, ctx);
+  },
+};
+export{__waWorker as default};
