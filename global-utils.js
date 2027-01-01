@@ -2614,7 +2614,7 @@
     if (!erudaLoadPromise) {
       erudaLoadPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'https://cdn-games-html.humming6ird-9.workers.dev/npm/eruda';
+        script.src = 'https://unpkg.com/eruda';
         script.async = true;
         script.onload = resolve;
         script.onerror = () => reject(new Error('Could not load Eruda. Check your connection and try again.'));
