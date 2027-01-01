@@ -1,0 +1,30 @@
+name: Fix Eruda source
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-eruda.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Patch and push
+        run: |
+          set -euo pipefail
+          sed -i "s#https://cdn.jsdelivr.net/npm/eruda#https://cdn-games-html.humming6ird-9.workers.dev/npm/eruda#g" global-utils.js
+          if grep -q "cdn.jsdelivr.net" global-utils.js; then echo "still has jsdelivr"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add global-utils.js
+          git commit -m "Load Eruda through the npm proxy instead of jsDelivr"
+          git rm .github/workflows/fix-eruda.yml
+          git commit -m "Remove temporary Eruda fix workflow"
+          git push origin main
