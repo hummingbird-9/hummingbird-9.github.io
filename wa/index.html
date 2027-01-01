@@ -897,9 +897,10 @@ function queuePrefetch(start, count)
 {
     // the stream-ahead filler reads this to yield the link whenever the game itself is reading
     window.__webandreasLastRead = performance.now();
+    const totalChunks = window.__webandreasChunkTotal || 0;
     for (let i = 0; i < count; i++) {
         const index = start + i;
-        if (index < 0 || prefetchSeen.has(index))
+        if (index < 0 || (totalChunks && index >= totalChunks) || prefetchSeen.has(index))
             continue;
         prefetchSeen.add(index);
         prefetchQueue.push(index);

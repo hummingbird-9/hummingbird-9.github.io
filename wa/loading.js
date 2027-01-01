@@ -230,6 +230,7 @@
             if (end > maxEnd)
                 maxEnd = end;
         }
+        window.__webandreasChunkTotal = Math.ceil(maxEnd / chunkSize);
         const wasmEntry = manifest.files.find((entry) => entry[0] === '__gta_sa.wasm__');
         if (!wasmEntry)
             throw new Error('manifest.json has no __gta_sa.wasm__ entry');

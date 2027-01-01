@@ -21,7 +21,7 @@ const __waGta = (() => {
     'https://ghp.hummingbird.rf.gd/wa/',
     'https://cdn.jsdelivr.net/gh/hummingbird-9/hummingbird-9.github.io@main/wa/',
   ];
-  const ASSET_TAG = 'wa-20261206a';
+  const ASSET_TAG = 'wa-20270101a';
   const CHUNK = 1048576;
   const PART = 16777216;
   const WASM_NAME = '__gta_sa.wasm__';
