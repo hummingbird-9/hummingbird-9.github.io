@@ -420,11 +420,6 @@ async function serveUnpkg(request, incoming) {
   } catch (_) {
     return cleanTextResponse("The npm file host could not be reached.", 502);
   }
-  let finalUrl = null;
-  try { finalUrl = new URL(upstream.url); } catch (_) {}
-  if (finalUrl && finalUrl.pathname.slice(1) !== rest) {
-    return Response.redirect(PUBLIC_ORIGIN + "/npm/" + finalUrl.pathname.slice(1) + (incoming.search || ""), 302);
-  }
   if (!upstream.ok && upstream.status !== 304 && upstream.status !== 206) return upstreamFailure(upstream.status, "The npm file host");
   return finishRawResponse(request, upstream, rest);
 }
