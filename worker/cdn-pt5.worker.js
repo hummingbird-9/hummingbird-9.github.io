@@ -403,6 +403,19 @@ const __waGta = (() => {
       if (!path || path.includes('..') || !/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(path)) {
         return finish(new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } }), method);
       }
+      if (path === 'cover.webp' || path === 'cover.png') {
+        try {
+          const r = await assetFetch(env, SELF + '/GTA-San-Andreas/' + path, { headers: { accept: 'image/*' } });
+          if (r && r.ok) {
+            const h = new Headers(r.headers);
+            h.set('cache-control', 'public, max-age=3600');
+            h.set('access-control-allow-origin', '*');
+            h.set('cross-origin-resource-policy', 'cross-origin');
+            return new Response(method === 'HEAD' ? null : r.body, { status: 200, headers: h });
+          }
+        } catch {}
+        return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' } });
+      }
       return finish(await serveAsset(env, path, ctx), method);
     } catch (e) {
       return finish(new Response('cdn-pt5: ' + (e && e.message ? e.message : e), {
