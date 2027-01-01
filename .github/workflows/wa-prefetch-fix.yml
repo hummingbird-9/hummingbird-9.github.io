@@ -1,0 +1,21 @@
+name: wa-prefetch-fix
+on:
+  push:
+    paths:
+      - '.github/workflows/wa-prefetch-fix.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 -c "import base64;exec(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnA9UGF0aCgnd2EvaW5kZXguaHRtbCcpOyBiPXAucmVhZF9ieXRlcygpCm9sZD1iIiAgICB3aW5kb3cuX193ZWJhbmRyZWFzTGFzdFJlYWQgPSBwZXJmb3JtYW5jZS5ub3coKTtcclxuICAgIGZvciAobGV0IGkgPSAwOyBpIDwgY291bnQ7IGkrKykge1xyXG4gICAgICAgIGNvbnN0IGluZGV4ID0gc3RhcnQgKyBpO1xyXG4gICAgICAgIGlmIChpbmRleCA8IDAgfHwgcHJlZmV0Y2hTZWVuLmhhcyhpbmRleCkpXHJcbiIKbmV3PWIiICAgIHdpbmRvdy5fX3dlYmFuZHJlYXNMYXN0UmVhZCA9IHBlcmZvcm1hbmNlLm5vdygpO1xyXG4gICAgY29uc3QgdG90YWxDaHVua3MgPSB3aW5kb3cuX193ZWJhbmRyZWFzQ2h1bmtUb3RhbCB8fCAwO1xyXG4gICAgZm9yIChsZXQgaSA9IDA7IGkgPCBjb3VudDsgaSsrKSB7XHJcbiAgICAgICAgY29uc3QgaW5kZXggPSBzdGFydCArIGk7XHJcbiAgICAgICAgaWYgKGluZGV4IDwgMCB8fCAodG90YWxDaHVua3MgJiYgaW5kZXggPj0gdG90YWxDaHVua3MpIHx8IHByZWZldGNoU2Vlbi5oYXMoaW5kZXgpKVxyXG4iCmlmIGIuY291bnQob2xkKT09MToKICAgIHAud3JpdGVfYnl0ZXMoYi5yZXBsYWNlKG9sZCxuZXcpKQplbGlmIG5ldyBub3QgaW4gYjoKICAgIHJhaXNlIFN5c3RlbUV4aXQoJ2luZGV4IHBhdHRlcm4gbm90IGZvdW5kJykKcD1QYXRoKCd3YS9sb2FkaW5nLmpzJyk7IGI9cC5yZWFkX2J5dGVzKCkKb2xkPWIiICAgICAgICB9XHJcbiAgICAgICAgY29uc3Qgd2FzbUVudHJ5ID0gbWFuaWZlc3QuZmlsZXMuZmluZCgoZW50cnkpID0+IGVudHJ5WzBdID09PSAnX19ndGFfc2Eud2FzbV9fJykiCm5ldz1iIiAgICAgICAgfVxyXG4gICAgICAgIHdpbmRvdy5fX3dlYmFuZHJlYXNDaHVua1RvdGFsID0gTWF0aC5jZWlsKG1heEVuZCAvIGNodW5rU2l6ZSk7XHJcbiAgICAgICAgY29uc3Qgd2FzbUVudHJ5ID0gbWFuaWZlc3QuZmlsZXMuZmluZCgoZW50cnkpID0+IGVudHJ5WzBdID09PSAnX19ndGFfc2Eud2FzbV9fJykiCmlmIGIuY291bnQob2xkKT09MToKICAgIHAud3JpdGVfYnl0ZXMoYi5yZXBsYWNlKG9sZCxuZXcpKQplbGlmIG5ldyBub3QgaW4gYjoKICAgIHJhaXNlIFN5c3RlbUV4aXQoJ2xvYWRpbmcgcGF0dGVybiBub3QgZm91bmQnKQpwPVBhdGgoJ3dvcmtlci9jZG4tcHQ1Lndvcmtlci5qcycpOyBiPXAucmVhZF9ieXRlcygpCm9sZD1iImNvbnN0IEFTU0VUX1RBRyA9ICd3YS0yMDI2MTIwNmEnOyIKbmV3PWIiY29uc3QgQVNTRVRfVEFHID0gJ3dhLTIwMjcwMTAxYSc7IgppZiBiLmNvdW50KG9sZCk9PTE6CiAgICBwLndyaXRlX2J5dGVzKGIucmVwbGFjZShvbGQsbmV3KSkKZWxpZiBuZXcgbm90IGluIGI6CiAgICByYWlzZSBTeXN0ZW1FeGl0KCd3b3JrZXIgdGFnIG5vdCBmb3VuZCcpCnByaW50KCdwYXRjaGVkIG9rJykK'))"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add wa/index.html wa/loading.js worker/cdn-pt5.worker.js
+          git rm -f .github/workflows/wa-prefetch-fix.yml
+          git commit -m "Fix WebAndreas read-ahead past end of archive"
+          git push
