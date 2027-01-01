@@ -1888,6 +1888,7 @@
     }
 
     function gameUrl(game, htmlFile) {
+      if (game && game.folder === 'GTA-San-Andreas') return 'https://cdn-pt5-web.humming6ird-9.workers.dev/';
       const file = htmlFile || 'index.html';
       const proxyRoot = proxyGameRoot(game);
       if (proxyRoot) {
