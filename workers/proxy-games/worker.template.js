@@ -207,9 +207,9 @@ function rewriteCdnUrls(value) {
     /(?:https?:)?\/\/((?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net|(?:rawcdn|raw|bbcdn)\.githack\.com|cdn\.statically\.io|raw\.githubusercontent\.com|unpkg\.com)\/((?:[^\s"'<>()]|'(?=[A-Za-z0-9%]))+)/gi,
     (match, host, rest) => {
       const lower = host.toLowerCase();
-      if (lower === "unpkg.com") return "/npm/" + rest;
+      if (lower === "unpkg.com") return PUBLIC_ORIGIN + "/npm/" + rest;
       if (lower.indexOf("jsdelivr.net") >= 0) {
-        if (rest.indexOf("npm/") === 0) return "/npm/" + rest.slice(4);
+        if (rest.indexOf("npm/") === 0) return PUBLIC_ORIGIN + "/npm/" + rest.slice(4);
         if (rest.indexOf("gh/") !== 0) return match;
         const parts = rest.slice(3).split("/");
         const owner = parts.shift();
@@ -217,12 +217,12 @@ function rewriteCdnUrls(value) {
         const at = repoRef.indexOf("@");
         const repo = at >= 0 ? repoRef.slice(0, at) : repoRef;
         const ref = at >= 0 ? repoRef.slice(at + 1) : "main";
-        return "/gh/" + owner + "/" + repo + "/" + ref + (parts.length ? "/" + parts.join("/") : "");
+        return PUBLIC_ORIGIN + "/gh/" + owner + "/" + repo + "/" + ref + (parts.length ? "/" + parts.join("/") : "");
       }
       if (lower.indexOf("statically.io") >= 0) {
-        return rest.indexOf("gh/") === 0 ? "/gh/" + rest.slice(3) : match;
+        return rest.indexOf("gh/") === 0 ? PUBLIC_ORIGIN + "/gh/" + rest.slice(3) : match;
       }
-      return "/gh/" + rest;
+      return PUBLIC_ORIGIN + "/gh/" + rest;
     }
   );
 }
@@ -261,7 +261,7 @@ function rewritePlayHtml(html, part, folderSeg) {
             const parsed = new URL(value);
             const marker = "/" + folderSeg + "/";
             if (parsed.pathname.startsWith(marker) && /\.(?:m?js|css)$/i.test(parsed.pathname)) {
-              return pre + '"' + folderPath + parsed.pathname.slice(marker.length) + parsed.search + parsed.hash + '"';
+              return pre + '"' + PUBLIC_ORIGIN + folderPath + parsed.pathname.slice(marker.length) + parsed.search + parsed.hash + '"';
             }
           } catch (_) {}
           return m;
@@ -270,7 +270,7 @@ function rewritePlayHtml(html, part, folderSeg) {
         if (!/\.(?:m?js|css)$/i.test(value.split(/[?#]/)[0])) return m;
         try {
           const target = new URL(value, "https://local.invalid" + folderPath);
-          return pre + '"' + target.pathname + target.search + target.hash + '"';
+          return pre + '"' + PUBLIC_ORIGIN + target.pathname + target.search + target.hash + '"';
         } catch (_) {
           return m;
         }
