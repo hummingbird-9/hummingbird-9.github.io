@@ -7,23 +7,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Mirror WebAndreas build into wa/
-        run: |
+      - run: |
           set -euo pipefail
           mkdir -p wa/launcher /tmp/wac
           base=https://webandreas.pages.dev
           for f in index.html loading.js boot-static.js gta_sa.js chunkfs.js sw.js audio-worklet.js lua-api.js lua-api.html pricedown.ttf webandreas.png gps.lua widescreen.lua streamer.lua memory_bridge.lua vibrant_visuals.lua; do
             curl -fsSL --retry 3 "$base/$f" -o "wa/$f"
+            touch -d '2026-01-01 00:00:00' "wa/$f"
           done
           for f in launcher-city.jpg launcher-desert.jpg launcher-grove.webp; do
             curl -fsSL --retry 3 "$base/launcher/$f" -o "wa/launcher/$f"
+            touch -d '2026-01-01 00:00:00' "wa/launcher/$f"
           done
           for i in 4772 4773 4774 4775 4776 4777; do
             curl -fsSL --retry 3 "$base/chunks/00$i.bin" -o "/tmp/wac/00$i.bin"
           done
+          curl -fsSL --retry 3 "$base/manifest.json" -o /tmp/wac/manifest.json
           python3 - <<'PY'
-          import json, urllib.request
-          m = json.load(urllib.request.urlopen("https://webandreas.pages.dev/manifest.json"))
+          import json
+          m = json.load(open("/tmp/wac/manifest.json"))
           cs = m["chunkSize"]
           entry = [e for e in m["files"] if e[0] == "__gta_sa.wasm__"][0]
           start, size = entry[1], entry[2]
@@ -37,6 +39,7 @@ jobs:
           open("wa/gta_sa.wasm", "wb").write(data)
           PY
           echo "9afbe1c24478276118dc376e7b1d5ef8d9346da2a92226e6ee66ca80974f5e81  wa/gta_sa.wasm" | sha256sum -c -
+          touch -d '2026-01-01 00:00:00' wa/gta_sa.wasm
           curl -fsSL https://raw.githubusercontent.com/plutogotspeed/WebAndreas/main/LICENSE -o wa/LICENSE-WebAndreas.txt
           curl -fsSL https://raw.githubusercontent.com/plutogotspeed/WebAndreas/main/port/web/www/pricedown-license.txt -o wa/pricedown-license.txt
           cat > wa/NOTICE.txt <<'EOF'
