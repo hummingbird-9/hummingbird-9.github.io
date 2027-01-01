@@ -1,4 +1,3 @@
-// TEMPLATE: filled by scripts/build-games-workers.mjs. Do not edit worker.js directly.
 const PUBLIC_HOST = "proxy-games.humming6ird-9.workers.dev";
 const PUBLIC_ORIGIN = "https://" + PUBLIC_HOST;
 const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
@@ -31,11 +30,17 @@ const FIFTIETH_FLOOR = {
   cover: "https://tesaguridesu.com/games/fiftieth-floor/media/fiftieth-floor-list-en-v1.jpg"
 };
 
-// Second part of the compressed game catalog. cdn-games stores the first part and
-// reads this part from /__catalog-part, so the game list lives inside workers.
+// Second part of the compressed game catalog. The cdn-games worker stores the
+// first part and fetches this part from /__catalog-part, so the game list stays
+// inside Cloudflare workers and does not use a GitHub repository.
 const CATALOG_B =
-  "/GupHhsV/pOh9xDwDSA+jp9ch6ETID7L1MrUyx3LEDwJeK0WVqBJxf0VsgQDEX43VlLIsls/FX+e7TaWVml67IHiaeqMSEVXrGHdK53gKxCER1cK3cc7CxlvLeDd4LlFGqmHSFsfbfooiThf875wgfWtLCESDzndNiSnIZkCQ19FtkS6XeH/1rs/3mxctBsnf9K4aL/j67DhEmzqfeF++stfVmlxnJZ5rvRqoWxybJfHq+Qv6XbV/suLGMI3e95+Cx36jm0X/1yj3xplp3oO6JsD7fxZbztvoUNvO9/qQxcJ+s+60P2zLnTfQocudLkLO7Qros6F8tE5UZ/SqyP6yybHoLbTffkrfrzqVmc7cQ0Ulr2f5g/Swv3KeYoGUwyjxccDL5pzDDGRsZgbeiUBo008XYGmmujFrRAAzJtpD1P5pg9wGF5wiBDRVvqqtN7RfmOPQHOOryBUD6/QzqZWTW4SdISyyZJFZE5wzqfgS+uDe3duPNlnenFc4r2xKsz36d2fD/NeP/qB97cpU1OKluCPoxkoNCpWjVJiu0ocl2UurVmXfN5waqdK/aXM4Xe1LsuDwt0q+RK0M+udKcOwOfljlfxZqrVKwn34kHhd5kqb0lVSNleL1mp62KYKX5ibYN8IU28l+qBDUMHpPoYy0bAtAN2jAoxz5FqswgOF3iqpX9KYW7XB53DQjhwKmnyBusIglXlRL4IPpzM+vMFRXfjE07xchdcEOQScXwihfFpDxm5ALmcXplaDEbEFfMcRVWsybcy3ZBldkquSm9ziBduEH+cIRtv6uueUvAKVksMPI1Bc3FrRFXwGyMlAzX3J0ZSFkQbXMs/55snT9amzp++DO7Hd/Vz7KeIuRZcXkv230m/pMY6nHL/gxZEtNnczHM3uJ6PRdcS0VGqydKulguSo1WKj8hc02KC4vGK3B1hxuSLzEM3pK8kzwMiq9huJ/LAP3eU6fT3LgbXi5I08pBpvg2rMbXnl0Qx2aYzj" +
-  "C8Kh9KbcbIH/3eodeNAb2G7gy2oLebnYQn7rnGSJ6aukIFlRiZ4seX0lf0vzK7B4/BUeKv6DnxxMT1/i52kvqsFu/fWx/jptdOj3rMac11+DFM0MehUc3ojC4KDzp+9gtf6qFkcztaiiYL4iq9o9vbr31Ym/sspEqRHeR7XoO5vdfrkZBllxK5f1m1f39OgrvloWqB630gxW5F++CDDJTGRMDatyj6rJPd6lI38rJN+FvB7s1ti1+47avwfRRxsliPsUb3MjSJEbtCXuQRbkT0WPFArbXDVjo1iGYMuA+FKsLN5z5YeROGFBxhqotjQiajZ/0qQwfHZU8GfwPQYg6IwB4pfpAsDP0gXgNLTG0Nl+feeh3RS11l9MafH5nSQ0GeRZNtS3mvcYKcve2sZ5895k+MYUhT4H1nJvbMLPa7LK1zfB7XJvrPPPn6HkPqHxEPdLSZylzzfNmr9I3PD7uc+bv5jUpIbvITR/Mbni5f+Fj4GpQSsxjZqGQef3FONOr5yYfInm1yMeKp5A4kat1wqn8v8B4XisJZJYAAA=";
+  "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";
 
 const GAMES = [KRILLION, FIFTIETH_FLOOR];
 
@@ -169,272 +174,6 @@ function rewriteRedirect(location, upstreamUrl, game) {
   }
 }
 
-const CLEAN_MIME = {
-  js: "text/javascript; charset=utf-8",
-  mjs: "text/javascript; charset=utf-8",
-  css: "text/css; charset=utf-8",
-  html: "text/html; charset=utf-8",
-  htm: "text/html; charset=utf-8",
-  json: "application/json; charset=utf-8",
-  wasm: "application/wasm",
-  swf: "application/x-shockwave-flash"
-};
-
-const CLEAN_CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-  "Access-Control-Allow-Headers": "Accept, Content-Type, Range, If-Range, If-None-Match",
-  "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range, ETag, Last-Modified",
-  "Cross-Origin-Resource-Policy": "cross-origin"
-};
-
-function cleanTextResponse(message, status) {
-  return new Response(message, {
-    status,
-    headers: { ...CLEAN_CORS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
-  });
-}
-
-function pathExtension(value) {
-  const match = /\.([a-z0-9]+)$/i.exec(String(value || ""));
-  return match ? match[1].toLowerCase() : "";
-}
-
-// Some game loaders from gn-math hide a hostname allow-list check (XOR key 183, hex array).
-// Re-encode that one token for the current worker hostname so the loader accepts proxy-games.
-const HOST_LOCK_TOKEN = "d0d99adad6c3df99d0dec3dfc2d599ded8";
-const HOST_LOCK_REPLACEMENT = Array.from(new TextEncoder().encode(PUBLIC_HOST), byte => (byte ^ 183).toString(16).padStart(2, "0")).join("");
-
-// Rewrite blocked CDN URLs to local routes on this worker. The apostrophe lookahead keeps
-// literal apostrophes inside paths such as "The World's Hardest Game.swf" while not eating
-// the closing quote of single-quoted attributes or JavaScript strings.
-function rewriteCdnUrls(value) {
-  const text = String(value).replace(
-    /(?:https?:)?\/\/((?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net|(?:rawcdn|raw|bbcdn)\.githack\.com|cdn\.statically\.io|raw\.githubusercontent\.com|unpkg\.com)\/((?:[^\s"'<>()]|'(?=[A-Za-z0-9%]))+)/gi,
-    (match, host, rest) => {
-      const lower = host.toLowerCase();
-      if (lower === "unpkg.com") return PUBLIC_ORIGIN + "/npm/" + rest;
-      if (lower.indexOf("jsdelivr.net") >= 0) {
-        if (rest.indexOf("npm/") === 0) return PUBLIC_ORIGIN + "/npm/" + rest.slice(4);
-        if (rest.indexOf("gh/") !== 0) return match;
-        const parts = rest.slice(3).split("/");
-        const owner = parts.shift();
-        const repoRef = parts.shift() || "";
-        const at = repoRef.indexOf("@");
-        const repo = at >= 0 ? repoRef.slice(0, at) : repoRef;
-        const ref = at >= 0 ? repoRef.slice(at + 1) : "main";
-        return PUBLIC_ORIGIN + "/gh/" + owner + "/" + repo + "/" + ref + (parts.length ? "/" + parts.join("/") : "");
-      }
-      if (lower.indexOf("statically.io") >= 0) {
-        return rest.indexOf("gh/") === 0 ? PUBLIC_ORIGIN + "/gh/" + rest.slice(3) : match;
-      }
-      return PUBLIC_ORIGIN + "/gh/" + rest;
-    }
-  );
-  return text.split(HOST_LOCK_TOKEN).join(HOST_LOCK_REPLACEMENT);
-}
-
-function rewritePlayHtml(html, part, folderSeg) {
-  const folderPath = "/play/pt" + part + "/" + folderSeg + "/";
-  const cdnBase = "https://cdn-pt" + part + ".humming6ird-9.workers.dev/" + folderSeg + "/";
-  let out = rewriteCdnUrls(html);
-  const sw = /serviceWorker|sw\.js/i.test(out);
-  const localBase = sw ? folderPath : cdnBase;
-  let baseHref = "";
-  let hasBase = false;
-  out = out.replace(/<base\b[^>]*>/i, tag => {
-    hasBase = true;
-    return tag.replace(/(\bhref\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i, (m, pre, d, s, u) => {
-      const href = d ?? s ?? u ?? "";
-      let next = /^\/(?:gh|npm)\//.test(href) || /^https?:\/\//i.test(href) ? href : localBase;
-      baseHref = next;
-      return pre + '"' + next + '"';
-    });
-  });
-  if (!hasBase) {
-    baseHref = localBase;
-    const tag = '<base href="' + localBase + '">';
-    out = /<head\b[^>]*>/i.test(out) ? out.replace(/<head\b[^>]*>/i, m => m + tag) : tag + out;
-  }
-  out = out.replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, "");
-  if (baseHref === localBase) {
-    out = out.replace(
-      /(<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
-      (m, pre, d, s, u) => {
-        const value = (d ?? s ?? u ?? "").trim();
-        if (!value) return m;
-        if (/^https:\/\/cdn-pt(?:1[0-2]|[1-9])\.humming6ird-9\.workers\.dev\//i.test(value)) {
-          try {
-            const parsed = new URL(value);
-            const marker = "/" + folderSeg + "/";
-            if (parsed.pathname.startsWith(marker) && /\.(?:m?js|css)$/i.test(parsed.pathname)) {
-              return pre + '"' + PUBLIC_ORIGIN + folderPath + parsed.pathname.slice(marker.length) + parsed.search + parsed.hash + '"';
-            }
-          } catch (_) {}
-          return m;
-        }
-        if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(value)) return m;
-        if (!/\.(?:m?js|css)$/i.test(value.split(/[?#]/)[0])) return m;
-        try {
-          const target = new URL(value, "https://local.invalid" + folderPath);
-          return pre + '"' + PUBLIC_ORIGIN + target.pathname + target.search + target.hash + '"';
-        } catch (_) {
-          return m;
-        }
-      }
-    );
-  }
-  if (/\.swf\b/i.test(out)) {
-    out = out.replace(/<object\b(?![^>]*\btype\s*=)([^>]*)>/gi, '<object type="application/x-shockwave-flash"$1>');
-    out = out.replace(/<embed\b(?![^>]*\btype\s*=)(?=[^>]*\bsrc\s*=\s*(?:"[^"]*\.swf[^"]*"|'[^']*\.swf[^']*'))([^>]*)>/gi, '<embed type="application/x-shockwave-flash"$1>');
-  }
-  return out;
-}
-
-function upstreamRequestHeaders(request) {
-  const headers = new Headers();
-  for (const name of ["range", "if-range", "if-none-match", "accept"]) {
-    const value = request.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  headers.set("Accept-Encoding", "identity");
-  return headers;
-}
-
-function fetchUpstream(url, request) {
-  return fetch(url, {
-    method: request.method === "HEAD" ? "HEAD" : "GET",
-    headers: upstreamRequestHeaders(request),
-    redirect: "follow"
-  });
-}
-
-function copyUpstreamHeaders(upstream, forcedType) {
-  const headers = new Headers(CLEAN_CORS);
-  for (const name of ["accept-ranges", "etag", "last-modified", "cache-control", "content-disposition"]) {
-    const value = upstream.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  headers.set("Content-Type", forcedType || upstream.headers.get("content-type") || "application/octet-stream");
-  if (!upstream.headers.get("content-encoding")) {
-    for (const name of ["content-length", "content-range"]) {
-      const value = upstream.headers.get(name);
-      if (value) headers.set(name, value);
-    }
-  }
-  return headers;
-}
-
-function stripLengthHeaders(headers) {
-  headers.delete("Content-Length");
-  headers.delete("Content-Range");
-  headers.delete("Content-Encoding");
-}
-
-function upstreamFailure(status, label) {
-  return cleanTextResponse(label + " returned HTTP " + status + ".", status === 404 ? 404 : 502);
-}
-
-async function servePlay(request, incoming) {
-  const match = /^\/play\/pt(1[0-2]|[1-9])\/([^\/]+)(\/.*)?$/i.exec(incoming.pathname);
-  if (!match) return cleanTextResponse("Use /play/pt1/... through /play/pt12/... to load a game.", 404);
-  const part = Number(match[1]);
-  const folderSeg = match[2];
-  const rest = match[3] || "/";
-  let upstream;
-  try {
-    upstream = await fetchUpstream("https://cdn-pt" + part + ".humming6ird-9.workers.dev/" + folderSeg + rest + incoming.search, request);
-  } catch (_) {
-    return cleanTextResponse("The CDN part could not be reached.", 502);
-  }
-  if (!upstream.ok && upstream.status !== 304 && upstream.status !== 206) return upstreamFailure(upstream.status, "The CDN part");
-  const upstreamType = upstream.headers.get("content-type") || "";
-  const ext = pathExtension(rest.split("/").filter(Boolean).pop() || "");
-  const isHtml = rest === "/" || /^text\/html/i.test(upstreamType) || ext === "html" || ext === "htm";
-  const isText = isHtml || ext === "js" || ext === "mjs" || ext === "css" || /^(?:text\/css|text\/javascript|application\/(?:javascript|x-javascript))/i.test(upstreamType);
-  const forcedType = isHtml ? "text/html; charset=utf-8"
-    : ext === "css" || /^text\/css/i.test(upstreamType) ? "text/css; charset=utf-8"
-    : isText ? "text/javascript; charset=utf-8"
-    : upstreamType || CLEAN_MIME[ext] || "application/octet-stream";
-  const headers = copyUpstreamHeaders(upstream, forcedType);
-  if (request.method === "HEAD") return new Response(null, { status: upstream.status, statusText: upstream.statusText, headers });
-  const length = Number(upstream.headers.get("content-length") || 0);
-  if (upstream.status === 200 && isText && !request.headers.has("range") && length < 4_000_000) {
-    let text = await upstream.text();
-    text = isHtml ? rewritePlayHtml(text, part, folderSeg) : rewriteCdnUrls(text);
-    stripLengthHeaders(headers);
-    headers.set("Cache-Control", "no-cache");
-    return new Response(text, { status: 200, headers });
-  }
-  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
-}
-
-async function finishRawResponse(request, upstream, filePath) {
-  const upstreamType = upstream.headers.get("content-type") || "";
-  const ext = pathExtension(filePath);
-  let forcedType = CLEAN_MIME[ext] || upstreamType || "application/octet-stream";
-  if (upstreamType && !CLEAN_MIME[ext] && !/^text\/plain/i.test(upstreamType)) forcedType = upstreamType;
-  const headers = copyUpstreamHeaders(upstream, forcedType);
-  if (request.method === "HEAD") return new Response(null, { status: upstream.status, statusText: upstream.statusText, headers });
-  const isText = ext === "js" || ext === "mjs" || ext === "css" || ext === "html" || ext === "htm" ||
-    /^(?:text\/(?:html|css|javascript)|application\/(?:javascript|x-javascript))/i.test(upstreamType);
-  const length = Number(upstream.headers.get("content-length") || 0);
-  if (upstream.status === 200 && isText && !request.headers.has("range") && length < 4_000_000) {
-    const text = rewriteCdnUrls(await upstream.text());
-    stripLengthHeaders(headers);
-    headers.set("Content-Type", ext === "css" || /^text\/css/i.test(upstreamType) ? "text/css; charset=utf-8"
-      : ext === "html" || ext === "htm" || /^text\/html/i.test(upstreamType) ? "text/html; charset=utf-8"
-      : "text/javascript; charset=utf-8");
-    return new Response(text, { status: 200, headers });
-  }
-  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
-}
-
-async function serveRaw(request, incoming) {
-  const segs = incoming.pathname.slice(4).split("/");
-  if (segs.length < 3 || !segs[0] || !segs[1] || !segs[2]) return cleanTextResponse("Use /gh/owner/repo/ref/path to load a file.", 400);
-  const owner = segs[0], repo = segs[1], ref = segs[2];
-  let tail = segs.slice(3).join("/");
-  if (!tail || tail.endsWith("/")) tail += "index.html";
-  const rawUrl = refName => "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + refName + "/" + tail + incoming.search;
-  let upstream;
-  try {
-    upstream = await fetchUpstream(rawUrl(ref), request);
-    if (upstream.status === 404 && ref === "main") {
-      const retry = await fetchUpstream(rawUrl("master"), request);
-      if (retry.status !== 404) upstream = retry;
-    }
-  } catch (_) {
-    return cleanTextResponse("The file host could not be reached.", 502);
-  }
-  if (!upstream.ok && upstream.status !== 304 && upstream.status !== 206) return upstreamFailure(upstream.status, "The file host");
-  return finishRawResponse(request, upstream, tail);
-}
-
-async function serveUnpkg(request, incoming) {
-  const rest = incoming.pathname.slice(5);
-  if (!rest) return cleanTextResponse("Missing npm package path.", 400);
-  let upstream;
-  try {
-    upstream = await fetchUpstream("https://unpkg.com/" + rest + incoming.search, request);
-  } catch (_) {
-    return cleanTextResponse("The npm file host could not be reached.", 502);
-  }
-  if (!upstream.ok && upstream.status !== 304 && upstream.status !== 206) return upstreamFailure(upstream.status, "The npm file host");
-  return finishRawResponse(request, upstream, rest);
-}
-
-async function serveCleanRoute(request, incoming) {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CLEAN_CORS });
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method not allowed.", { status: 405, headers: { Allow: "GET, HEAD, OPTIONS", ...CLEAN_CORS } });
-  }
-  if (incoming.pathname.startsWith("/play/")) return servePlay(request, incoming);
-  if (incoming.pathname.startsWith("/gh/")) return serveRaw(request, incoming);
-  return serveUnpkg(request, incoming);
-}
-
-
 export default {
   async fetch(request) {
     const incoming = new URL(request.url);
@@ -450,9 +189,6 @@ export default {
           "Cache-Control": "public, max-age=86400"
         }
       });
-    }
-    if (incoming.pathname.startsWith("/play/") || incoming.pathname.startsWith("/gh/") || incoming.pathname.startsWith("/npm/")) {
-      return serveCleanRoute(request, incoming);
     }
     if (incoming.pathname === "/__health" || incoming.pathname === "/__games") {
       return Response.json({
