@@ -3332,6 +3332,11 @@ function saUpdateCheatButton() {
 }
 function saOnFirstFrame() {
     saFirstFrame = true;
+    try {
+        sessionStorage.removeItem('saGameAutostart');
+        sessionStorage.removeItem('saGameCheatsOn');
+        sessionStorage.removeItem('saGameToggles');
+    } catch (error) {}
     saUpdateCheatButton();
     saUpdateHint();
 }
