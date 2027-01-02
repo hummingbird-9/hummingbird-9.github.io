@@ -21,7 +21,7 @@ const __waGta = (() => {
     'https://ghp.hummingbird.rf.gd/wa/',
     'https://cdn.jsdelivr.net/gh/hummingbird-9/hummingbird-9.github.io@main/wa/',
   ];
-  const ASSET_TAG = 'wa-20270102c';
+  const ASSET_TAG = 'wa-20270102d';
   const CHUNK_TAG = 'wa-20270101a';
   const ASSET_ALIASES = { 'index.html': 'start.html', 'sw.js': 'sw-fixed.js' };
   const CHUNK = 1048576;
@@ -458,7 +458,7 @@ const __waGta = (() => {
     for (let round = 0; round < 2 && !res; round++) {
       for (const base of MIRRORS) {
         try {
-          const r = await fetch(base + encodePath(source), { headers: { accept: '*/*' } });
+          const r = await fetch(base + encodePath(source) + '?v=' + ASSET_TAG, { headers: { accept: '*/*' } });
           if (r.ok) { res = r; break; }
           lastStatus = r.status;
           lastErr = new Error('mirror HTTP ' + r.status + ' for ' + source);
