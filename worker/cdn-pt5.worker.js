@@ -29,7 +29,7 @@ const __waGta = (() => {
   const ISO = {
     'cross-origin-opener-policy': 'same-origin',
     'cross-origin-embedder-policy': 'require-corp',
-    'cross-origin-resource-policy': 'same-origin',
+    'cross-origin-resource-policy': 'cross-origin',
   };
   const ASSET_TYPES = {
     html: 'text/html; charset=utf-8',
@@ -48,16 +48,23 @@ const __waGta = (() => {
     txt: 'text/plain; charset=utf-8',
     wasm: 'application/wasm',
   };
+  const FAVICON_B64 = 'AAABAAEAICAAAAEAIADABQAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAAlwSFlzAAAAAAAAAAEAhHkXcwAABXJJREFUeJztV+tPU2ccPlTYFK29HHrD3ui5FARUQLFCKbQg0BZ6oUWgxbZcLCKIOlAXJY7pksXpJzUa4zbn1HnXzd2McWxmqMuyzbksIYP6DwwKcdtnn73FLZmJJgOVTz7Jk/fLyXme3+99fud9D0W9xGwgKYmSSMS0RCqWicULaYEgSTCr+hpNOltZXjpir7TF7ZUVMYlIlPbML01VURS7OY3WbqVlmq10mmYbLVu0RUpT6Y8/p1WnM6ttlph9tQ3Rthb09HSNyhUK0TOJCxUUZT3Is7t+cYxsv2sb77tnG9v2c/l473D5SM5RNSukBZRwwUKRTqvhqipsMXtVBVpbQvC4nZP5+ctMYrGYFgqFaQsJpyU8T5lE6TYKRe7DmdzO772xzhtWRG6xCA2xCA8Z0fdDGfrv1g7nV+oN1uLSX6sryieCgQa0t0bgrqmC2VTw0Fy4/HdLceFYafGqcYt55eT/Fk8nLe8/uJzdea965LUfyybCtzkEvzag8XMW0S9WInSTw4YbFvT+ZIsX+o1FVrMl7nZWo6M9jPKSIpSaCmBZVYjGei8CDX4EGv2IrA38QQKaJEhJSZETqgiVT6IgiZJVuTRZJ+40xTo/5rHumgnNpGrnSRVk/ALUfmBA860MRIY4tN3RPyzfo520VpoelqwsQKk5D+aSZVjjd8NTU01oh7fWAU+tM8ayDE8RAYlCqbitUCp/UygUw1Kp9DHKFbJhpVIxzGUbRxuDq3CugkPXEQOazmtQc1wFmlsA5/tqBId0CN3SI/qdBi3XtbDYlqLIshSmdj1WRRm43FUINtSjOdCESKj5Acex/FRrH3XgFUVKytxEB1TJycmPMSU5RZWUPEdmKJNkde7PirX15ODTAh7Hihg0ntTAcUqNuks6BL/VITCoh+s9A8JXdbB4FqPkDR1W9Kpg7mRJxRUkB3YEAmsQbW8dVUx3EgRyisqJKDnf6yvi75jycSwvE61H9fBd1aD+CjEwmAHvJTWq9/MwD6TD8nY6CvuIeBcDX6gGbZEQfF43XLU1MQPDsKTwaelPQaoVS5q2FU4czsvBvuUFOGDOIV3QwXOOhe+0Ec4jDJz7jCgeUMG0RY9iUrmvuRZedw02dKzDrv4dD6xWKz995X+QpqHp4PaikQOFRryZvxId1qXwndKg7qIWdWdYNHzGoPYICeKXDBraHHC5qtDUVA83CV3CRFtLeFStVs/8I5RECSimUMl7Ny+JN9uz4X+XtP2yGr6LxMRHPOpOZsJ5mEP0KwPWtidS78T6aBSh5iDcLsd9Q0YGO2PxfyHSpkrsuxePeU/o4b2iJftOxAm9l7XwHefhPMSiY5DB+k1h+Dx16O7qnujZtGmE57lnF09AkjEvzbEnc8x7QQfvWR7+izr4yBq8boD/NAvHIQParrHo2hFG9/quWG7uEp6MuEggeE4HoESfKnPuzp70nNah7jyH1kGynmGmTLTeYGA/mAHrXjk6v8mKLwmrZx64p0GanUo7d+WOVu82wksmwP9JIgOPQug/y8F7PAtOYiJ6Uz+m6k6WkNiQ7Mxg5J6KVymKsS9iq/vzYiVdOrg+JOIXtGgiE+A5p4HnvH7KQNmAblxoSJE9R+X/gpyKOTK2OMKPFK9j48VRZswcZeLmDQZ4Tuhg30+2YqNpTKydL3lBBh5BKJ9HE8rm03MlKk7MmSN8rKRPi3K/GR27muO5lUaems3L1yKjnHF0lMRaO0JY2xIg8x8Ykctk9CxaoCibo4x5a+9AzONzIxAMTJJD50Xl4MkQLRRRW3o38/0DO/9yuu1/SqWS2TWQgEqlErvcNbFQuOm+XD7LW5BA4o6RuHiSiwydnDxndv8BXuIlpou/ASh3J82WahpzAAAAAElFTkSuQmCC';
 
   const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
   let cachedIndex = null;
-  const memParts = new Map();
-  let memPartsBytes = 0;
-  const MEM_PARTS_MAX = 32 * 1024 * 1024;
+  let faviconBytes = null;
   const memSmall = new Map();
   let memSmallBytes = 0;
-  const MEM_SMALL_MAX = 8 * 1024 * 1024;
+  const MEM_SMALL_MAX = 4 * 1024 * 1024;
+  let memBigKey = '';
+  let memBigBuf = null;
+  const bigInflight = new Map();
+  const bigQueue = [];
+  let bigBusy = false;
 
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
   function encodePath(path) {
     return String(path).split('/').map(encodeURIComponent).join('/');
   }
@@ -65,18 +72,6 @@ const __waGta = (() => {
     const v = map.get(key);
     if (v) { map.delete(key); map.set(key, v); }
     return v;
-  }
-  function lruPutParts(key, buf) {
-    if (buf.byteLength > MEM_PARTS_MAX) return;
-    const old = memParts.get(key);
-    if (old) { memParts.delete(key); memPartsBytes -= old.byteLength; }
-    memParts.set(key, buf);
-    memPartsBytes += buf.byteLength;
-    while (memPartsBytes > MEM_PARTS_MAX && memParts.size > 1) {
-      const k = memParts.keys().next().value;
-      memPartsBytes -= memParts.get(k).byteLength;
-      memParts.delete(k);
-    }
   }
   function lruPutSmall(key, buf) {
     if (buf.byteLength > MEM_SMALL_MAX) return;
@@ -90,18 +85,29 @@ const __waGta = (() => {
       memSmall.delete(k);
     }
   }
-  async function cacheGet(key) {
+  function favicon() {
+    if (!faviconBytes) {
+      const bin = atob(FAVICON_B64);
+      faviconBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) faviconBytes[i] = bin.charCodeAt(i);
+    }
+    return faviconBytes;
+  }
+  function dataKey(url) {
+    return SELF + '/__wa-gta-data/' + encodeURIComponent(url);
+  }
+  function chunkKey(index) {
+    return SELF + '/__wa-gta-chunk/' + ASSET_TAG + '/' + index;
+  }
+  async function cacheMatch(key) {
     if (!cache) return null;
     try {
       const hit = await cache.match(new Request(key));
-      if (hit && hit.ok) {
-        const buf = new Uint8Array(await hit.arrayBuffer());
-        if (buf.byteLength) return buf;
-      }
+      if (hit && hit.ok) return hit;
     } catch {}
     return null;
   }
-  function cachePut(key, buf, ctx) {
+  function cachePutSmall(key, buf, ctx) {
     if (!cache) return;
     try {
       const res = new Response(buf, {
@@ -111,6 +117,48 @@ const __waGta = (() => {
       const p = cache.put(new Request(key), res).catch(() => {});
       if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
     } catch {}
+  }
+  async function readSliceFromResponse(res, lo, hi) {
+    const out = new Uint8Array(hi - lo);
+    if (!res.body) return out;
+    const reader = res.body.getReader();
+    let pos = 0;
+    let written = 0;
+    try {
+      while (written < out.length) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value || !value.length) continue;
+        const chunkStart = pos;
+        const chunkEnd = pos + value.length;
+        pos = chunkEnd;
+        if (chunkEnd <= lo) continue;
+        if (chunkStart >= hi) break;
+        const a = Math.max(lo, chunkStart) - chunkStart;
+        const b = Math.min(hi, chunkEnd) - chunkStart;
+        if (b > a) {
+          const slice = value.subarray(a, b);
+          const take = Math.min(slice.length, out.length - written);
+          out.set(take === slice.length ? slice : slice.subarray(0, take), written);
+          written += take;
+        }
+      }
+    } finally {
+      try { await reader.cancel(); } catch {}
+    }
+    if (written < out.length) throw new Error('short cached read');
+    return out;
+  }
+  function runBig(fn) {
+    return new Promise((resolve, reject) => {
+      const start = () => {
+        Promise.resolve().then(fn).then(resolve, reject).finally(() => {
+          const next = bigQueue.shift();
+          if (next) next(); else bigBusy = false;
+        });
+      };
+      if (bigBusy) bigQueue.push(start); else { bigBusy = true; start(); }
+    });
   }
   function buildLayout(list) {
     const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
@@ -161,17 +209,16 @@ const __waGta = (() => {
     if (cachedIndex) return cachedIndex;
     const key = SELF + '/__wa-gta-index/' + ASSET_TAG;
     let text = null;
-    if (cache) {
-      try { const hit = await cache.match(new Request(key)); if (hit && hit.ok) text = await hit.text(); } catch {}
-    }
+    const hit = await cacheMatch(key);
+    if (hit) { try { text = await hit.text(); } catch {} }
     if (!text) {
       let lastErr = null;
-      for (let attempt = 0; attempt < 2 && !text; attempt++) {
+      for (let attempt = 0; attempt < 3 && !text; attempt++) {
         try {
           const r = await assetFetch(env, INDEX_URL, { headers: { accept: 'application/json' } });
           if (!r.ok) throw new Error('game-index HTTP ' + r.status);
           text = await r.text();
-        } catch (e) { lastErr = e; }
+        } catch (e) { lastErr = e; await sleep(200 * (attempt + 1)); }
       }
       if (!text) throw lastErr || new Error('game-index unavailable');
       if (cache) {
@@ -190,52 +237,127 @@ const __waGta = (() => {
     cachedIndex = buildLayout(raw);
     return cachedIndex;
   }
-  async function getGameBytes(env, url, expected, ctx, small) {
-    const mem = small ? memSmall : memParts;
-    const hit = lruGet(mem, url);
-    if (hit) return hit;
-    const cacheKey = SELF + '/__wa-gta-data/' + encodeURIComponent(url);
-    const cached = await cacheGet(cacheKey);
-    if (cached) {
-      if (small) lruPutSmall(url, cached); else lruPutParts(url, cached);
-      return cached;
+  async function getSmallBytes(env, url, expected, ctx) {
+    const hitMem = lruGet(memSmall, url);
+    if (hitMem) return hitMem;
+    const key = dataKey(url);
+    const hitCache = await cacheMatch(key);
+    if (hitCache) {
+      try {
+        const buf = new Uint8Array(await hitCache.arrayBuffer());
+        if (buf.byteLength) {
+          if (expected && buf.byteLength !== expected) throw new Error('cached size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
+          lruPutSmall(url, buf);
+          return buf;
+        }
+      } catch (e) {
+        if (expected && String(e && e.message).indexOf('cached size') === 0) throw e;
+      }
     }
     let lastErr = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const r = await assetFetch(env, url, { headers: { accept: 'application/octet-stream' } });
         if (!r.ok) throw new Error('ASSETS HTTP ' + r.status + ' for ' + url);
         const buf = new Uint8Array(await r.arrayBuffer());
         if (!buf.byteLength) throw new Error('ASSETS returned no bytes for ' + url);
-        if (expected && buf.byteLength !== expected) {
-          throw new Error('ASSETS size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
-        }
-        if (small) lruPutSmall(url, buf); else lruPutParts(url, buf);
-        cachePut(cacheKey, buf, ctx);
+        if (expected && buf.byteLength !== expected) throw new Error('ASSETS size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
+        lruPutSmall(url, buf);
+        cachePutSmall(key, buf, ctx);
         return buf;
-      } catch (e) { lastErr = e; }
+      } catch (e) { lastErr = e; await sleep(200 * (attempt + 1)); }
     }
     throw lastErr || new Error('ASSETS read failed');
   }
+  async function getBigSlice(env, url, lo, hi, expected, ctx) {
+    if (!(hi > lo) || lo < 0) return new Uint8Array(0);
+    if (expected && hi > expected) throw new Error('bad slice ' + lo + '-' + hi + ' of ' + expected + ' for ' + url);
+    if (memBigKey === url && memBigBuf && memBigBuf.byteLength >= hi) return memBigBuf.subarray(lo, hi);
+    const key = dataKey(url);
+    const hitCache = await cacheMatch(key);
+    if (hitCache) {
+      const cl = Number(hitCache.headers.get('content-length') || 0);
+      if (expected && cl && cl !== expected) throw new Error('cached size ' + cl + ' of ' + expected + ' for ' + url);
+      return readSliceFromResponse(hitCache, lo, hi);
+    }
+    let inflight = bigInflight.get(url);
+    if (!inflight) {
+      inflight = runBig(async () => {
+        const again = await cacheMatch(key);
+        if (again) {
+          const buf = new Uint8Array(await again.arrayBuffer());
+          if (buf.byteLength) {
+            if (expected && buf.byteLength !== expected) throw new Error('cached size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
+            return buf;
+          }
+        }
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const r = await assetFetch(env, url, { headers: { accept: 'application/octet-stream' } });
+            if (!r.ok) throw new Error('ASSETS HTTP ' + r.status + ' for ' + url);
+            const buf = new Uint8Array(await r.arrayBuffer());
+            if (!buf.byteLength) throw new Error('ASSETS returned no bytes for ' + url);
+            if (expected && buf.byteLength !== expected) throw new Error('ASSETS size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
+            memBigKey = url;
+            memBigBuf = buf;
+            if (cache) {
+              try {
+                const store = new Response(buf.slice(), {
+                  status: 200,
+                  headers: {
+                    'content-type': 'application/octet-stream',
+                    'content-length': String(buf.byteLength),
+                    'cache-control': 'public, max-age=2592000',
+                  },
+                });
+                await cache.put(new Request(key), store);
+              } catch {}
+            }
+            return buf;
+          } catch (e) {
+            lastErr = e;
+            await sleep(250 * (attempt + 1));
+          }
+        }
+        throw lastErr || new Error('ASSETS read failed');
+      });
+      bigInflight.set(url, inflight);
+      const clear = () => { bigInflight.delete(url); };
+      inflight.then(clear, clear);
+    }
+    const buf = await inflight;
+    if (memBigKey === url && memBigBuf === buf) {
+      if (buf.byteLength < hi) throw new Error('short read for ' + url);
+      return buf.subarray(lo, hi);
+    }
+    if (buf && buf.byteLength >= hi) return buf.subarray(lo, hi);
+    const hitAgain = await cacheMatch(key);
+    if (hitAgain) return readSliceFromResponse(hitAgain, lo, hi);
+    throw new Error('missing bytes for ' + url);
+  }
   async function fetchWasmSlice(lo, hi) {
     let lastErr = null;
-    for (const base of MIRRORS) {
-      try {
-        const r = await fetch(base + 'gta_sa.wasm', { headers: { Range: 'bytes=' + lo + '-' + (hi - 1), accept: '*/*' } });
-        if (r.status === 206) {
-          const bytes = new Uint8Array(await r.arrayBuffer());
-          if (bytes.byteLength === hi - lo) return bytes;
-          lastErr = new Error('short wasm range');
-          continue;
-        }
-        if (r.ok) {
-          const bytes = new Uint8Array(await r.arrayBuffer());
-          if (bytes.byteLength >= hi) return bytes.subarray(lo, hi);
-          lastErr = new Error('short wasm file');
-          continue;
-        }
-        lastErr = new Error('wasm mirror HTTP ' + r.status);
-      } catch (e) { lastErr = e; }
+    for (let round = 0; round < 2; round++) {
+      for (const base of MIRRORS) {
+        try {
+          const r = await fetch(base + 'gta_sa.wasm', { headers: { Range: 'bytes=' + lo + '-' + (hi - 1), accept: '*/*' } });
+          if (r.status === 206) {
+            const bytes = new Uint8Array(await r.arrayBuffer());
+            if (bytes.byteLength === hi - lo) return bytes;
+            lastErr = new Error('short wasm range');
+            continue;
+          }
+          if (r.ok) {
+            const bytes = new Uint8Array(await r.arrayBuffer());
+            if (bytes.byteLength >= hi) return bytes.subarray(lo, hi);
+            lastErr = new Error('short wasm file');
+            continue;
+          }
+          lastErr = new Error('wasm mirror HTTP ' + r.status);
+        } catch (e) { lastErr = e; }
+      }
+      await sleep(200);
     }
     throw lastErr || new Error('wasm read failed');
   }
@@ -246,23 +368,20 @@ const __waGta = (() => {
       const out = new Uint8Array(hi - lo);
       const firstPart = Math.floor(lo / PART);
       const lastPart = Math.floor((hi - 1) / PART);
-      const parts = [];
       for (let pi = firstPart; pi <= lastPart; pi++) {
         const partStart = pi * PART;
         const partSize = Math.min(PART, size - partStart);
         const url = SELF + GAME_PREFIX + encodePath('.parts/' + path + '.parts/' + String(pi).padStart(6, '0') + '.bin');
-        parts.push(getGameBytes(env, url, partSize, ctx, false).then(buf => ({ partStart, partSize, buf })));
-      }
-      const got = await Promise.all(parts);
-      for (const p of got) {
-        const a = Math.max(lo, p.partStart) - p.partStart;
-        const b = Math.min(hi, p.partStart + p.partSize) - p.partStart;
-        out.set(p.buf.subarray(a, b), Math.max(lo, p.partStart) - lo);
+        const a = Math.max(lo, partStart);
+        const b = Math.min(hi, partStart + partSize);
+        const bytes = await getBigSlice(env, url, a - partStart, b - partStart, partSize, ctx);
+        out.set(bytes, a - lo);
       }
       return out;
     }
     const url = SELF + GAME_PREFIX + encodePath(path);
-    const buf = await getGameBytes(env, url, size, ctx, size <= CHUNK);
+    if (size >= CHUNK) return getBigSlice(env, url, lo, hi, size, ctx);
+    const buf = await getSmallBytes(env, url, size, ctx);
     if (buf.byteLength < hi) throw new Error('short game file ' + path);
     return buf.subarray(lo, hi);
   }
@@ -281,6 +400,15 @@ const __waGta = (() => {
       return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     const end = Math.min(idx.total, start + CHUNK);
+    const headers = {
+      'content-type': 'application/octet-stream',
+      'content-length': String(end - start),
+      'cache-control': 'public, max-age=604800',
+      'x-wa-chunk': String(index),
+    };
+    const key = chunkKey(index);
+    const hit = await cacheMatch(key);
+    if (hit && hit.body) return new Response(hit.body, { status: 200, headers });
     const out = new Uint8Array(end - start);
     const jobs = [];
     const files = idx.files;
@@ -295,15 +423,20 @@ const __waGta = (() => {
       jobs.push(readFileSlice(env, e, lo, hi, ctx).then(bytes => { out.set(bytes, dest); }));
     }
     await Promise.all(jobs);
-    return new Response(out, {
-      status: 200,
-      headers: {
-        'content-type': 'application/octet-stream',
-        'content-length': String(out.byteLength),
-        'cache-control': 'public, max-age=86400',
-        'x-wa-chunk': String(index),
-      },
-    });
+    if (cache) {
+      try {
+        const store = new Response(out.slice(), {
+          status: 200,
+          headers: {
+            'content-type': 'application/octet-stream',
+            'content-length': String(out.byteLength),
+            'cache-control': 'public, max-age=2592000',
+          },
+        });
+        await cache.put(new Request(key), store);
+      } catch {}
+    }
+    return new Response(out, { status: 200, headers });
   }
   async function serveAsset(env, path, ctx) {
     const ext = (path.match(/\.([A-Za-z0-9]+)$/) || ['', ''])[1].toLowerCase();
@@ -313,20 +446,24 @@ const __waGta = (() => {
       'cache-control': path === 'index.html' ? 'no-cache' : 'public, max-age=3600',
     };
     const key = SELF + '/__wa-gta-asset/' + ASSET_TAG + '/' + encodePath(path);
-    if (cache) {
+    const hit = await cacheMatch(key);
+    if (hit) {
       try {
-        const hit = await cache.match(new Request(key));
-        if (hit && hit.ok) return new Response(await hit.arrayBuffer(), { status: 200, headers });
+        const buf = await hit.arrayBuffer();
+        if (buf.byteLength) return new Response(buf, { status: 200, headers });
       } catch {}
     }
     let res = null, lastErr = null, lastStatus = 0;
-    for (const base of MIRRORS) {
-      try {
-        const r = await fetch(base + encodePath(path), { headers: { accept: '*/*' } });
-        if (r.ok) { res = r; break; }
-        lastStatus = r.status;
-        lastErr = new Error('mirror HTTP ' + r.status + ' for ' + path);
-      } catch (e) { lastErr = e; }
+    for (let round = 0; round < 2 && !res; round++) {
+      for (const base of MIRRORS) {
+        try {
+          const r = await fetch(base + encodePath(path), { headers: { accept: '*/*' } });
+          if (r.ok) { res = r; break; }
+          lastStatus = r.status;
+          lastErr = new Error('mirror HTTP ' + r.status + ' for ' + path);
+        } catch (e) { lastErr = e; }
+      }
+      if (!res && lastStatus !== 404) await sleep(200);
     }
     if (!res) {
       if (lastStatus === 404) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -335,7 +472,7 @@ const __waGta = (() => {
     const buf = await res.arrayBuffer();
     if (cache) {
       try {
-        const cached = new Response(buf, {
+        const cached = new Response(buf.slice(), {
           status: 200,
           headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' },
         });
@@ -361,6 +498,9 @@ const __waGta = (() => {
     if (res.status !== 200) return finish(res, method);
     let html = await res.text();
     if (!/<base\b/i.test(html)) html = html.replace(/<head\b[^>]*>/i, m => m + '<base href="/GTA-San-Andreas/">');
+    if (!/rel=["']?(?:shortcut )?icon/i.test(html)) {
+      html = html.replace(/<\/title>/i, '</title><link rel="icon" type="image/x-icon" href="/GTA-San-Andreas/favicon.ico">');
+    }
     const bytes = new TextEncoder().encode(html);
     return finish(new Response(method === 'HEAD' ? null : bytes, {
       status: 200,
@@ -368,6 +508,17 @@ const __waGta = (() => {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-cache',
         'content-length': String(bytes.byteLength),
+      },
+    }), method);
+  }
+  function serveFavicon(method) {
+    const icon = favicon();
+    return finish(new Response(method === 'HEAD' ? null : icon, {
+      status: 200,
+      headers: {
+        'content-type': 'image/x-icon',
+        'content-length': String(icon.byteLength),
+        'cache-control': 'public, max-age=86400, immutable',
       },
     }), method);
   }
@@ -382,10 +533,11 @@ const __waGta = (() => {
     else if (p === '/GTA-San-Andreas' || p.startsWith('/GTA-San-Andreas/')) prefix = '/GTA-San-Andreas';
     let sub = '';
     if (prefix) sub = p.slice(prefix.length) || '/';
-    else if (p === '/manifest.json' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) sub = p;
+    else if (p === '/manifest.json' || p === '/favicon.ico' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) sub = p;
     else return null;
     try {
       if (sub === '/' || sub === '/index.html') return await serveIndex(env, ctx, method);
+      if (sub === '/favicon.ico') return serveFavicon(method);
       if (sub === '/manifest.json') {
         const idx = await loadGameIndex(env, ctx);
         return finish(new Response(idx.manifest, {
@@ -419,8 +571,8 @@ const __waGta = (() => {
       return finish(await serveAsset(env, path, ctx), method);
     } catch (e) {
       return finish(new Response('cdn-pt5: ' + (e && e.message ? e.message : e), {
-        status: 502,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+        status: 503,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '1' },
       }), method);
     }
   }
@@ -480,7 +632,7 @@ const __waWorker = {
     const p = new URL(request.url).pathname;
     if (p === '/GTA-San-Andreas' || p.startsWith('/GTA-San-Andreas/') ||
         p === '/__play/GTA-San-Andreas' || p.startsWith('/__play/GTA-San-Andreas/') ||
-        p === '/manifest.json' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) {
+        p === '/manifest.json' || p === '/favicon.ico' || /^\/chunks\/\d{1,6}\.bin$/.test(p)) {
       const res = await __waGta.handle(request, __waEnv(env), ctx);
       if (res) return res;
     }
