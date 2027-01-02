@@ -141,6 +141,7 @@ body.launcher > #log, body.launcher > #debugwrap, body.launcher > #screen { disp
 }
 #touchcontrols { display: none; position: fixed; inset: 0; z-index: 19; pointer-events: none; }
 body.touch #touchcontrols { display: block; }
+#touchcontrols { display: none !important; }
 #touchstick {
     position: absolute; left: 22px; bottom: 22px; width: 128px; height: 128px; border-radius: 50%;
     background: #0007; border: 2px solid #fff5; pointer-events: auto; touch-action: none;
@@ -564,8 +565,8 @@ body.touch #touchcontrols { display: block; }
       </label>
       <label class="start-audio start-frame-limit" for="render-res">Render resolution
         <select id="render-res">
-          <option value="640x480">640x480 (fastest)</option>
-          <option value="800x600" selected>800x600 (fast)</option>
+          <option value="640x480" selected>640x480 (fastest)</option>
+          <option value="800x600">800x600 (fast)</option>
           <option value="960x540">960x540 (balanced)</option>
           <option value="1280x720">1280x720 (sharp)</option>
         </select>
@@ -1123,7 +1124,7 @@ body.touch #touchcontrols { display: block; }
                 addRange(entry[1], entry[2], tier);
             }
             const indices = [];
-            const lastTier = warmMode === 'all' ? 4 : 1;
+            const lastTier = warmMode === 'all' ? 4 : 2;
             for (let tier = 0; tier <= lastTier; tier++) {
                 for (const index of tiers[tier])
                     indices.push(index);
@@ -1143,7 +1144,7 @@ body.touch #touchcontrols { display: block; }
                 // are streaming. While either says the game is busy, leave most of the link to its synchronous reads.
                 const gameActive = (typeof wantPointerLock !== 'undefined' && wantPointerLock) ||
                     (window.__webandreasLastRead && performance.now() - window.__webandreasLastRead < 750);
-                const limit = gameActive ? 2 : 3;
+                const limit = gameActive ? 2 : 6;
                 while (active < limit && at < indices.length) {
                     const index = indices[at++];
                     active++;
@@ -1180,7 +1181,7 @@ body.touch #touchcontrols { display: block; }
                     pump();
                 });
             }).catch(function () { pump(); });
-        }, 2500);
+        }, 1000);
     }
 
     window.startAfterPreload = async function () {
@@ -1421,8 +1422,7 @@ function touchMode()
     if (asked === '0') return false;
     return navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
 }
-if (touchMode())
-    document.body.classList.add('touch');
+// on-screen touch controls removed
 
 function setSyntheticKey(code, down)
 {
@@ -1598,7 +1598,7 @@ for (const button of touchButtons.querySelectorAll('button')) {
 // Drag on the game canvas to look around on a touch screen.
 let touchLook = null;
 screen.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch') return;
+    return;
     touchLook = {id: event.pointerId, x: event.clientX, y: event.clientY};
     try { screen.setPointerCapture(event.pointerId); } catch (error) {}
     event.preventDefault();
@@ -3622,8 +3622,8 @@ async function startGameNow(options) {
     const auto = !!(options && options.auto);
     try {
         const resSelect = document.getElementById('render-res');
-        let chosen = resSelect ? resSelect.value : '800x600';
-        if (!SA_RES_CHOICES[chosen]) chosen = '800x600';
+        let chosen = resSelect ? resSelect.value : '640x480';
+        if (!SA_RES_CHOICES[chosen]) chosen = '640x480';
         launchRes = chosen;
         const startScreen = document.getElementById('start-screen');
         if (startScreen) startScreen.hidden = true;

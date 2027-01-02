@@ -2577,7 +2577,7 @@
       const frame = document.createElement('iframe');
       frame.id = 'gameFrame';
       frame.title = activeGame ? activeGame.title : 'Selected game';
-      frame.allow = 'cross-origin-isolated; autoplay; fullscreen; gamepad; hid; pointer-lock; clipboard-read; clipboard-write';
+      frame.allow = 'cross-origin-isolated; autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
       gameFrameContainer.appendChild(frame);
       return frame;
     }
@@ -2739,7 +2739,7 @@
       doc.body.replaceChildren();
       const frame = doc.createElement('iframe');
       frame.title = game.title;
-      frame.allow = 'cross-origin-isolated; autoplay; fullscreen; gamepad; hid; pointer-lock; clipboard-read; clipboard-write';
+      frame.allow = 'cross-origin-isolated; autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
       frame.setAttribute('allowfullscreen', '');
       let popupIsolated = false;
       try { popupIsolated = !!popup.crossOriginIsolated; } catch (_) {}

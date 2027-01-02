@@ -21,7 +21,7 @@ const __waGta = (() => {
     'https://ghp.hummingbird.rf.gd/wa/',
     'https://cdn.jsdelivr.net/gh/hummingbird-9/hummingbird-9.github.io@main/wa/',
   ];
-  const ASSET_TAG = 'wa-20270102d';
+  const ASSET_TAG = 'wa-20270102e';
   const CHUNK_TAG = 'wa-20270101a';
   const ASSET_ALIASES = { 'index.html': 'start.html', 'sw.js': 'sw-fixed.js' };
   const CHUNK = 1048576;
@@ -433,8 +433,11 @@ const __waGta = (() => {
     swap('var _emscripten_glBlendEquationSeparate = (x0, x1) => GLctx.blendEquationSeparate(x0, x1);',
          'var _emscripten_glBlendEquationSeparate = (x0, x1) => { if (__waBlendOk(x0) && __waBlendOk(x1)) GLctx.blendEquationSeparate(x0, x1); };');
     swap('  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);',
-         '  if ((pname !== 0x80A9 && pname !== 0x9380) || (target !== 0x0DE1 && target !== 0x806F && target !== 0x8C1A && target !== 0x8513 && target !== 0x8D41 && target !== 0x9009)) { GL.recordError(GL_INVALID_ENUM); return; }\n' +
+         '  if (pname === 0x9380) { if (bufSize > 0) (growMemViews(), HEAP32)[((params) >> 2)] = 1; return; }\n' +
+         '  if (pname !== 0x80A9 || (target !== 0x0DE1 && target !== 0x806F && target !== 0x8C1A && target !== 0x8513 && target !== 0x8D41 && target !== 0x9009)) { GL.recordError(GL_INVALID_ENUM); return; }\n' +
          '  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);');
+    swap('"powerPreference": webglPowerPreferences[powerPreference],', '"powerPreference": "high-performance",');
+    swap('"antialias": !!(growMemViews(), HEAP8)[attributes + 3],', '"antialias": false,');
     if (!changed) return bytes;
     return new TextEncoder().encode(text);
   }
