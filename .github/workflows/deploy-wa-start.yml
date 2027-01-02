@@ -39,7 +39,8 @@ jobs:
           if old in s:
               open(p, 'w', encoding='utf-8').write(s.replace(old, new))
           PY
-          git rm -q .gh/build.py.b64 .gh/up-sw.b64 .gh/patch.b64 .gh/worker.patch .github/workflows/deploy-wa-start.yml
+          rm -f .gh/worker.patch
+          git rm -q .gh/build.py.b64 .gh/up-sw.b64 .gh/patch.b64 .github/workflows/deploy-wa-start.yml
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add wa/start.html wa/sw-fixed.js worker/cdn-pt5.worker.js games.html
