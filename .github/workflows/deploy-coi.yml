@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          echo "applying hub GTA cross-origin isolation"
           python3 - <<'PY'
           import base64, gzip
           s = open(".gh/up-coi.b64").read()
