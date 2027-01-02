@@ -1,0 +1,3782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grand Theft Auto: San Andreas</title>
+<style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 24px; background: #12141a; color: #d8dce6; font: 14px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    h1 { font-size: 18px; margin: 0 0 4px; font-weight: 600; }
+    p.sub { margin: 0 0 20px; color: #8b93a7; }
+    .status { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .chip { background: #1c2029; border: 1px solid #2b3140; border-radius: 6px; padding: 6px 12px; }
+    .chip b { color: #7fd1a8; font-weight: 600; }
+    .chip.bad b { color: #ef8a8a; }
+    button { background: #1c2029; color: #d8dce6; border: 1px solid #2b3140; border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    button:hover { border-color: #4a5468; }
+    /* the game's display: the renderer's video mode is this canvas's pixel size, and the page scales it to fit */
+    #screen { display: block; width: 100%; max-width: 960px; height: auto; margin: 0 0 14px; background: #000; border: 1px solid #232838; border-radius: 6px; }
+    pre { background: #0b0d12; border: 1px solid #232838; border-radius: 6px; padding: 12px; height: 38vh; overflow: auto; white-space: pre-wrap; margin: 0; font-size: 12px; }
+    /* the default page is the game itself: no header, chips, log or debug chrome, canvas over the whole window */
+    html, body { height: 100%; }
+    body.game { margin: 0; padding: 0; overflow: hidden; background: #000; }
+    body.game > h1, body.game > p.sub, body.game > .status, body.game > #log, body.game > #debugwrap { display: none !important; }
+    body.game > #screen {
+        position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+        object-fit: contain;
+        margin: 0; border: 0; border-radius: 0; background: #000;
+    }
+    body.game.fill > #screen { object-fit: fill; }
+/* Vibrant Visuals post-processing overlays (driven by the Lua shader-uniform state). */
+#vibrant-grade, #vibrant-vignette {
+    display: none; position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0;
+}
+body.game > #vibrant-grade, body.game > #vibrant-vignette { display: block; }
+#vibrant-vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,0.88) 100%); }
+#vibrant-grade { mix-blend-mode: soft-light; }
+    #gamesound { display: none; position: fixed; right: 8px; top: 8px; z-index: 10; }
+#touchbuttons button {
+    font: 12px ui-monospace, monospace; text-transform: uppercase; color: #fff; background: #000a;
+    border: 1px solid #fff5; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+#touchbuttons button:hover { border-color: #e6a23c; color: #e6a23c; }
+/* ----------------------------------------------------------------------------------------------------------------
+   Launcher: San Andreas front end, page-owned. The game canvas stays behind it until PLAY.
+   ---------------------------------------------------------------------------------------------------------------- */
+@font-face {
+    font-family: 'Pricedown';
+    src: url('pricedown.ttf') format('truetype');
+    font-display: block;
+}
+body.launcher { overflow: hidden; background: #000; }
+body.launcher > h1, body.launcher > p.sub, body.launcher > .status,
+body.launcher > #log, body.launcher > #debugwrap, body.launcher > #screen { display: none !important; }
+#launcher {
+    position: fixed; inset: 0; z-index: 10000; overflow: hidden;
+    color: #f2f2f2; font-family: 'Pricedown', 'Arial Black', Impact, sans-serif;
+    background: #050608; user-select: none;
+}
+#launcher.wa-hidden { display: none !important; }
+#launcher .wa-city { position: absolute; inset: 0; width: 100%; height: 100%; }
+#launcher .wa-photo {
+    position: absolute; inset: 0; background-position: center; background-size: cover;
+    opacity: 0; animation: wa-photo-cycle 27s infinite; filter: saturate(.95) contrast(1.02);
+}
+#launcher .wa-photo-1 { background-image: url('launcher/launcher-grove.webp'); animation-delay: 0s; }
+#launcher .wa-photo-2 { background-image: url('launcher/launcher-desert.jpg'); animation-delay: 9s; }
+#launcher .wa-photo-3 { background-image: url('launcher/launcher-city.jpg'); animation-delay: 18s; }
+@keyframes wa-photo-cycle {
+    0% { opacity: 0; }
+    5% { opacity: 1; }
+    30% { opacity: 1; }
+    36% { opacity: 0; }
+    100% { opacity: 0; }
+}
+#launcher .wa-vignette {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #000e 0%, #000a 30%, #0003 62%, transparent 82%),
+                linear-gradient(180deg, #0007 0%, transparent 38%, #0006 78%, #000c 100%);
+}
+#launcher .wa-panel {
+    position: relative; z-index: 2; display: flex; flex-direction: column;
+    justify-content: center; min-height: 100%; width: min(780px, calc(100vw - 48px));
+    margin-left: clamp(24px, 8vw, 140px); padding: 42px 0 34px;
+    box-sizing: border-box;
+}
+#launcher .wa-logo { display: block; width: min(520px, 74vw); height: auto; margin-bottom: 10px; filter: drop-shadow(0 6px 18px #000c); }
+#launcher .wa-sub { font-size: clamp(18px, 2.4vw, 30px); letter-spacing: .24em; color: #d8d8d8; text-shadow: 0 2px 0 #000; margin: 0 0 42px 4px; }
+#launcher .wa-menu { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: min(620px, 82vw); }
+#launcher .wa-item {
+    position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 24px;
+    padding: 10px 18px 10px 42px; border: 0; border-radius: 0; background: transparent; cursor: pointer;
+    color: #f2f2f2; font: inherit; font-size: clamp(24px, 3vw, 38px); line-height: 1.05;
+    letter-spacing: .02em; text-transform: uppercase; text-align: left;
+    text-shadow: 0 2px 0 #000, 0 0 18px #0008;
+}
+#launcher .wa-item::before {
+    content: '?'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%) scale(.66);
+    color: #e6a23c; opacity: 0; transition: opacity 80ms linear, transform 80ms linear;
+}
+#launcher .wa-item:hover, #launcher .wa-item:focus-visible { color: #e6a23c; outline: none; }
+#launcher .wa-item:hover::before, #launcher .wa-item:focus-visible::before { opacity: 1; transform: translateY(-50%) scale(1); }
+#launcher .wa-item.wa-play { color: #e6a23c; }
+#launcher .wa-item.wa-play::before { opacity: 1; }
+#launcher .wa-item .wa-val { font-size: .48em; letter-spacing: .12em; color: #9a9a9a; white-space: nowrap; }
+#launcher .wa-item.wa-play .wa-val { color: #e6a23c; }
+#launcher .wa-note { margin: 28px 0 0 42px; max-width: 620px; min-height: 2.8em; font: 15px/1.45 ui-monospace, Consolas, monospace; color: #9a9a9a; }
+#launcher .wa-foot { margin: auto 0 0 42px; padding-top: 40px; font: 11px/1.4 ui-monospace, Consolas, monospace; letter-spacing: .16em; color: #555; }
+#launcher .wa-sheet {
+    position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(760px, calc(100vw - 40px)); max-height: min(680px, calc(100vh - 40px)); overflow: auto;
+    padding: 26px 30px 24px; box-sizing: border-box; background: #050608;
+    border: 1px solid #3a2b1a; box-shadow: 0 24px 100px #000, 0 0 0 100vmax #0008;
+}
+#launcher .wa-sheet h2 { margin: 0 0 6px; font-size: 32px; letter-spacing: .08em; color: #e6a23c; font-weight: normal; }
+#launcher .wa-sheet p { margin: 0 0 18px; font: 14px/1.5 ui-monospace, Consolas, monospace; color: #a8a8a8; }
+#launcher .wa-sheet .wa-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+#launcher .wa-sheet button, #launcher .wa-sheet label.wa-file {
+    font: 20px/1 'Pricedown', 'Arial Black', Impact, sans-serif; letter-spacing: .04em; text-transform: uppercase;
+    color: #f2f2f2; background: #0c0d10; border: 1px solid #4a3a26; padding: 10px 16px; cursor: pointer;
+}
+#launcher .wa-sheet button:hover, #launcher .wa-sheet label.wa-file:hover { color: #e6a23c; border-color: #e6a23c; }
+#launcher .wa-sheet button.on { color: #e6a23c; border-color: #e6a23c; }
+#launcher .wa-sheet input[type=file] { display: none; }
+#launcher .wa-sheet input[type=text] {
+    min-width: 0; flex: 1; background: #0c0d10; border: 1px solid #4a3a26; color: #f2f2f2;
+    padding: 10px 12px; font: 14px ui-monospace, Consolas, monospace;
+}
+#launcher .wa-mod-list { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+#launcher .wa-mod {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 10px; background: #0b0c0f; border: 1px solid #23252a;
+    font: 13px ui-monospace, Consolas, monospace; color: #d8d8d8;
+}
+#launcher .wa-mod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#launcher .wa-mod button { font: 12px ui-monospace, monospace; padding: 5px 9px; color: #d08a6a; border-color: #4a2a22; }
+#launcher .wa-sheet .wa-close { margin-top: 18px; }
+@media (max-width: 640px) {
+    #launcher .wa-panel { margin-left: 18px; width: calc(100vw - 36px); }
+    #launcher .wa-item { padding-left: 28px; }
+    #launcher .wa-note, #launcher .wa-foot { margin-left: 28px; }
+}
+#touchcontrols { display: none; position: fixed; inset: 0; z-index: 19; pointer-events: none; }
+body.touch #touchcontrols { display: block; }
+#touchstick {
+    position: absolute; left: 22px; bottom: 22px; width: 128px; height: 128px; border-radius: 50%;
+    background: #0007; border: 2px solid #fff5; pointer-events: auto; touch-action: none;
+}
+#touchknob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    border-radius: 50%; background: #fff8; border: 1px solid #fff; }
+#touchbuttons { position: absolute; right: 16px; bottom: 20px; display: grid; grid-template-columns: repeat(2, 64px);
+    gap: 8px; pointer-events: auto; touch-action: none; }
+#touchbuttons button { height: 52px; background: #0009; }
+</style>
+<style id="sa-start-css">
+  /* Minimal start screen: the background image, title, options and Play button. */
+  .start-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 60000;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #090a07 url("data:image/webp;base64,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") center center / cover no-repeat;
+  }
+  .start-screen[hidden] { display: none !important; }
+  .start-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .start-copy {
+    position: absolute;
+    top: clamp(24px, 6vh, 64px);
+    left: clamp(22px, 5vw, 76px);
+    min-width: 0;
+  }
+  .start-title {
+    display: block;
+    width: min(668px, 54vw);
+    max-width: calc(100vw - clamp(44px, 10vw, 152px));
+    height: auto;
+    object-fit: contain;
+    object-position: left top;
+  }
+  .start-settings {
+    position: absolute;
+    top: clamp(220px, 39vh, 390px);
+    left: clamp(24px, 5vw, 78px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff4d5;
+    text-shadow: 1px 2px 3px rgba(0,0,0,.95);
+  }
+  .settings-heading {
+    margin: 0 0 12px;
+    color: #ffd65c;
+    font: 700 15px/1.2 system-ui, sans-serif;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .start-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 30px;
+    color: #fff7e3;
+    font-size: .9rem;
+    cursor: pointer;
+  }
+  .start-option input,
+  #vol { accent-color: #e5b83e; }
+  .start-divider { display: none; }
+  .start-audio {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 9px;
+    color: #fff7e3;
+    font-size: .86rem;
+  }
+  .start-audio button {
+    min-width: 58px;
+    padding: 4px 8px;
+    border: 1px solid rgba(255,245,214,.55);
+    border-radius: 2px;
+    background: rgba(0,0,0,.18);
+    color: #fff7e3;
+    font: inherit;
+    font-size: .8rem;
+    text-shadow: none;
+  }
+  .start-audio button:hover:not(:disabled) { background: rgba(0,0,0,.38); }
+  #vol { width: 125px; vertical-align: middle; }
+  .start-frame-limit select {
+    min-width: 112px;
+    padding: 4px 22px 4px 7px;
+    border: 1px solid rgba(255,245,214,.55);
+    border-radius: 2px;
+    background: rgba(0,0,0,.35);
+    color: #fff7e3;
+    font: inherit;
+    font-size: .8rem;
+  }
+  .start-frame-limit select option { color: #17140a; }
+  .start-folder {
+    display: inline-block;
+    margin-top: 14px;
+    color: #ffe18a;
+    font-size: .85rem;
+    text-decoration: underline;
+    text-decoration-color: rgba(255,225,138,.65);
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .start-folder:hover { color: #fff; }
+  .start-status { display: none; }
+  .start-button {
+    position: absolute;
+    right: clamp(18px, 3vw, 42px);
+    bottom: clamp(18px, 3vh, 34px);
+    width: auto;
+    min-width: 132px;
+    min-height: 0;
+    padding: 13px 26px;
+    border: 1px solid #2b210d;
+    border-radius: 2px;
+    background: #e5b83e;
+    color: #17140a;
+    font: 900 23px/1 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    box-shadow: 0 2px 0 rgba(0,0,0,.55);
+    transition: background-color .12s ease;
+  }
+  .start-button:hover:not(:disabled) { background: #ffd65c; }
+  .start-button:active:not(:disabled) { transform: translateY(1px); }
+  .start-button:disabled { opacity: .65; cursor: wait; }
+  @media (max-height: 650px) {
+    .start-copy { top: 20px; }
+        .start-settings { top: clamp(175px, 34vh, 240px); }
+    .start-settings .settings-heading { margin-bottom: 6px; }
+    .start-option { min-height: 26px; }
+    .start-audio { margin-top: 5px; }
+    .start-folder { margin-top: 8px; }
+    .start-status { bottom: 17px; }
+    .start-button { bottom: 14px; padding: 11px 22px; }
+  }
+  @media (max-width: 680px) {
+    .start-copy { top: 24px; left: 18px; right: 12px; }
+        .start-settings { top: clamp(185px, 36vh, 280px); left: 20px; }
+    .start-status { left: 18px; right: 150px; bottom: 20px; max-width: none; font-size: 10px; }
+    .start-button { right: 14px; bottom: 14px; min-width: 112px; padding: 11px 19px; font-size: 20px; }
+  }
+  body.start-screen-active #corner { display: none; }
+  @media (max-height: 820px) {
+    .start-screen { padding: 10px 16px; }
+    .start-card { gap: 20px; padding: 16px 24px; }
+        .start-location { margin-top: 12px; }
+    .start-description { margin: 8px 0 12px; font-size: .88rem; }
+    .start-status { min-height: 18px; margin-bottom: 8px; }
+    .start-button { min-height: 46px; }
+    .start-footnote { margin-top: 10px; padding-top: 8px; font-size: .69rem; }
+    .start-settings { padding: 14px; }
+    .settings-heading { margin-bottom: 9px; }
+    .start-option { min-height: 31px; }
+    .start-divider { margin: 8px 0; }
+    .start-audio { margin-top: 6px; gap: 7px; }
+    .start-folder { margin-top: 12px; }
+  }
+  @media (max-height: 650px) and (min-width: 681px) {
+    .start-card { gap: 14px; padding: 12px 18px; }
+        .start-location { margin-top: 8px; }
+    .start-description { margin: 5px 0 8px; font-size: .82rem; line-height: 1.4; }
+    .start-footnote { margin-top: 7px; padding-top: 6px; }
+    .start-settings { padding: 11px; }
+    .start-folder { margin-top: 8px; }
+  }
+  @media (max-width: 680px) {
+    .start-screen { padding: 10px; overflow-y: auto; }
+    .start-card {
+      width: min(520px, 100%);
+      max-height: none;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 18px;
+    }
+        .start-settings { padding: 14px; }
+  }
+
+  /* In-game cheat manager. It stays separate from the game canvas and releases pointer lock while open. */
+  .start-cheats-button {
+    position: absolute;
+    right: clamp(164px, calc(3vw + 148px), 210px);
+    bottom: clamp(18px, 3vh, 34px);
+    z-index: 2;
+    min-width: 142px;
+    padding: 13px 16px;
+    border: 1px solid rgba(235,195,82,.85);
+    border-radius: 2px;
+    background: rgba(18,17,12,.82);
+    color: #f5d46d;
+    font: 800 13px/1.2 system-ui, sans-serif;
+    letter-spacing: .1em;
+    text-shadow: 1px 1px #000;
+    box-shadow: 0 2px 8px rgba(0,0,0,.45);
+    cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease;
+  }
+  .start-cheats-button:hover { background: rgba(54,45,22,.96); border-color: #ffd65c; }
+  .start-cheats-button.is-enabled {
+    border-color: #8aa45a;
+    background: rgba(40,48,27,.92);
+    color: #c7e48b;
+  }
+  #cheats-button {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 40;
+    min-width: 142px;
+    padding: 9px 13px;
+    border: 1px solid rgba(235,195,82,.85);
+    border-radius: 2px;
+    background: rgba(18,17,12,.9);
+    color: #f5d46d;
+    font: 800 12px/1.2 system-ui, sans-serif;
+    letter-spacing: .1em;
+    text-shadow: 1px 1px #000;
+    box-shadow: 0 2px 8px rgba(0,0,0,.45);
+    cursor: pointer;
+  }
+  #cheats-button[hidden], #cheats-panel[hidden] { display: none !important; }
+  #cheats-button:hover { background: rgba(54,45,22,.98); border-color: #ffd65c; }
+  @media (max-height: 650px) {
+    .start-cheats-button { bottom: 14px; padding: 11px 14px; }
+  }
+  @media (max-width: 680px) {
+    .start-cheats-button { right: 132px; bottom: 14px; min-width: 118px; padding: 11px 12px; font-size: 11px; }
+  }
+  @media (max-width: 520px) {
+    #cheats-button { top: 10px; left: 10px; min-width: 126px; padding: 8px 10px; font-size: 11px; }
+  }
+  #cheats-panel {
+    position: fixed;
+    z-index: 41;
+    top: 58px;
+    left: 14px;
+    width: min(420px, calc(100vw - 28px));
+    max-height: calc(100dvh - 74px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgba(220,184,90,.72);
+    border-radius: 2px;
+    background: rgba(17,17,13,.97);
+    color: #eee8d5;
+    box-shadow: 0 12px 34px rgba(0,0,0,.72);
+    text-shadow: none;
+    font: 13px/1.35 system-ui, sans-serif;
+  }
+  .cheats-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border-bottom: 1px solid rgba(220,184,90,.34);
+    background: #201e15;
+  }
+  .cheats-head strong {
+    color: #f5d46d;
+    font-size: 13px;
+    letter-spacing: .14em;
+  }
+  .cheats-head span { color: #aaa083; font-size: 11px; }
+  #cheats-close {
+    padding: 3px 8px;
+    min-width: 30px;
+    border: 1px solid #66552d;
+    border-radius: 2px;
+    background: #302a1b;
+    color: #f4e8c7;
+  }
+  .cheats-tools {
+    display: flex;
+    gap: 7px;
+    padding: 9px;
+    border-bottom: 1px solid rgba(220,184,90,.2);
+  }
+  #cheat-search {
+    min-width: 0;
+    flex: 1;
+    padding: 7px 9px;
+    border: 1px solid #54482d;
+    border-radius: 2px;
+    outline: none;
+    background: #0d0d0a;
+    color: #f4ead1;
+    font: inherit;
+  }
+  #cheat-search:focus { border-color: #d6b44f; }
+  #cheat-category {
+    width: 130px;
+    max-width: 42%;
+    padding: 6px;
+    border: 1px solid #54482d;
+    border-radius: 2px;
+    background: #0d0d0a;
+    color: #e8dfc6;
+    font: inherit;
+  }
+  #cheats-list {
+    min-height: 100px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 2px 9px 9px;
+  }
+  .cheat-group {
+    margin: 10px 2px 5px;
+    color: #d7b75d;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .cheat-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto auto;
+    align-items: center;
+    gap: 7px;
+    min-height: 39px;
+    padding: 5px 2px;
+    border-bottom: 1px solid rgba(255,255,255,.065);
+  }
+  .cheat-row-name { min-width: 0; color: #eee8d5; font-size: 12px; }
+  .cheat-row-note { display: block; margin-top: 1px; color: #8e876f; font-size: 10px; }
+  .cheat-action, .cheat-bind, .cheat-unbind {
+    min-width: 48px;
+    padding: 5px 7px;
+    border-radius: 2px;
+    font: 800 10px/1.2 system-ui, sans-serif;
+    letter-spacing: .04em;
+  }
+  .cheat-action { min-width: 54px; border-color: #76602b; background: #282316; color: #e9d18a; }
+  .cheat-action.is-on { border-color: #8aa45a; background: #28301b; color: #c7e48b; }
+  .cheat-action:disabled { opacity: .38; }
+  .cheat-bind { min-width: 54px; border-color: #65583a; background: #1d1c16; color: #d7c99d; }
+  .cheat-bind.is-waiting { border-color: #e5bd45; color: #ffdf76; }
+  .cheat-unbind { min-width: 23px; padding-inline: 5px; border-color: #514938; background: transparent; color: #a99d7d; }
+  .cheat-unavailable { color: #77715f; }
+  #cheats-hint {
+    min-height: 29px;
+    padding: 7px 11px;
+    border-top: 1px solid rgba(220,184,90,.2);
+    color: #a89c7a;
+    background: #15150f;
+    font-size: 10px;
+  }
+  @media (max-width: 520px) {
+    #cheats-panel { top: 52px; left: 10px; width: calc(100vw - 20px); max-height: calc(100dvh - 62px); }
+  }
+
+
+  /* engine page overrides for the start screen and cheat manager */
+  body.game > #screen { z-index: 0; }
+  #start-screen { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; text-shadow: none; }
+  #start-screen .start-settings select { font-family: system-ui, sans-serif; }
+  #cheats-button { font-family: system-ui, sans-serif; text-transform: none; }
+  #cheats-panel button { font-family: system-ui, sans-serif; text-transform: none; }
+  #cheats-panel input, #cheats-panel select { font-family: system-ui, sans-serif; }
+  body.game.show-log > #log {
+    display: block !important;
+    position: fixed;
+    left: 10px;
+    bottom: 50px;
+    z-index: 45;
+    width: min(820px, calc(100vw - 20px));
+    max-height: min(38vh, 360px);
+    overflow: auto;
+    margin: 0;
+    padding: 9px 11px;
+    border: 1px solid rgba(215,185,87,.5);
+    border-radius: 4px;
+    background: rgba(10,10,8,.94);
+    color: #c8c2ad;
+    font: 12px/1.45 ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    pointer-events: auto;
+  }
+
+</style>
+</head>
+<body class="game start-screen-active">
+<main id="start-screen" class="start-screen">
+  <section class="start-card" aria-label="Grand Theft Auto San Andreas start screen">
+    <div class="start-copy">
+      <img class="start-title" src="data:image/png;base64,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" alt="Grand Theft Auto: San Andreas" width="668" height="196">
+    </div>
+    <div class="start-settings">
+      <h2 class="settings-heading">Options</h2>
+      <label class="start-option"><input id="inworld" type="checkbox" checked> Start in free roam</label>
+      <div class="start-audio">
+        <span id="audio" class="off">Audio: off</span>
+        <button id="mute" type="button">Mute</button>
+      </div>
+      <label class="start-audio" for="vol">Volume <input id="vol" type="range" min="0" max="100" step="1"></label>
+      <label class="start-audio start-frame-limit" for="frame-limit">Frame limit
+        <select id="frame-limit">
+          <option value="0">Unlimited</option>
+          <option value="60">60 FPS</option>
+          <option value="45">45 FPS</option>
+          <option value="30">30 FPS</option>
+        </select>
+      </label>
+      <label class="start-audio start-frame-limit" for="render-res">Render resolution
+        <select id="render-res">
+          <option value="640x480">640x480 (fastest)</option>
+          <option value="800x600" selected>800x600 (fast)</option>
+          <option value="960x540">960x540 (balanced)</option>
+          <option value="1280x720">1280x720 (sharp)</option>
+        </select>
+      </label>
+      <label class="start-option"><input id="show-console" type="checkbox"> Show console logs</label>
+    </div>
+    <div id="start-status" class="start-status" role="status" aria-live="polite">Ready</div>
+    <button id="cheats-enable-button" class="start-cheats-button" type="button" aria-pressed="false">ENABLE CHEATS</button>
+    <button id="start-game" class="start-button" type="button">Play</button>
+  </section>
+</main>
+<button id="cheats-button" type="button" hidden>SHOW CHEATS</button>
+<section id="cheats-panel" aria-label="Cheat manager" hidden>
+  <header class="cheats-head">
+    <div><strong>CHEATS</strong> <span>San Andreas</span></div>
+    <button id="cheats-close" type="button" aria-label="Close cheat manager">×</button>
+  </header>
+  <div class="cheats-tools">
+    <input id="cheat-search" type="search" placeholder="Search cheats…" autocomplete="off" spellcheck="false">
+    <select id="cheat-category" aria-label="Cheat category">
+      <option value="all">All categories</option>
+      <option>Weapons</option>
+      <option>Player</option>
+      <option>Wanted</option>
+      <option>Vehicles</option>
+      <option>Traffic</option>
+      <option>Pedestrians</option>
+      <option>Weather &amp; Time</option>
+      <option>Other</option>
+    </select>
+  </div>
+  <div id="cheats-list"></div>
+  <div id="cheats-hint">Click ON/OFF to toggle, USE for one-time cheats, or bind a key.</div>
+</section>
+
+<h1>Grand Theft Auto: San Andreas</h1>
+
+<div class="status">
+    <div class="chip">build <b id="build">???</b></div>
+    <div class="chip">worker <b id="worker">???</b></div>
+    <div class="chip">game state <b id="state">???</b></div>
+    <div class="chip">frames to go <b id="frames">???</b></div>
+    <div class="chip">presented <b id="fps">???</b></div>
+    <div class="chip">heap <b id="heap">???</b></div>
+    <div class="chip">over the wire <b id="wire">???</b></div>
+    <div class="chip" id="endchip">ended <b id="end">???</b></div>
+    <div class="chip">sound <b id="sound">???</b></div>
+    <button id="restart" type="button">restart</button>
+    <button id="soundon" type="button">sound on</button>
+    <button id="debugbtn" type="button" style="display:none">debug top</button>
+</div>
+<canvas id="screen" width="960" height="540"></canvas>
+<div id="vibrant-grade" aria-hidden="true"></div>
+<div id="vibrant-vignette" aria-hidden="true"></div>
+<button id="gamesound" type="button">sound on</button>
+<div id="touchcontrols">
+    <div id="touchstick"><div id="touchknob"></div></div>
+    <div id="touchbuttons">
+        <button type="button" data-touch-key="Space">jump</button>
+        <button type="button" data-touch-key="Enter">action</button>
+        <button type="button" data-touch-key="ShiftLeft">sprint</button>
+        <button type="button" data-touch-mouse="0">fire</button>
+    </div>
+</div>
+<div id="debugwrap" style="display:none; margin:0 0 14px; color:#8b93a7">
+    <p style="margin:0 0 6px">debug: right is the raw GL framebuffer readback (top rows zeroed if the read never wrote them); left is the normal canvas. If the band is on the right, it is rendered by the game; if only left, it is the canvas present.</p>
+    <canvas id="debugscreen" width="640" height="480" style="background:#000; border:1px solid #232838; border-radius:6px; max-width:640px"></canvas>
+    <pre id="debuginfo" style="height:auto"></pre>
+</div>
+<pre id="log"></pre>
+<script>
+'use strict';
+
+/*
+ * The static build's loading screen: the page preloads the wasm engine (or the
+ * whole archive with ?preload=all) into Cache Storage before it starts the game
+ * worker.  A service worker (sw.js) serves those chunks to the game's
+ * synchronous file reads; the rest of the game data streams and is cached as
+ * it is used.
+ *
+ * This script is injected before index.html's main script.  It creates the
+ * overlay and sets window.startAfterPreload; the main script calls that instead
+ * of start() when it is present.
+ */
+(function () {
+    const BUILD = '2026-12-06-fps-61-mxs1fv4n';
+    // The game archive's chunk layout did not change; keep the existing 1 MiB cache and
+    // version only the rebuilt wasm chunks (they live at the end of the archive).
+    const CACHE = 'webandreas-2026-12-05-fps-43';
+    const SW_VERSION = BUILD + '-r3';
+    const PRELOAD = new URLSearchParams(location.search).get('preload') || 'core';
+    const CONCURRENCY = 4;
+    const OPFS_ARCHIVE = 'webandreas-archive.bin';
+    const OPFS_META = 'webandreas-archive.json';
+
+    let overlay, status, bar, count, bytesText, errorBox;
+    let preloading = false;
+    let preloaded = false;
+    let opfsPrepared = false;
+    let cancelled = false;
+    let startupManifest = null;
+    let startupChunkSize = 0;
+    const overlayShown = Date.now();
+
+    const style = document.createElement('style');
+    style.textContent = `
+@font-face {
+    font-family: 'Pricedown';
+    src: url('pricedown.ttf') format('truetype');
+    font-display: block;
+}
+#webandreas-loading {
+    position: fixed; inset: 0; z-index: 100000;
+    display: none; align-items: center; justify-content: center;
+    background: #000; color: #fff;
+    font-family: 'Pricedown', 'Arial Black', Impact, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+#webandreas-loading.wa-show { display: flex; }
+#webandreas-loading .wa-card { width: min(620px, calc(100vw - 48px)); text-align: center; }
+#webandreas-loading .wa-logo img {
+    display: block; width: min(360px, 72vw); height: auto; margin: 0 auto;
+}
+#webandreas-loading .wa-sub {
+    margin-top: 18px; font-size: 22px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: #fff;
+}
+#webandreas-loading .wa-status {
+    margin-top: 52px; font-size: 28px; letter-spacing: 0.03em;
+    text-transform: uppercase; color: #fff;
+}
+#webandreas-loading .wa-track { margin-top: 16px; height: 8px; background: #1a1a1a; }
+#webandreas-loading .wa-bar {
+    height: 100%; width: 0%; background: #e6a23c;
+    transition: width 120ms linear;
+}
+#webandreas-loading .wa-meta {
+    display: flex; justify-content: space-between; gap: 16px;
+    margin-top: 10px; font-size: 17px; color: #8a8a8a;
+    font-variant-numeric: tabular-nums;
+}
+#webandreas-loading .wa-error {
+    display: none; margin-top: 20px; color: #ff8a7a;
+    font-size: 17px; line-height: 1.4; text-align: center; white-space: pre-wrap;
+}
+#webandreas-loading .wa-buttons { display: none; gap: 12px; justify-content: center; margin-top: 18px; }
+#webandreas-loading button {
+    font-family: 'Pricedown', 'Arial Black', Impact, sans-serif;
+    text-transform: uppercase; background: #000; color: #fff;
+    border: 1px solid #444; padding: 6px 18px; font-size: 18px; cursor: pointer;
+}
+#webandreas-loading button:hover { border-color: #e6a23c; color: #e6a23c; }
+#webandreas-loading button.wa-primary { border-color: #e6a23c; color: #e6a23c; }
+`;
+    document.head.appendChild(style);
+
+    overlay = document.createElement('div');
+    overlay.id = 'webandreas-loading';
+    overlay.innerHTML = `
+<div class="wa-card">
+    <div class="wa-sub">Grand Theft Auto: San Andreas</div>
+    <div class="wa-status">Preparing the game...</div>
+    <div class="wa-track"><div class="wa-bar"></div></div>
+    <div class="wa-meta"><span class="wa-count">0 / 0 chunks</span><span class="wa-bytes">0.0 / 0.0 GB</span></div>
+    <div class="wa-error"></div>
+    <div class="wa-buttons">
+        <button type="button" class="wa-retry wa-primary">Retry</button>
+        <button type="button" class="wa-continue">Continue anyway</button>
+    </div>
+</div>`;
+    document.body.appendChild(overlay);
+
+    status = overlay.querySelector('.wa-status');
+    bar = overlay.querySelector('.wa-bar');
+    count = overlay.querySelector('.wa-count');
+    bytesText = overlay.querySelector('.wa-bytes');
+    errorBox = overlay.querySelector('.wa-error');
+    // No logo movie: the real game's own eax/nvidia/title/loadsc splashes are shown as soon as the worker boots.
+    overlay.querySelector('.wa-retry').addEventListener('click', () => {
+        errorBox.style.display = 'none';
+        overlay.querySelector('.wa-buttons').style.display = 'none';
+        window.startAfterPreload();
+    });
+    overlay.querySelector('.wa-continue').addEventListener('click', () => {
+        cancelled = true;
+        hide();
+        if (window.start)
+            window.start();
+    });
+
+    function hide()
+    {
+        if (overlay && overlay.parentNode)
+            overlay.parentNode.removeChild(overlay);
+        overlay = null;
+    }
+    // the page hides the loader when the game's first frame arrives (index.html's report), not before the worker has
+    // even booted: the startup splashes are inside that first frame
+    window.hideLoading = hide;
+
+    function update(done, total, bytes, totalBytes)
+    {
+        if (!overlay)
+            return;
+        const percent = total > 0 ? Math.min(100, done * 100 / total) : 0;
+        bar.style.width = percent.toFixed(2) + '%';
+        count.textContent = done + ' / ' + total + ' chunks';
+        bytesText.textContent = (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' / ' +
+                                (totalBytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
+
+    function fail(error)
+    {
+        console.error('webandreas loading:', error);
+        cancelled = true;
+        preloading = false;
+        if (!overlay)
+            return;
+        status.textContent = 'Could not load all the game files.';
+        bar.style.width = '0%';
+        errorBox.textContent = (error && (error.stack || error.message)) || String(error);
+        errorBox.style.display = 'block';
+        overlay.querySelector('.wa-buttons').style.display = 'flex';
+    }
+
+    async function registerWorker()
+    {
+        if (!('serviceWorker' in navigator))
+            throw new Error('This browser has no service worker support; use a current Chrome, Edge or Firefox over HTTPS (or localhost).');
+        const registration = await navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(SW_VERSION));
+        await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise((resolve, reject) => setTimeout(
+                () => reject(new Error('the service worker did not activate within 15 seconds')), 15000)),
+        ]);
+
+        // an older build's worker may still be active and may still hold its
+        // old manifest and chunk cache; wait for this build's worker to take over
+        const pending = registration.installing || registration.waiting;
+        if (pending && pending.state !== 'activated' && pending.state !== 'redundant') {
+            await new Promise((resolve) => {
+                const timer = setTimeout(resolve, 5000);
+                const check = () => {
+                    if (pending.state === 'activated' || pending.state === 'redundant') {
+                        clearTimeout(timer);
+                        pending.removeEventListener('statechange', check);
+                        resolve();
+                    }
+                };
+                pending.addEventListener('statechange', check);
+                check();
+            });
+        }
+        for (let i = 0; i < 60; i++) {
+            const controller = navigator.serviceWorker.controller;
+            if (controller && controller.scriptURL.indexOf('?v=' + encodeURIComponent(SW_VERSION)) >= 0)
+                return;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        if (!location.search.includes('swreload=1')) {
+            const url = new URL(location.href);
+            url.searchParams.set('swreload', '1');
+            location.replace(url.href);
+            await new Promise(() => {});
+        }
+    }
+
+    async function preload()
+    {
+        if (preloaded)
+            return;
+        if (preloading)
+            return;
+        preloading = true;
+        cancelled = false;
+        status.textContent = 'Preparing the game...';
+        errorBox.style.display = 'none';
+        overlay.querySelector('.wa-buttons').style.display = 'none';
+        update(0, 0, 0, 0);
+
+        if (navigator.storage && navigator.storage.persist) {
+            try { await navigator.storage.persist(); } catch (error) {}
+        }
+
+        await registerWorker();
+
+        const manifestUrl = new URL('manifest.json', location.href);
+        manifestUrl.searchParams.set('fresh', String(Date.now()));
+        const manifestResponse = await fetch(manifestUrl, {cache: 'no-store'});
+        if (!manifestResponse.ok)
+            throw new Error('manifest.json: HTTP ' + manifestResponse.status);
+        const manifest = await manifestResponse.json();
+        const chunkSize = manifest.chunkSize;
+        startupManifest = manifest;
+        startupChunkSize = chunkSize;
+        let maxEnd = 0;
+        for (let i = 0; i < manifest.files.length; i++) {
+            const entry = manifest.files[i];
+            const end = entry[1] + entry[2];
+            if (end > maxEnd)
+                maxEnd = end;
+        }
+        window.__webandreasChunkTotal = Math.ceil(maxEnd / chunkSize);
+        const wasmEntry = manifest.files.find((entry) => entry[0] === '__gta_sa.wasm__');
+        if (!wasmEntry)
+            throw new Error('manifest.json has no __gta_sa.wasm__ entry');
+        const wasmFirstChunk = Math.floor(wasmEntry[1] / chunkSize);
+        const wasmLastChunk = Math.floor((wasmEntry[1] + wasmEntry[2] - 1) / chunkSize);
+        const allChunks = Math.ceil(maxEnd / chunkSize);
+        const indices = [];
+        if (PRELOAD === 'all') {
+            for (let i = 0; i < allChunks; i++)
+                indices.push(i);
+        } else {
+            // Startup only needs the engine and the splash/loading texture. The 48 MB core-IMG preload and the small
+            // model/data sweep used to run before the worker even existed; chunkfs.js now streams those while the
+            // game's own eax/nvidia/title/loadsc splashes are on screen.
+            const set = new Set();
+            function addRange(offset, size) {
+                const first = Math.floor(offset / chunkSize);
+                const last = Math.floor((offset + size - 1) / chunkSize);
+                for (let i = first; i <= last; i++)
+                    set.add(i);
+            }
+            addRange(wasmEntry[1], wasmEntry[2]);
+            for (const entry of manifest.files) {
+                const path = entry[0].toLowerCase();
+                if ((path.indexOf('loadsc') >= 0 || path.indexOf('splash') >= 0) && path.endsWith('.txd'))
+                    addRange(entry[1], entry[2]);
+            }
+            indices.push(...Array.from(set).sort((a, b) => a - b));
+        }
+        let totalBytes = 0;
+        for (const index of indices)
+            totalBytes += Math.min(chunkSize, maxEnd - index * chunkSize);
+        const total = indices.length;
+        status.textContent = PRELOAD === 'all' ? 'Downloading all game data...' : 'Starting the game...';
+
+        let cache = await caches.open(CACHE);
+        // A failed upgrade can leave another chunk size's manifest in this cache.
+        // Keep a valid cache (including a full preload); discard a mismatched one.
+        let cachedManifest = null;
+        try { cachedManifest = await cache.match(new Request('manifest.json')); } catch (error) {}
+        if (cachedManifest) {
+            let cachedChunkSize = null;
+            try { cachedChunkSize = (await cachedManifest.json()).chunkSize; } catch (error) {}
+            if (cachedChunkSize !== null && cachedChunkSize !== manifest.chunkSize) {
+                await caches.delete(CACHE);
+                cache = await caches.open(CACHE);
+            }
+        }
+        await cache.put(new Request('manifest.json'),
+                        new Response(JSON.stringify(manifest), {headers: {'Content-Type': 'application/json'}}));
+
+        let next = 0;
+        let done = 0;
+        let bytes = 0;
+        const updateEvery = Math.max(1, Math.floor(total / 200));
+
+        async function loadChunk(index)
+        {
+            if (cancelled)
+                return;
+            const name = String(index).padStart(6, '0') + '.bin';
+            const url = new URL('chunks/' + name, location.href);
+            if (index >= wasmFirstChunk && index <= wasmLastChunk)
+                url.searchParams.set('v', BUILD);
+            const request = new Request(url);
+            const cached = await cache.match(request);
+            let size;
+            if (cached) {
+                size = Math.min(chunkSize, maxEnd - index * chunkSize);
+            } else {
+                const response = await fetch(url, {headers: {'x-webandreas-preload': '1'}});
+                if (!response.ok)
+                    throw new Error(name + ': HTTP ' + response.status);
+                const buffer = await response.arrayBuffer();
+                if (cancelled)
+                    return;
+                const headers = new Headers(response.headers);
+                headers.delete('content-encoding');
+                headers.delete('content-length');
+                await cache.put(request, new Response(buffer, {status: 200, headers: headers}));
+                size = buffer.byteLength;
+            }
+            done++;
+            bytes += size;
+            if (done % updateEvery === 0 || done === total)
+                update(done, total, bytes, totalBytes);
+        }
+
+        async function runner()
+        {
+            for (;;) {
+                if (cancelled)
+                    return;
+                const index = indices[next++];
+                if (index === undefined)
+                    return;
+                await loadChunk(index);
+            }
+        }
+
+        update(0, total, 0, totalBytes);
+        await Promise.all(Array.from({length: CONCURRENCY}, runner));
+        update(total, total, bytes, totalBytes);
+        preloaded = true;
+        preloading = false;
+    }
+
+    // ---- OPFS packet store ----
+    // The only way to remove network stalls from the game's synchronous reads is to keep the whole archive on local
+    // storage.  On request (?opfs=1) the page downloads every chunk once into an OPFS file; later launches open a
+    // FileSystemSyncAccessHandle in the worker and read that file directly.  If an archive from a previous install is
+    // already valid, it is used automatically even without the query.
+    async function prepareOpfs()
+    {
+        if (opfsPrepared)
+            return;
+        opfsPrepared = true;
+        if (!navigator.storage || !navigator.storage.getDirectory)
+            return;
+        const params = new URLSearchParams(location.search);
+        const requested = params.has('opfs') || params.has('install') || !!window.__webandreasForceOpfs;
+        let root;
+        try {
+            root = await navigator.storage.getDirectory();
+        } catch (error) {
+            return;
+        }
+
+        let manifest;
+        try {
+            const response = await fetch(new URL('manifest.json?fresh=' + Date.now(), location.href), {cache: 'no-store'});
+            if (!response.ok)
+                return;
+            manifest = await response.json();
+        } catch (error) {
+            return;
+        }
+        const chunkSize = manifest.chunkSize;
+        let maxEnd = 0;
+        for (const entry of manifest.files) {
+            const end = entry[1] + entry[2];
+            if (end > maxEnd)
+                maxEnd = end;
+        }
+        let meta = null;
+        let archiveSize = 0;
+        try {
+            const metaHandle = await root.getFileHandle(OPFS_META);
+            meta = JSON.parse(await (await metaHandle.getFile()).text());
+            const archiveHandle = await root.getFileHandle(OPFS_ARCHIVE);
+            archiveSize = (await archiveHandle.getFile()).size;
+        } catch (error) {}
+
+        if (meta && meta.build === BUILD && meta.chunkSize === chunkSize && meta.size === maxEnd &&
+            archiveSize >= maxEnd) {
+            window.__webandreasOpfs = true;
+            return;
+        }
+        if (!requested || cancelled)
+            return;
+
+        if (navigator.storage.persist) {
+            try { await navigator.storage.persist(); } catch (error) {}
+        }
+        const total = Math.ceil(maxEnd / chunkSize);
+        let done = 0;
+        let bytes = 0;
+        status.textContent = 'Installing the local game archive...';
+        bar.style.width = '0%';
+        try {
+            const archiveHandle = await root.getFileHandle(OPFS_ARCHIVE, {create: true});
+            const writable = await archiveHandle.createWritable();
+            for (let index = 0; index < total; index++) {
+                if (cancelled)
+                    break;
+                const name = String(index).padStart(6, '0') + '.bin';
+                const url = new URL('chunks/' + name, location.href);
+                url.searchParams.set('opfsinstall', '1');
+                const response = await fetch(url);
+                if (!response.ok)
+                    throw new Error('chunk ' + index + ': HTTP ' + response.status);
+                const buffer = await response.arrayBuffer();
+                await writable.write({type: 'write', position: index * chunkSize, data: buffer});
+                done++;
+                bytes += buffer.byteLength;
+                if (done % Math.max(1, Math.floor(total / 200)) === 0 || done === total)
+                    update(done, total, bytes, maxEnd);
+            }
+            await writable.close();
+            if (cancelled)
+                return;
+            const metaHandle = await root.getFileHandle(OPFS_META, {create: true});
+            const metaWritable = await metaHandle.createWritable();
+            await metaWritable.write(JSON.stringify({build: BUILD, chunkSize: chunkSize, size: maxEnd, chunks: total}));
+            await metaWritable.close();
+            window.__webandreasOpfs = true;
+            update(total, total, bytes, maxEnd);
+            add('opfs: local game archive installed');
+        } catch (error) {
+            window.__webandreasOpfs = false;
+            add('opfs: local archive unavailable (' + (error && error.message ? error.message : error) + '); streaming');
+        }
+    }
+
+    // Fill the persistent chunk cache from the splash screen and menus, before the game's synchronous reads ask for the
+    // data. The game streams far slower than the page can download, so instead of waiting for a miss, the page downloads
+    // each chunk ahead of use. Visual assets go first: they are what shows as model/texture pop-in and frame hitches.
+    // ?warm=all also fills the 3.3 GB of audio, ?warm=0 turns the filler off.
+    function warmCache()
+    {
+        if (!startupManifest || PRELOAD === 'all' || window.__webandreasOpfs)
+            return;
+        const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (connection && connection.saveData)
+            return;
+        const warmMode = new URLSearchParams(location.search).get('warm');
+        if (warmMode === '0')
+            return;
+        if (navigator.storage && navigator.storage.persist)
+            navigator.storage.persist().catch(function () {});
+        setTimeout(function () {
+            const chunkSize = startupChunkSize;
+            const manifest = startupManifest;
+            // 0: data/text/small models, 1: world IMGs, 2: animation/cutscene, 3: radio, 4: sound effects
+            const tiers = [[], [], [], [], []];
+            const seen = new Set();
+            function addRange(offset, size, tier) {
+                const first = Math.floor(offset / chunkSize);
+                const last = Math.floor((offset + size - 1) / chunkSize);
+                for (let i = first; i <= last; i++) {
+                    if (seen.has(i))
+                        continue;
+                    seen.add(i);
+                    tiers[tier].push(i);
+                }
+            }
+            for (const entry of manifest.files) {
+                const path = entry[0].toLowerCase();
+                if (path === '__gta_sa.wasm__')
+                    continue;  // fetched with the build's ?v= before start, so it is not this cache key
+                let tier = 2;
+                if (path.startsWith('data/') || path.startsWith('text/') || path.indexOf('/') < 0)
+                    tier = 0;
+                else if (path.startsWith('models/') && !path.endsWith('.img'))
+                    tier = 0;
+                else if (path === 'models/gta3.img' || path === 'models/gta_int.img' || path === 'models/player.img')
+                    tier = 1;
+                else if (path.startsWith('audio/streams/'))
+                    tier = 3;
+                else if (path.startsWith('audio/'))
+                    tier = 4;
+                addRange(entry[1], entry[2], tier);
+            }
+            const indices = [];
+            const lastTier = warmMode === 'all' ? 4 : 1;
+            for (let tier = 0; tier <= lastTier; tier++) {
+                for (const index of tiers[tier])
+                    indices.push(index);
+            }
+            const total = indices.length;
+            let at = 0;
+            let active = 0;
+            let done = 0;
+            window.__webandreasWarm = {total: total, done: 0, cached: 0};
+            function urlFor(index) {
+                return new URL('chunks/' + String(index).padStart(6, '0') + '.bin', location.href);
+            }
+            function pump() {
+                if (cancelled || document.hidden)
+                    return;
+                // pointer lock covers gameplay; the read timestamp covers cutscenes, loading screens and menus that
+                // are streaming. While either says the game is busy, leave most of the link to its synchronous reads.
+                const gameActive = (typeof wantPointerLock !== 'undefined' && wantPointerLock) ||
+                    (window.__webandreasLastRead && performance.now() - window.__webandreasLastRead < 750);
+                const limit = gameActive ? 2 : 3;
+                while (active < limit && at < indices.length) {
+                    const index = indices[at++];
+                    active++;
+                    fetch(urlFor(index), {priority: 'low'})
+                        .then(function (response) {
+                            if (!response.ok)
+                                throw new Error('warm chunk ' + index + ': HTTP ' + response.status);
+                            return response.arrayBuffer();
+                        })
+                        .catch(function () {})
+                        .then(function () {
+                            active--;
+                            done++;
+                            if (window.__webandreasWarm)
+                                window.__webandreasWarm.done = done;
+                            pump();
+                        });
+                }
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden)
+                    pump();
+            });
+            // skip chunks already in the persistent cache: repeat visits start filling only what is still missing
+            caches.open(CACHE).then(function (cache) {
+                return cache.keys().then(function (keys) {
+                    const have = new Set(keys.map(function (request) { return request.url; }));
+                    const missing = indices.filter(function (index) { return !have.has(urlFor(index).href); });
+                    indices.length = 0;
+                    for (const index of missing)
+                        indices.push(index);
+                    window.__webandreasWarm.total = indices.length;
+                    window.__webandreasWarm.cached = have.size;
+                    pump();
+                });
+            }).catch(function () { pump(); });
+        }, 2500);
+    }
+
+    window.startAfterPreload = async function () {
+        if (overlay)
+            overlay.classList.add('wa-show');
+        if (preloaded) {
+            await prepareOpfs();
+            if (window.start)
+                window.start();
+            else
+                hide();
+            warmCache();
+            return;
+        }
+        if (preloading)
+            return;
+        try {
+            await prepareOpfs();
+            if (cancelled)
+                return;
+            if (!window.__webandreasOpfs)
+                await preload();
+            if (cancelled)
+                return;
+            status.textContent = 'Ready.';
+            if (window.start)
+                window.start();
+            else
+                hide();
+            warmCache();
+        } catch (error) {
+            fail(error);
+        }
+    };
+})();
+
+</script>
+<script>
+// bump this on every build: it is shown on the page and appended to gta_sa.js/wasm so a reload cannot reuse a cached
+// worker module
+const build = '2026-12-06-fps-61-mxs1fv4n';
+const query = new URLSearchParams(location.search);
+
+// The page-owned launcher is the normal entry point. The diagnostic UI (?ui=1), headless frame runs, and ?play=1
+// bypass it so existing tools still start directly.
+const uiMode = query.get('ui') === '1';
+const skipLauncher = uiMode || query.has('frames') || query.get('play') === '1' || query.get('launch') === '0';
+document.body.classList.add('game');
+// set by the launcher before the worker starts: the game's internal render size for the chosen aspect ratio, and the
+// loose-file mod overlay (path -> Uint8Array) shared by chunkfs.js/httpfs.js
+let launchRes = '';
+const LAUNCH_KEY = 'webandreas.launcher.v1';
+const modFiles = {};
+let modsReady = Promise.resolve();
+let gpsModEnabled = true;
+let widescreenModEnabled = false;
+let vibrantModEnabled = false;
+try {
+    const savedLaunch = JSON.parse(localStorage.getItem(LAUNCH_KEY) || '{}');
+    if (savedLaunch.gps === false)
+        gpsModEnabled = false;
+    if (savedLaunch.widescreen === true)
+        widescreenModEnabled = true;
+    if (savedLaunch.vibrant === true)
+        vibrantModEnabled = true;
+} catch (error) {}
+
+const boxes = {
+    build: document.getElementById('build'),
+    worker: document.getElementById('worker'),
+    state: document.getElementById('state'),
+    frames: document.getElementById('frames'),
+    fps: document.getElementById('fps'),
+    heap: document.getElementById('heap'),
+    wire: document.getElementById('wire'),
+    end: document.getElementById('end'),
+    endChip: document.getElementById('endchip'),
+    sound: document.getElementById('sound'),
+};
+
+// The ring the game's mixer writes into and the audio worklet plays (audio-worklet.js, docs/web-port.md#audio): read
+// frames, write frames, capacity frames, sample rate, underruns, pushes and the peak of the last block played in the
+// header's words, then interleaved stereo int16. Nothing drains the ring until the player clicks (a Web Audio
+// context needs a gesture), so the game's mixer finds it full and waits: the click empties it and the sound starts.
+// One buffer for the page's life, so a restart keeps the sound on
+const ringFrames = 65536;  // ~1.36 s at 48 kHz
+const audioRing = new SharedArrayBuffer(32 + ringFrames * 2 * 2);
+const ringHeader = new Int32Array(audioRing, 0, 8);
+ringHeader.set([0, 0, ringFrames, 48000]);
+
+// The finished frame, read straight out of the renderer's framebuffer (window_webgl.cpp): RGBA, top-down after the
+// worker flips it. The page draws it with putImageData, so what is on screen is the frame the game drew, not a
+// compositor snapshot of the canvas.
+// ?debug=1: receive both the canvas ImageBitmap and a raw GL framebuffer readback and show them side by side
+const debugDiagnostic = new URLSearchParams(location.search).get('debug') === '1';
+// The raw framebuffer readback is only used by ?debug=1; normal play presents ImageBitmaps and should not reserve 8 MB.
+const framePixels = debugDiagnostic ? new SharedArrayBuffer(1920 * 1080 * 4) : new SharedArrayBuffer(4);
+const debugWrap = document.getElementById('debugwrap');
+const debugScreen = document.getElementById('debugscreen');
+const debugInfo = document.getElementById('debuginfo');
+// the worker reads this word each swap: 0 = normal canvas only, 1 = also send the raw GL framebuffer
+const debugFlag = new SharedArrayBuffer(4);
+const debugWords = new Int32Array(debugFlag);
+// The worker paces its vsync'd swaps against the page's paint clock: presentFrame() bumps this once per animation
+// frame, and window_webgl.cpp's Atomics.wait blocks until the next bump. Without it the splash screens render several
+// frames inside one 16.7 ms interval and the page only ever sees the last one.
+const vsyncRing = new SharedArrayBuffer(4);
+const vsyncCounter = new Int32Array(vsyncRing);
+// One frame in flight: the worker only takes another ImageBitmap after the page has presented the last one. Without
+// this, a throttled/hidden page leaves the worker posting 60 bitmaps a second that are created and dropped, which
+// grows the GPU process by gigabytes over a long session.
+const frameAck = new Int32Array(new SharedArrayBuffer(4));
+let debugOn = debugDiagnostic;
+
+// Input, the same way: the game's worker never returns to its JavaScript event loop, so a posted message would wait
+// for a frame that never yields. The page writes events into a SharedArrayBuffer the window layer (window_webgl.cpp)
+// polls each frame: header write, read, capacity, mouse dx, dy, wheel, buttons, shift; then 32-byte records
+// (type, down, x, y, key code bytes).
+const inputFrames = 512;
+const inputRing = new SharedArrayBuffer(32 + inputFrames * 32);
+const inputHeader = new Int32Array(inputRing, 0, 8);
+const inputWords = new Int32Array(inputRing);
+const inputBytes = new Uint8Array(inputRing);
+inputHeader.set([0, 0, inputFrames, 0, 0, 0, 0, 0]);
+function pushInput(type, down, key, x, y)
+{
+    const write = Atomics.load(inputHeader, 0);
+    const record = 8 + (write % inputFrames) * 8;
+    const at = record * 4;
+    inputWords.fill(0, record, record + 8);
+    inputWords[record] = type;
+    inputWords[record + 1] = down;
+    inputWords[record + 2] = x;
+    inputWords[record + 3] = y;
+    for (let i = 0; i < 16 && i < key.length; i++)
+        inputBytes[at + 16 + i] = key.charCodeAt(i);
+    Atomics.store(inputHeader, 0, write + 1);
+}
+const log = document.getElementById('log');
+const screen = document.getElementById('screen');
+
+// The page's input into the ring. `code` is the layout-independent DOM code ("KeyW", "ArrowUp", "Escape"), which
+// window_webgl.cpp maps to the game's RsKeyCodes; the mouse deltas feed DirectInput's relative axes and the absolute
+// position feeds the front end's menus.
+let lastMouseX = 0, lastMouseY = 0;
+function mousePosition(event)
+{
+    const bounds = screen.getBoundingClientRect();
+    return [(event.clientX - bounds.left) * screen.width / Math.max(1, bounds.width),
+            (event.clientY - bounds.top) * screen.height / Math.max(1, bounds.height)];
+}
+window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+    if (saKeyDown(event)) return;
+    if (event.code === 'ShiftLeft') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) | 1);
+    if (event.code === 'ShiftRight') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) | 2);
+    pushInput(1, 1, event.code || event.key, 0, 0);
+    if (event.code === 'ArrowUp' || event.code === 'ArrowDown' || event.code === 'ArrowLeft' ||
+        event.code === 'ArrowRight' || event.code === 'Space' || event.code === 'Tab')
+        event.preventDefault();
+}, {passive: false});
+window.addEventListener('keyup', (event) => {
+    if (saKeyUp(event)) return;
+    if (event.code === 'ShiftLeft') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) & ~1);
+    if (event.code === 'ShiftRight') Atomics.store(inputHeader, 7, Atomics.load(inputHeader, 7) & ~2);
+    pushInput(1, 0, event.code || event.key, 0, 0);
+});
+screen.addEventListener('mousemove', (event) => {
+    const [x, y] = mousePosition(event);
+    const dx = event.movementX !== undefined ? event.movementX : x - lastMouseX;
+    const dy = event.movementY !== undefined ? event.movementY : y - lastMouseY;
+    lastMouseX = x;
+    lastMouseY = y;
+    // Only pointer-locked movement is relative camera look. Without the lock the browser still reports movementX/Y for
+    // cursor motion, which used to spin the camera (and snap after a stall or lost lock); menus use the absolute event
+    // pushed below instead.
+    if (document.pointerLockElement === screen && (dx || dy)) {
+        Atomics.add(inputHeader, 3, Math.round(dx));
+        Atomics.add(inputHeader, 4, Math.round(dy));
+    }
+    pushInput(3, 0, '', Math.round(x), Math.round(y));
+});
+screen.addEventListener('mousedown', (event) => {
+    Atomics.store(inputHeader, 6, Atomics.load(inputHeader, 6) | (1 << event.button));
+    pushInput(2, 1, '', 0, 0);
+    event.preventDefault();
+});
+window.addEventListener('mouseup', (event) => {
+    Atomics.store(inputHeader, 6, Atomics.load(inputHeader, 6) & ~(1 << event.button));
+    pushInput(2, 0, '', 0, 0);
+});
+screen.addEventListener('wheel', (event) => {
+    Atomics.add(inputHeader, 5, event.deltaY > 0 ? 120 : -120);
+    event.preventDefault();
+}, {passive: false});
+screen.addEventListener('contextmenu', (event) => event.preventDefault());
+function tryPointerLock()
+{
+    if (wantPointerLock && document.pointerLockElement !== screen) {
+        try {
+            const request = screen.requestPointerLock();
+            if (request && request.catch)
+                request.catch(() => {});
+        } catch (error) {}
+    }
+}
+// The game asks for the mouse when DirectInput takes it exclusively and drops it when it releases it. Browsers only
+// grant Pointer Lock from a user gesture, so try on every input and on the game's request (the player has already
+// clicked to start playing by then); no prompt or button is shown.
+screen.addEventListener('pointerdown', tryPointerLock);
+screen.addEventListener('click', tryPointerLock);
+window.addEventListener('keydown', tryPointerLock);
+// A lost/reacquired pointer lock must not replay movement that accumulated while the lock was changing (the browser
+// can deliver a final large movementX/Y around a lock transition). Reset the relative-mouse accumulators both ways.
+document.addEventListener('pointerlockchange', () => {
+    Atomics.store(inputHeader, 3, 0);
+    Atomics.store(inputHeader, 4, 0);
+    Atomics.store(inputHeader, 5, 0);
+});
+document.addEventListener('pointerlockerror', () => {
+    Atomics.store(inputHeader, 3, 0);
+    Atomics.store(inputHeader, 4, 0);
+});
+// no blur/focus events into the game: the PC game pauses when its window loses focus, but a browser tab is
+// routinely unfocused while the run is watched; the web build keeps its own clock running instead
+
+// ---- gamepad and touch, translated into the same input ring the keyboard uses ----
+// The game still sees its normal keyboard/mouse controls. This keeps the browser's Gamepad API and touch UI
+// independent of the game's DirectInput layer, and works in every menu without a separate controller config.
+const syntheticKeys = new Set();
+const touchKeys = new Set();
+const padKeys = new Set();
+const touchParams = new URLSearchParams(location.search);
+function touchMode()
+{
+    const asked = touchParams.get('touch');
+    if (asked === '1') return true;
+    if (asked === '0') return false;
+    return navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+}
+if (touchMode())
+    document.body.classList.add('touch');
+
+function setSyntheticKey(code, down)
+{
+    if (down) {
+        if (syntheticKeys.has(code))
+            return;
+        syntheticKeys.add(code);
+        pushInput(1, 1, code, 0, 0);
+    } else {
+        if (!syntheticKeys.has(code))
+            return;
+        syntheticKeys.delete(code);
+        pushInput(1, 0, code, 0, 0);
+    }
+    if (code === 'ShiftLeft')
+        Atomics.store(inputHeader, 7, down ? (Atomics.load(inputHeader, 7) | 1) : (Atomics.load(inputHeader, 7) & ~1));
+    else if (code === 'ShiftRight')
+        Atomics.store(inputHeader, 7, down ? (Atomics.load(inputHeader, 7) | 2) : (Atomics.load(inputHeader, 7) & ~2));
+}
+
+function syncSyntheticKeys()
+{
+    const desired = new Set([...touchKeys, ...padKeys]);
+    for (const code of Array.from(syntheticKeys))
+        if (!desired.has(code))
+            setSyntheticKey(code, false);
+    for (const code of desired)
+        if (!syntheticKeys.has(code))
+            setSyntheticKey(code, true);
+}
+
+let touchMouseBits = 0, padMouseBits = 0, syntheticMouseBits = 0;
+function syncSyntheticMouse()
+{
+    const next = touchMouseBits | padMouseBits;
+    if (next === syntheticMouseBits)
+        return;
+    const value = Atomics.load(inputHeader, 6);
+    Atomics.store(inputHeader, 6, (value & ~syntheticMouseBits) | next);
+    syntheticMouseBits = next;
+}
+
+// poll the first connected standard gamepad
+let lastPadIndex = null;
+function pollGamepad()
+{
+    if (!navigator.getGamepads) {
+        requestAnimationFrame(pollGamepad);
+        return;
+    }
+    const pads = navigator.getGamepads();
+    let pad = null;
+    for (const candidate of pads)
+        if (candidate) { pad = candidate; break; }
+    const padIndex = pad ? pad.index : -1;
+    if (padIndex !== lastPadIndex) {
+        lastPadIndex = padIndex;
+        padKeys.clear();
+        padMouseBits = 0;
+        syncSyntheticKeys();
+        syncSyntheticMouse();
+    }
+    if (pad) {
+        padKeys.clear();
+        const axes = pad.axes || [];
+        const buttons = pad.buttons || [];
+        const pressed = (index) => !!(buttons[index] && buttons[index].pressed);
+        if ((axes[1] || 0) < -0.35) padKeys.add('KeyW');
+        if ((axes[1] || 0) > 0.35) padKeys.add('KeyS');
+        if ((axes[0] || 0) < -0.35) padKeys.add('KeyA');
+        if ((axes[0] || 0) > 0.35) padKeys.add('KeyD');
+        const rx = axes[2] || 0, ry = axes[3] || 0;
+        if (Math.abs(rx) > 0.12 || Math.abs(ry) > 0.12) {
+            Atomics.add(inputHeader, 3, Math.round(rx * 12));
+            Atomics.add(inputHeader, 4, Math.round(ry * 12));
+        }
+        // A = enter/confirm, B = back/pause, X = jump, Y = crouch, LB = sprint, RB = horn,
+        // D-pad = menu arrows, LT = aim (right mouse), RT = fire (left mouse).
+        if (pressed(0)) padKeys.add('Enter');
+        if (pressed(1)) padKeys.add('Escape');
+        if (pressed(2)) padKeys.add('Space');
+        if (pressed(3)) padKeys.add('KeyC');
+        if (pressed(4)) padKeys.add('ShiftLeft');
+        if (pressed(5)) padKeys.add('KeyH');
+        if (pressed(8) || pressed(9)) padKeys.add('Escape');
+        if (pressed(12)) padKeys.add('ArrowUp');
+        if (pressed(13)) padKeys.add('ArrowDown');
+        if (pressed(14)) padKeys.add('ArrowLeft');
+        if (pressed(15)) padKeys.add('ArrowRight');
+        padMouseBits = (pressed(7) ? 1 : 0) | (pressed(6) ? 2 : 0);
+        syncSyntheticKeys();
+        syncSyntheticMouse();
+    }
+    requestAnimationFrame(pollGamepad);
+}
+requestAnimationFrame(pollGamepad);
+
+// ---- touch controls ----
+const touchStick = document.getElementById('touchstick');
+const touchKnob = document.getElementById('touchknob');
+const touchButtons = document.getElementById('touchbuttons');
+let touchStickPointer = null;
+let touchStickCentre = null;
+const touchMoveKeys = ['KeyW', 'KeyS', 'KeyA', 'KeyD'];
+function clearTouchMove()
+{
+    for (const code of touchMoveKeys) touchKeys.delete(code);
+    syncSyntheticKeys();
+}
+function updateTouchStick(event)
+{
+    if (!touchStickCentre) return;
+    const dx = event.clientX - touchStickCentre.x;
+    const dy = event.clientY - touchStickCentre.y;
+    const radius = touchStickCentre.radius;
+    const nx = Math.max(-1, Math.min(1, dx / radius));
+    const ny = Math.max(-1, Math.min(1, dy / radius));
+    touchKnob.style.transform = 'translate(' + (nx * 36) + 'px,' + (ny * 36) + 'px)';
+    clearTouchMove();
+    if (ny < -0.35) touchKeys.add('KeyW');
+    if (ny > 0.35) touchKeys.add('KeyS');
+    if (nx < -0.35) touchKeys.add('KeyA');
+    if (nx > 0.35) touchKeys.add('KeyD');
+    syncSyntheticKeys();
+}
+touchStick.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    const box = touchStick.getBoundingClientRect();
+    touchStickPointer = event.pointerId;
+    touchStickCentre = {x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width / 2};
+    touchStick.setPointerCapture(event.pointerId);
+    updateTouchStick(event);
+    event.preventDefault();
+});
+touchStick.addEventListener('pointermove', (event) => {
+    if (event.pointerId === touchStickPointer) {
+        updateTouchStick(event);
+        event.preventDefault();
+    }
+});
+function endTouchStick(event)
+{
+    if (event.pointerId !== touchStickPointer) return;
+    touchStickPointer = null;
+    touchStickCentre = null;
+    touchKnob.style.transform = '';
+    clearTouchMove();
+}
+touchStick.addEventListener('pointerup', endTouchStick);
+touchStick.addEventListener('pointercancel', endTouchStick);
+
+for (const button of touchButtons.querySelectorAll('button')) {
+    const code = button.getAttribute('data-touch-key');
+    const mouse = button.getAttribute('data-touch-mouse');
+    const down = (event) => {
+        if (event.pointerType !== 'touch') return;
+        button.setPointerCapture(event.pointerId);
+        if (code) { touchKeys.add(code); syncSyntheticKeys(); }
+        if (mouse) { touchMouseBits |= 1 << Number(mouse); syncSyntheticMouse(); }
+        event.preventDefault();
+    };
+    const up = (event) => {
+        if (event.pointerType !== 'touch') return;
+        if (code) { touchKeys.delete(code); syncSyntheticKeys(); }
+        if (mouse) { touchMouseBits &= ~(1 << Number(mouse)); syncSyntheticMouse(); }
+        event.preventDefault();
+    };
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointercancel', up);
+}
+
+// Drag on the game canvas to look around on a touch screen.
+let touchLook = null;
+screen.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    touchLook = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    try { screen.setPointerCapture(event.pointerId); } catch (error) {}
+    event.preventDefault();
+});
+screen.addEventListener('pointermove', (event) => {
+    if (!touchLook || event.pointerId !== touchLook.id) return;
+    const dx = event.clientX - touchLook.x;
+    const dy = event.clientY - touchLook.y;
+    touchLook.x = event.clientX;
+    touchLook.y = event.clientY;
+    Atomics.add(inputHeader, 3, Math.round(dx * 1.5));
+    Atomics.add(inputHeader, 4, Math.round(dy * 1.5));
+    event.preventDefault();
+});
+function endTouchLook(event)
+{
+    if (touchLook && event.pointerId === touchLook.id)
+        touchLook = null;
+}
+screen.addEventListener('pointerup', endTouchLook);
+screen.addEventListener('pointercancel', endTouchLook);
+
+const pageStarted = Date.now();
+function add(text)
+{
+    const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+    text = '[' + ((Date.now() - pageStarted) / 1000).toFixed(1) + 's] ' + text;
+    log.textContent += text + '\n';
+    if (log.textContent.length > 400000)
+        log.textContent = log.textContent.slice(-200000);
+    if (atBottom)
+        log.scrollTop = log.scrollHeight;
+
+    let match = /game state (\d+)/.exec(text);
+    if (match) { boxes.state.textContent = match[1]; currentState = match[1]; }
+    if (/audio: the first mix/.test(text)) boxes.sound.textContent = 'on';
+    if (/audio: no ring|AudioWorklet/.test(text)) { boxes.sound.textContent = 'none'; }
+    match = /frames: (\d+) to go/.exec(text);
+    if (match) boxes.frames.textContent = match[1];
+}
+
+// A finished frame from the worker (window_webgl.cpp's gtasa_present_frame): Emscripten's commit_frame is a no-op
+// in this version, and the worker's game loop never yields, so the page presents the ImageBitmap itself
+function drawDebugPixels(message)
+{
+    const size = message.width * message.height * 4;
+    if (debugScreen.width !== message.width || debugScreen.height !== message.height) {
+        debugScreen.width = message.width;
+        debugScreen.height = message.height;
+    }
+    const pixels = new Uint8ClampedArray(new Uint8Array(framePixels, 0, size));
+    debugScreen.getContext('2d').putImageData(new ImageData(pixels, message.width, message.height), 0, 0);
+    // averages of the first few rows and a row further down, as a quick readout of the band
+    const rows = [];
+    for (const y of [0, 5, 10, 20, 50]) {
+        let r = 0, g = 0, b = 0;
+        for (let x = 0; x < message.width; x++) {
+            const i = (y * message.width + x) * 4;
+            r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2];
+        }
+        rows.push(y + ': ' + Math.round(r / message.width) + ',' + Math.round(g / message.width) + ',' + Math.round(b / message.width));
+    }
+    debugInfo.dataset.readback = message.width + 'x' + message.height + '  ' + rows.join('  ');
+    debugInfo.textContent = (debugInfo.dataset.canvas || 'canvas: (waiting)') + '\n' + debugInfo.dataset.readback;
+}
+
+function debugTopRows(canvas)
+{
+    const c = document.createElement('canvas');
+    c.width = canvas.width;
+    c.height = canvas.height;
+    const g = c.getContext('2d');
+    g.drawImage(canvas, 0, 0);
+    const pixels = g.getImageData(0, 0, c.width, c.height).data;
+    const rows = [];
+    for (const y of [0, 5, 10, 20, 50]) {
+        let r = 0, g2 = 0, b = 0;
+        for (let x = 0; x < c.width; x++) {
+            const i = (y * c.width + x) * 4;
+            r += pixels[i]; g2 += pixels[i + 1]; b += pixels[i + 2];
+        }
+        rows.push(y + ': ' + Math.round(r / c.width) + ',' + Math.round(g2 / c.width) + ',' + Math.round(b / c.width));
+    }
+    return c.width + 'x' + c.height + '  ' + rows.join('  ');
+}
+
+let displayContext = null;
+function drawFrame(bitmap)
+{
+    if (screen.width !== bitmap.width || screen.height !== bitmap.height) {
+        screen.width = bitmap.width;
+        screen.height = bitmap.height;
+        displayContext = null;
+    }
+    if (!displayContext) {
+        // The game view's frames are already ImageBitmaps: a bitmaprenderer moves the bitmap onto the visible canvas
+        // without the 2D context's copy. The diagnostic page keeps 2D for its pixel readouts.
+        const gameView = document.body.classList.contains('game') && !debugDiagnostic;
+        displayContext = gameView
+            ? (screen.getContext('bitmaprenderer') || screen.getContext('2d'))
+            : screen.getContext('2d');
+    }
+    if (displayContext.transferFromImageBitmap) {
+        displayContext.transferFromImageBitmap(bitmap);
+        // transferFromImageBitmap consumes the bitmap, but closing it explicitly makes the release definite on
+        // browsers whose canvas wrapper keeps the backing texture alive (the long-session GPU-memory growth)
+        try { bitmap.close(); } catch (error) {}
+    } else {
+        displayContext.drawImage(bitmap, 0, 0);
+        bitmap.close();
+    }
+    if (debugDiagnostic) {
+        debugInfo.dataset.canvas = debugTopRows(screen);
+        debugInfo.textContent = (debugInfo.dataset.canvas || 'canvas: (waiting)') + '\n' +
+                                (debugInfo.dataset.readback || 'readback: (waiting)');
+    }
+}
+
+let wantPointerLock = false;
+let currentState = '';
+let presented;
+// Present at the page's next paint, not the moment the worker's message arrives: a bitmap copied into the visible
+// canvas mid-refresh can show a strip of the previous frame at the top. One pending frame is enough; the worker keeps
+// at most one unacknowledged frame in flight, so a throttled page cannot accumulate bitmaps.
+let pendingFrame = null;
+let pendingPixels = null;
+function presentFrame(now)
+{
+    requestAnimationFrame(presentFrame);
+    if (saFrameLimit > 0) {
+        const stamp = typeof now === 'number' ? now : performance.now();
+        if (stamp - saLastPresentAt < (1000 / saFrameLimit) - 1.5)
+            return;
+        saLastPresentAt = stamp;
+    }
+    if (pendingPixels) {
+        const pixels = pendingPixels;
+        pendingPixels = null;
+        if (screen.width !== pixels.width || screen.height !== pixels.height) {
+            screen.width = pixels.width;
+            screen.height = pixels.height;
+            displayContext = null;
+        }
+        const context = screen.getContext('2d');
+        context.putImageData(new ImageData(pixels.data, pixels.width, pixels.height), 0, 0);
+        presented++;
+        Atomics.add(frameAck, 0, 1);
+    } else if (pendingFrame) {
+        const bitmap = pendingFrame;
+        pendingFrame = null;
+        presented++;
+        drawFrame(bitmap);
+        Atomics.add(frameAck, 0, 1);
+    }
+    // after presenting (and acknowledging) this frame, let the worker take the next one
+    Atomics.add(vsyncCounter, 0, 1);
+}
+requestAnimationFrame(presentFrame);
+// Read-ahead lives on the page, not in the game worker: the worker's main loop never yields, so its fetch-promise
+// callbacks can starve. The page can keep fetching chunks while the worker is blocked in a synchronous read.
+const prefetchSeen = new Set();
+const prefetchQueue = [];
+let prefetchActive = 0;
+
+// Shared chunk cache: one 1 MB slot per chunk, readable synchronously by the game worker without an XHR round-trip.
+// Metadata per slot: [state, chunkIndex, length, 0]. state: 0 free, 1 page writing, 2 ready, 3 worker copying.
+const CHUNK_CACHE_SLOTS = 32;
+const CHUNK_CACHE_SLOT_SIZE = 1048576;
+const CHUNK_CACHE_META_WORDS = CHUNK_CACHE_SLOTS * 4;
+const CHUNK_CACHE_DATA_OFFSET = CHUNK_CACHE_META_WORDS * 4;
+let chunkCache = null;
+let chunkCacheMeta = null;
+let chunkCacheData = null;
+function setupChunkCache(sab)
+{
+    chunkCache = sab;
+    chunkCacheMeta = new Int32Array(sab, 0, CHUNK_CACHE_META_WORDS);
+    chunkCacheData = new Uint8Array(sab, CHUNK_CACHE_DATA_OFFSET, CHUNK_CACHE_SLOTS * CHUNK_CACHE_SLOT_SIZE);
+}
+function sharedChunkPut(index, bytes)
+{
+    if (!chunkCacheMeta || !bytes || bytes.length === 0 || bytes.length > CHUNK_CACHE_SLOT_SIZE)
+        return;
+    const meta = chunkCacheMeta, data = chunkCacheData;
+    for (let i = 0; i < CHUNK_CACHE_SLOTS; i++) {
+        const base = i * 4;
+        if (Atomics.load(meta, base) === 2 && Atomics.load(meta, base + 1) === index)
+            return;
+    }
+    let slot = -1;
+    for (let i = 0; i < CHUNK_CACHE_SLOTS; i++) {
+        const base = i * 4;
+        if (Atomics.compareExchange(meta, base, 0, 1) === 0) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        for (let i = 0; i < CHUNK_CACHE_SLOTS; i++) {
+            const base = i * 4;
+            if (Atomics.compareExchange(meta, base, 2, 1) === 2) {
+                slot = i;
+                break;
+            }
+        }
+    }
+    if (slot < 0)
+        return;
+    const base = slot * 4;
+    Atomics.store(meta, base + 1, index);
+    Atomics.store(meta, base + 2, bytes.length);
+    data.set(bytes, slot * CHUNK_CACHE_SLOT_SIZE);
+    Atomics.store(meta, base, 2);
+}
+
+function pumpPrefetch()
+{
+    while (prefetchActive < 3 && prefetchQueue.length) {
+        const index = prefetchQueue.shift();
+        prefetchActive++;
+        const name = String(index).padStart(6, '0') + '.bin';
+        const url = new URL('chunks/' + name, location.href);
+        fetch(url, {headers: {'x-webandreas-prefetch': '1'}})
+            .then((response) => {
+                if (!response.ok)
+                    throw new Error('prefetch HTTP ' + response.status);
+                return response.arrayBuffer();
+            })
+            .then((buffer) => {
+                if (buffer)
+                    sharedChunkPut(index, new Uint8Array(buffer));
+            })
+            .catch(() => { prefetchSeen.delete(index); })
+            .then(() => {
+                prefetchActive--;
+                pumpPrefetch();
+            });
+    }
+}
+function queuePrefetch(start, count)
+{
+    // the stream-ahead filler reads this to yield the link whenever the game itself is reading
+    window.__webandreasLastRead = performance.now();
+    const totalChunks = window.__webandreasChunkTotal || 0;
+    for (let i = 0; i < count; i++) {
+        const index = start + i;
+        if (index < 0 || (totalChunks && index >= totalChunks) || prefetchSeen.has(index))
+            continue;
+        prefetchSeen.add(index);
+        prefetchQueue.push(index);
+    }
+    pumpPrefetch();
+}
+
+// Whole-asset prefetch for the Lua/C++ streamer. The worker cannot wait on promises (the game loop never yields), so
+// it posts the request and polls the shared status word; this page fetches the file's chunks while the game runs.
+// 0 = loading, 1 = ready, 2 = failed.
+function prefetchAsset(message)
+{
+    const status = streamerAssetStatus ? new Int32Array(streamerAssetStatus) : null;
+    const finish = (code) => { if (status) Atomics.store(status, message.slot, code); };
+    if (Array.isArray(message.chunks)) {
+        if (message.chunks.length === 0) {
+            finish(1);
+            return;
+        }
+        // Fetch in reverse order: the 24-slot shared cache keeps the last-written chunks, and the loader reads from
+        // the beginning of the file. For assets larger than the shared cache this leaves the first chunks resident.
+        const chunks = message.chunks.slice().reverse();
+        let remaining = chunks.length;
+        let next = 0;
+        let active = 0;
+        let failed = false;
+        const pumpChunks = () => {
+            while (active < 4 && next < chunks.length) {
+                const index = chunks[next++];
+                active++;
+                const name = String(index).padStart(6, '0') + '.bin';
+                const url = new URL('chunks/' + name, location.href);
+                fetch(url, {headers: {'x-webandreas-prefetch': '1'}})
+                    .then((response) => {
+                        if (!response.ok)
+                            throw new Error('prefetch HTTP ' + response.status);
+                        return response.arrayBuffer();
+                    })
+                    .then((buffer) => { if (buffer) sharedChunkPut(index, new Uint8Array(buffer)); })
+                    .catch(() => { failed = true; })
+                    .then(() => {
+                        active--;
+                        if (--remaining === 0)
+                            finish(failed ? 2 : 1);
+                        else
+                            pumpChunks();
+                    });
+            }
+        };
+        pumpChunks();
+        return;
+    }
+    if (message.path) {
+        const relative = String(message.path).replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+        fetch(new URL('game/' + relative, location.href))
+            .then((response) => {
+                if (!response.ok)
+                    throw new Error('prefetch HTTP ' + response.status);
+                return response.arrayBuffer();
+            })
+            .then(() => finish(1), () => finish(2));
+        return;
+    }
+    finish(1);
+}
+function report(message)
+{
+    if (message.type === 'pixels') {
+        if (debugOn) {
+            drawDebugPixels(message);
+            return;
+        }
+        const size = message.width * message.height * 4;
+        // copy now: the worker can start the next frame's readback while this one waits for the next paint
+        pendingPixels = {width: message.width, height: message.height,
+                        data: new Uint8ClampedArray(new Uint8Array(framePixels, 0, size))};
+        return;
+    }
+    if (message.type === 'frame') {
+        if (window.hideLoading)
+            window.hideLoading();
+        saOnFirstFrame();
+        if (pendingFrame) pendingFrame.close();
+        pendingFrame = message.bitmap;
+        return;
+    }
+    if (message.type === 'userfile') {
+        // the worker sends a copy of a /user file it just saw change (window_webgl.cpp); this page is the disk that
+        // survives a reload, because the game loop leaves the worker no event loop for IDBFS writes
+        storeUserFile(message.path, new Uint8Array(message.data));
+        return;
+    }
+    if (message.type === 'userdelete') {
+        forgetUserFile(message.path);
+        return;
+    }
+    if (message.type === 'heap') {
+        window.__webandreasHeap = message;
+        boxes.heap.textContent = (message.bytes / 1048576).toFixed(0) + ' MB';
+        // Emergency only: the window layer reclaims caches first. A restart this close to the 2 GB ceiling prevents
+        // the browser from killing the tab if the game's live asset heap still grows through the reclamation pass.
+        if (message.bytes > 1800 * 1024 * 1024 && !heapRestarting) {
+            heapRestarting = true;
+            add('page: heap over 1800 MB, restarting the game worker');
+            boxes.worker.textContent = 'memory reset';
+            setTimeout(start, 1000);
+        }
+        return;
+    }
+    if (message.type === 'contextlost') {
+        add('worker: WebGL context lost');
+        boxes.worker.textContent = 'context lost';
+        if (!contextRestarted) {
+            contextRestarted = true;
+            setTimeout(start, 1000);
+        }
+        return;
+    }
+    if (message.type === 'contextrestored') {
+        add('worker: WebGL context restored');
+        return;
+    }
+    if (message.type === 'shaderUniforms') {
+        const filters = [
+            'brightness(' + message.brightness.toFixed(3) + ')',
+            'saturate(' + message.saturation.toFixed(3) + ')',
+            'contrast(' + message.contrast.toFixed(3) + ')',
+        ];
+        if (Math.abs(message.hue || 0) > 0.01)
+            filters.push('hue-rotate(' + message.hue.toFixed(1) + 'deg)');
+        screen.style.filter = filters.join(' ');
+        const grade = document.getElementById('vibrant-grade');
+        if (grade) {
+            const temperature = Number(message.temperature) || 0;
+            if (temperature > 0.001) {
+                grade.style.background = 'rgb(255,145,55)';
+                grade.style.opacity = Math.min(0.45, temperature * 0.45).toFixed(3);
+            } else if (temperature < -0.001) {
+                grade.style.background = 'rgb(60,130,255)';
+                grade.style.opacity = Math.min(0.45, -temperature * 0.45).toFixed(3);
+            } else {
+                grade.style.opacity = '0';
+            }
+        }
+        const vignette = document.getElementById('vibrant-vignette');
+        if (vignette)
+            vignette.style.opacity = Math.min(1, Math.max(0, Number(message.vignette) || 0) * 0.85).toFixed(3);
+        return;
+    }
+    if (message.type === 'pointerlock') {
+        wantPointerLock = !!message.lock;
+        saOnPointerLock(wantPointerLock);
+        if (wantPointerLock)
+            tryPointerLock();
+        else if (document.pointerLockElement)
+            document.exitPointerLock();
+        return;
+    }
+    if (message.type === 'cursor') {
+        screen.style.cursor = message.show ? 'default' : 'none';
+        saOnCursor(!!message.show);
+        return;
+    }
+    if (message.type === 'prefetch') {
+        queuePrefetch(message.start, message.count);
+        return;
+    }
+    if (message.type === 'prefetchAsset') {
+        prefetchAsset(message);
+        return;
+    }
+    if (message.type === 'out') { add(message.text); return; }
+    if (message.type === 'mount') { add('run-browser: mounted ' + message.files + ' files at /game'); return; }
+    if (message.type === 'exit') {
+        boxes.worker.textContent = 'exited';
+        boxes.end.textContent = String(message.code);
+        boxes.endChip.className = message.code === 0 ? 'chip' : 'chip bad';
+        let note = 'run-browser: exit ' + message.code + ' after ' + message.seconds + ' s';
+        if (message.stats) {
+            const mb = (message.stats.bytes / (1024 * 1024)).toFixed(1);
+            boxes.wire.textContent = message.stats.requests + ' ranges, ' + mb + ' MB';
+            note += ' ??? ' + message.stats.requests + ' range requests, ' + mb + ' MB from the game\'s folder, ' +
+                    message.stats.cacheHits + ' from the read-ahead';
+        }
+        add(note);
+        return;
+    }
+    if (message.type === 'abort') {
+        const text = 'run-browser: aborted: ' + message.text;
+        add(text);
+        if (/OOM|out of memory|cannot enlarge/i.test(message.text) && !heapRestarting) {
+            heapRestarting = true;
+            boxes.worker.textContent = 'memory reset';
+            add('page: restarting after a memory failure');
+            setTimeout(start, 1500);
+        }
+        return;
+    }
+    if (message.type === 'error') {
+        add('run-browser: ' + message.text);
+        boxes.worker.textContent = 'error';
+        if (/OOM|out of memory|cannot enlarge/i.test(message.text) && !heapRestarting) {
+            heapRestarting = true;
+            boxes.worker.textContent = 'memory reset';
+            setTimeout(start, 1500);
+        }
+    }
+}
+
+// ---- the user folder's persistence ----
+// The game's loop never returns to the worker's event loop, so a mounted IDBFS could load at startup but never finish
+// an asynchronous write while the game plays. The worker copies each changed /user file to this page instead
+// (window_webgl.cpp's gtasa_sync_user_files), and the page keeps them in IndexedDB; boot-static writes them into /user
+// before main starts, so saves, settings, the Gallery and replay.rep survive a reload.
+const userFiles = {};
+let userDatabase = null;
+function openUserDatabase()
+{
+    return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        let request;
+        try {
+            request = indexedDB.open('webandreas-user', 1);
+        } catch (error) {
+            add('saves: IndexedDB unavailable: ' + error.message);
+            resolve(null);
+            return;
+        }
+        request.onupgradeneeded = () => request.result.createObjectStore('files');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => {
+            add('saves: IndexedDB unavailable: ' + (request.error && request.error.message));
+            resolve(null);
+        };
+        request.onblocked = () => resolve(null);
+    });
+}
+function readUserFiles(db)
+{
+    return new Promise((resolve) => {
+        if (!db) { resolve(); return; }
+        let transaction;
+        try {
+            transaction = db.transaction('files', 'readonly');
+        } catch (error) {
+            resolve();
+            return;
+        }
+        const store = transaction.objectStore('files');
+        const keys = store.getAllKeys();
+        const values = store.getAll();
+        transaction.oncomplete = () => {
+            const foundKeys = keys.result || [], foundValues = values.result || [];
+            for (let i = 0; i < foundKeys.length; i++)
+                userFiles[String(foundKeys[i])] = new Uint8Array(foundValues[i]);
+            resolve();
+        };
+        transaction.onerror = () => resolve();
+        transaction.onabort = () => resolve();
+    });
+}
+// a blocked IndexedDB open must not keep the game off the screen; after this long the run starts without the old
+// user folder, and the next well-behaved load will restore it
+const userFilesReady = Promise.race([
+    openUserDatabase().then((db) => { userDatabase = db; return readUserFiles(db); }),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+]);
+function storeUserFile(path, data)
+{
+    userFiles[path] = data;
+    if (!userDatabase)
+        return;
+    try {
+        userDatabase.transaction('files', 'readwrite').objectStore('files').put(data, path);
+    } catch (error) {
+        add('saves: write failed: ' + error.message);
+    }
+}
+function forgetUserFile(path)
+{
+    delete userFiles[path];
+    if (!userDatabase)
+        return;
+    try {
+        userDatabase.transaction('files', 'readwrite').objectStore('files').delete(path);
+    } catch (error) {}
+}
+
+let worker = null;
+let streamerAssetStatus = null;
+let heapRestarting = false;
+let contextRestarted = false;
+
+// a run ends with its frame budget or on this button: the worker is the game, so terminating it is stopping it.
+// The visible #screen stays on the page; the worker draws on a hidden canvas of its own, whose frames arrive as
+// ImageBitmaps (drawFrame), so a restart keeps the page's one display element
+let startToken = 0;
+let gpsLuaReady = null;
+let widescreenLuaReady = null;
+let vibrantLuaReady = null;
+
+// The built-in GPS script lives next to the page as gps.lua, the same sample users can import. It is mounted into
+// moonloader/ only for this run, so the toggle does not add a permanent user mod.
+function loadGpsLua()
+{
+    if (!gpsLuaReady) {
+        gpsLuaReady = fetch('gps.lua', {cache: 'no-cache'})
+            .then((response) => response.ok ? response.arrayBuffer() : null)
+            .then((buffer) => buffer ? new Uint8Array(buffer) : null)
+            .catch(() => null);
+    }
+    return gpsLuaReady;
+}
+
+// Built-in Widescreen Fix: same /widescreen.lua sample, mounted only when the MODS toggle is on. Off by default.
+function loadWidescreenLua()
+{
+    if (!widescreenLuaReady) {
+        widescreenLuaReady = fetch('widescreen.lua', {cache: 'no-cache'})
+            .then((response) => response.ok ? response.arrayBuffer() : null)
+            .then((buffer) => buffer ? new Uint8Array(buffer) : null)
+            .catch(() => null);
+    }
+    return widescreenLuaReady;
+}
+
+// Built-in Vibrant Visuals: a Lua shader-uniform preset mounted only when the MODS toggle is on. Off by default.
+function loadVibrantLua()
+{
+    if (!vibrantLuaReady) {
+        vibrantLuaReady = fetch('vibrant_visuals.lua', {cache: 'no-cache'})
+            .then((response) => response.ok ? response.arrayBuffer() : null)
+            .then((buffer) => buffer ? new Uint8Array(buffer) : null)
+            .catch(() => null);
+    }
+    return vibrantLuaReady;
+}
+
+async function start()
+{
+    // a restart can be asked for twice (the button and the heap watcher); the later one wins, the earlier one stops
+    // before it creates a second worker
+    const token = ++startToken;
+    // The heap watcher's latch is per worker, not per page: a new worker deserves its own chance to catch a later
+    // growth episode. Without this, the first auto-restart permanently disables the watcher.
+    heapRestarting = false;
+    if (worker) {
+        worker.terminate();
+        worker = null;
+    }
+    // Release everything the previous worker/run left behind on the page: an unshown ImageBitmap, pending readback
+    // pixels, and Lua audio streams (including their Web Audio nodes). The frame acknowledgement counter must restart
+    // with the new worker's framesPosted counter, or the one-frame-in-flight bound is lost after a restart.
+    if (pendingFrame) {
+        try { pendingFrame.close(); } catch (error) {}
+        pendingFrame = null;
+    }
+    pendingPixels = null;
+    stopAllMoonSounds();
+    prefetchQueue.length = 0;
+    Atomics.store(frameAck, 0, 0);
+    log.textContent = '';
+    boxes.state.textContent = '???';
+    boxes.frames.textContent = '???';
+    boxes.fps.textContent = '???';
+    boxes.wire.textContent = '???';
+    boxes.end.textContent = '???';
+    boxes.endChip.className = 'chip';
+    boxes.build.textContent = build;
+    boxes.worker.textContent = 'running';
+    boxes.sound.textContent = soundOn ? audioContext.state : '???';
+    presented = 0;
+    // the new worker writes from the ring's write count: empty what the last run left unplayed
+    Atomics.store(ringHeader, 0, Atomics.load(ringHeader, 1));
+    // wait for the stored user folder, so boot-static can put it in /user before the game creates its own folders
+    await userFilesReady;
+    if (token !== startToken)
+        return;
+    const savedUser = {};
+    for (const path of Object.keys(userFiles))
+        savedUser[path] = userFiles[path];
+    let builtinGps = null;
+    if (gpsModEnabled) {
+        const gpsBytes = await loadGpsLua();
+        if (gpsBytes)
+            builtinGps = {'moonloader/webandreas_gps.lua': gpsBytes};
+        else
+            add('gps: gps.lua was not found; the built-in GPS is off');
+    }
+    let builtinWidescreen = null;
+    if (widescreenModEnabled) {
+        const widescreenBytes = await loadWidescreenLua();
+        if (widescreenBytes)
+            builtinWidescreen = {'moonloader/webandreas_widescreen.lua': widescreenBytes};
+        else
+            add('widescreen: widescreen.lua was not found; the built-in Widescreen Fix is off');
+    }
+    let builtinVibrant = null;
+    if (vibrantModEnabled) {
+        const vibrantBytes = await loadVibrantLua();
+        if (vibrantBytes)
+            builtinVibrant = {'moonloader/webandreas_vibrant.lua': vibrantBytes};
+        else
+            add('vibrant: vibrant_visuals.lua was not found; the built-in Vibrant Visuals is off');
+    }
+    if (token !== startToken)
+        return;
+    const surface = document.createElement('canvas');
+    // The launcher's aspect choice is the game's canvas pixel size. The web port's first video mode is this size, so
+    // the page does not depend on a desktop gta_sa.set mode (osw_linux.cpp forces the canvas mode on web).
+    const wantedRes = /^(\d+)x(\d+)$/.exec(launchRes || query.get('res') || '1280x720');
+    surface.width = wantedRes ? Number(wantedRes[1]) : 1280;
+    surface.height = wantedRes ? Number(wantedRes[2]) : 720;
+    const offscreen = surface.transferControlToOffscreen();
+    const workerQuery = new URLSearchParams(location.search);
+    workerQuery.delete('build');
+    workerQuery.set('build', build);
+    if (launchRes)
+        workerQuery.set('res', launchRes);
+    if (saStartInWorld())
+        workerQuery.set('skipcutscenes', '1');
+    else
+        workerQuery.delete('skipcutscenes');
+    worker = new Worker('boot-static.js?build=' + encodeURIComponent(build) + '&' + workerQuery.toString());
+    worker.onmessage = (event) => {
+        const data = event.data;
+        if (data && data.__moonAudio) {
+            handleMoonAudio(data.__moonAudio);
+            return;
+        }
+        report(data);
+    };
+    worker.onerror = (event) => {
+        const text = event.message || String(event);
+        add('worker error: ' + text);
+        boxes.worker.textContent = 'error';
+        if (/OOM|out of memory|cannot enlarge/i.test(text) && !heapRestarting) {
+            heapRestarting = true;
+            boxes.worker.textContent = 'memory reset';
+            setTimeout(start, 1500);
+        }
+    };
+    debugWrap.style.display = 'none';
+    // Shared status words for the Lua streamer: 256 slots, written by prefetchAsset above and polled with Atomics by
+    // the worker's streamerStatus.
+    streamerAssetStatus = new SharedArrayBuffer(256 * 4);
+    setupChunkCache(new SharedArrayBuffer(CHUNK_CACHE_DATA_OFFSET + CHUNK_CACHE_SLOTS * CHUNK_CACHE_SLOT_SIZE));
+    worker.postMessage({canvas: offscreen, audioRing, inputRing, framePixels, debugFlag, vsyncCounter, frameAck,
+                        opfs: !!window.__webandreasOpfs, savedUser, assetStatus: streamerAssetStatus,
+                        chunkCache: chunkCache,
+                        mods: Object.assign({}, builtinGps || {}, builtinWidescreen || {}, builtinVibrant || {}, modFiles)}, [offscreen]);
+}
+
+// The gesture that starts the sound: a Web Audio context has to be made and resumed inside a click (or a key). The
+// game mixes into the ring only once the gate is set, so nothing is lost by starting it before this. The node is kept
+// in `audioMixer`: in Chrome a worklet node referenced only by the audio graph was collected after a few seconds, and
+// the ring then stopped draining while the AudioContext still reported `running`.
+let audioContext = null;
+let audioMixer = null;
+let soundOn = false;
+let startingAudio = false;
+
+// Custom mod audio: an <audio> element per stream, optionally routed through a Web Audio panner.
+const moonSounds = new Map();
+function releaseMoonSound(entry)
+{
+    if (!entry)
+        return;
+    try { entry.audio.pause(); } catch (error) {}
+    if (entry.source) {
+        try { entry.source.disconnect(); } catch (error) {}
+        entry.source = null;
+    }
+    if (entry.panner) {
+        try { entry.panner.disconnect(); } catch (error) {}
+        entry.panner = null;
+    }
+    try {
+        entry.audio.removeAttribute('src');
+        entry.audio.load();
+    } catch (error) {}
+}
+function stopAllMoonSounds()
+{
+    for (const entry of moonSounds.values())
+        releaseMoonSound(entry);
+    moonSounds.clear();
+}
+function moonAudioContext()
+{
+    if (!audioContext)
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === 'suspended')
+        audioContext.resume().catch(() => {});
+    return audioContext;
+}
+
+function moonSetPanner(entry, x, y, z)
+{
+    if (!entry.panner)
+        return;
+    const panner = entry.panner;
+    if (panner.positionX) {
+        panner.positionX.value = x;
+        panner.positionY.value = y;
+        panner.positionZ.value = z;
+    } else {
+        panner.setPosition(x, y, z);
+    }
+}
+
+function moonEnsurePanner(entry)
+{
+    if (entry.panner || entry.pannerFailed)
+        return;
+    try {
+        const context = moonAudioContext();
+        const source = context.createMediaElementSource(entry.audio);
+        const panner = context.createPanner();
+        panner.panningModel = 'HRTF';
+        panner.distanceModel = 'inverse';
+        panner.refDistance = 10;
+        panner.maxDistance = 1000;
+        panner.rolloffFactor = 1;
+        source.connect(panner).connect(context.destination);
+        entry.source = source;
+        entry.panner = panner;
+        if (entry.pos)
+            moonSetPanner(entry, entry.pos.x, entry.pos.y, entry.pos.z);
+    } catch (error) {
+        entry.pannerFailed = true;
+    }
+}
+
+function handleMoonAudio(message)
+{
+    const id = Number(message.id) || 0;
+    const cmd = Number(message.cmd) || 0;
+    if (cmd === 0) {
+        const audio = new Audio(message.url);
+        audio.loop = !!message.loop;
+        audio.volume = Math.max(0, Math.min(1, Number(message.volume) || 0));
+        audio.crossOrigin = 'anonymous';
+        audio.preload = 'auto';
+        const entry = {audio: audio, pos: null, source: null, panner: null};
+        moonSounds.set(id, entry);
+        // One-shot streams that end on their own were never removed from the map (scripts usually only call
+        // stopAudioStream for loops), retaining the element and its Web Audio graph for the rest of the session.
+        audio.addEventListener('ended', () => {
+            if (moonSounds.get(id) !== entry)
+                return;
+            moonSounds.delete(id);
+            releaseMoonSound(entry);
+        });
+        audio.play().catch((error) => add('audio: ' + (error && error.message ? error.message : error)));
+        return;
+    }
+    const entry = moonSounds.get(id);
+    if (cmd === 1) {
+        if (entry) {
+            moonSounds.delete(id);
+            releaseMoonSound(entry);
+        }
+        return;
+    }
+    if (!entry)
+        return;
+    if (cmd === 2) {
+        entry.audio.volume = Math.max(0, Math.min(1, Number(message.volume) || 0));
+    } else if (cmd === 3) {
+        entry.pos = {x: Number(message.x) || 0, y: Number(message.y) || 0, z: Number(message.z) || 0};
+        moonEnsurePanner(entry);
+        moonSetPanner(entry, entry.pos.x, entry.pos.y, entry.pos.z);
+    } else if (cmd === 4) {
+        const context = moonAudioContext();
+        const listener = context.listener;
+        const x = Number(message.x) || 0, y = Number(message.y) || 0, z = Number(message.z) || 0;
+        if (listener.positionX) {
+            listener.positionX.value = x;
+            listener.positionY.value = y;
+            listener.positionZ.value = z;
+        } else {
+            listener.setPosition(x, y, z);
+        }
+    }
+}
+
+// Move what the mixer has buffered into a pair of float channels. Returns the number of frames taken; the page's
+// ScriptProcessor sink uses it, and audio-worklet.js has the same loop on the audio thread.
+function pullRing(header, samples, capacity, left, right, frames)
+{
+    const read = Atomics.load(header, 0);
+    const available = Math.max(0, Atomics.load(header, 1) - read);
+    const take = Math.min(frames, available);
+    let at = read % capacity, peak = 0;
+    for (let i = 0; i < take; i++) {
+        const l = samples[at * 2], r = samples[at * 2 + 1];
+        left[i] = l / 32768;
+        right[i] = r / 32768;
+        const a = Math.max(Math.abs(l), Math.abs(r));
+        if (a > peak) peak = a;
+        if (++at === capacity) at = 0;
+    }
+    for (let i = take; i < frames; i++) {
+        left[i] = 0;
+        right[i] = 0;
+    }
+    if (take > 0) {
+        Atomics.store(header, 0, read + take);
+        Atomics.store(header, 7, peak);
+        if (peak > Atomics.load(header, 6))
+            Atomics.store(header, 6, peak);
+    }
+    if (take < frames) Atomics.add(header, 4, 1);
+    return take;
+}
+
+// An AudioWorklet is the right sink (audio-worklet.js runs it on its own thread), but some Chromium builds leave
+// addModule() pending forever even for a blob module: try it briefly, then use ScriptProcessorNode, which the page's
+// main thread services. That thread is otherwise idle because the game itself runs in the worker.
+async function makeSink(context)
+{
+    if (context.audioWorklet) {
+        try {
+            await Promise.race([
+                context.audioWorklet.addModule('audio-worklet.js'),
+                new Promise((resolve, reject) => setTimeout(() => reject(new Error('timeout')), 700)),
+            ]);
+            const node = new AudioWorkletNode(context, 'gtasa-mixer', {
+                numberOfInputs: 0,
+                numberOfOutputs: 1,
+                outputChannelCount: [2],
+                processorOptions: {ring: audioRing, capacity: ringFrames},
+            });
+            node.connect(context.destination);
+            add('page: audio worklet, ' + context.sampleRate + ' Hz');
+            return node;
+        } catch (error) {
+            add('page: the audio worklet did not start (' + error.message + '); using a script processor');
+        }
+    }
+    const node = context.createScriptProcessor(2048, 0, 2);
+    const header = new Int32Array(audioRing, 0, 8);
+    const samples = new Int16Array(audioRing, 32);
+    node.onaudioprocess = (event) => {
+        const output = event.outputBuffer;
+        pullRing(header, samples, ringFrames, output.getChannelData(0), output.getChannelData(1), output.length);
+    };
+    node.connect(context.destination);
+    add('page: audio script processor, ' + context.sampleRate + ' Hz');
+    return node;
+}
+
+async function startAudio() {
+    if (soundOn || startingAudio) return;
+    startingAudio = true;
+    const gameSound = document.getElementById('gamesound');
+    try {
+        if (!audioContext)
+            audioContext = new AudioContext({sampleRate: 48000, latencyHint: 'interactive'});
+        if (!audioMixer)
+            audioMixer = await makeSink(audioContext);
+        if (audioMixer && !saAudioGain) {
+            try { audioMixer.disconnect(); } catch (error) {}
+            saAudioGain = audioContext.createGain();
+            audioMixer.connect(saAudioGain);
+            saAudioGain.connect(audioContext.destination);
+        }
+        saApplyVolume();
+        await audioContext.resume();
+        // the game has been mixing into the ring since it started: skip what it put there before the speakers
+        // existed, so the sound starts now rather than 170 ms ago
+        Atomics.store(ringHeader, 0, Atomics.load(ringHeader, 1));
+        soundOn = true;
+        boxes.sound.textContent = audioContext.state;
+        gameSound.style.display = 'none';
+    } catch (error) {
+        add('page: no sound: ' + (error && error.message ? error.message : String(error)));
+        boxes.sound.textContent = 'none';
+        // keep a visible retry in the game view, where the normal "sound on" button is hidden
+        gameSound.textContent = 'sound failed - click to retry';
+        gameSound.style.display = 'block';
+        gameSound.style.opacity = '1';
+    } finally {
+        startingAudio = false;
+    }
+}
+document.getElementById('soundon').addEventListener('click', startAudio);
+// Browsers only allow an AudioContext to start from a user gesture. Start it on the first click or key; the same
+// gesture is what the player uses for the menu or the game, so no extra sound button is needed.
+window.addEventListener('pointerdown', startAudio);
+window.addEventListener('keydown', startAudio);
+document.getElementById('debugbtn').addEventListener('click', () => {
+    // the readback ring is only allocated for ?debug=1, so enable it with a reload instead of reserving it for everyone
+    if (framePixels.byteLength < 1920 * 1080 * 4) {
+        const url = new URL(location.href);
+        url.searchParams.set('debug', '1');
+        location.href = url;
+        return;
+    }
+    debugOn = true;
+    Atomics.store(debugWords, 0, 1);
+    debugWrap.style.display = 'block';
+    add('page: debug readback on');
+});
+// The game view's own gesture button: it is outside the canvas, so starting the sound cannot also press a menu item
+document.getElementById('gamesound').addEventListener('click', startAudio);
+document.getElementById('restart').addEventListener('click', start);
+
+// Stop the worker (and its wasm heap): the page's IndexedDB copy of /user is already being kept up to date by the
+// worker's once-a-second sync, so there is nothing to flush here.
+window.addEventListener('pagehide', () => {
+    if (worker) {
+        worker.terminate();
+        worker = null;
+    }
+    if (pendingFrame) {
+        pendingFrame.close();
+        pendingFrame = null;
+    }
+    if (audioContext) {
+        audioContext.close().catch(() => {});
+        audioContext = null;
+    }
+});
+
+// The page can only present what the worker sends: this is the frame rate on screen, not the game's own clock.
+setInterval(() => {
+    if (presented !== undefined) {
+        boxes.fps.textContent = presented;
+        presented = 0;
+    }
+}, 1000);
+// ----------------------------------------------------------------------------------------------------------------
+// Launcher: San Andreas front end owned by the page. The game worker is not created until PLAY.
+// ----------------------------------------------------------------------------------------------------------------
+const RATIOS = [
+    {label: '16:9', ratio: 16 / 9, fill: false},
+    {label: '16:10', ratio: 16 / 10, fill: false},
+    {label: '4:3', ratio: 4 / 3, fill: false},
+    {label: '21:9', ratio: 21 / 9, fill: false},
+    {label: 'FILL', ratio: 16 / 9, fill: true},
+];
+// Heights rather than fixed sizes: the aspect row and the resolution row together choose the canvas's pixel size. 720p
+// is the recommended default; 4K is capped at 3840x2160 after applying the chosen aspect.
+const RESOLUTIONS = [
+    {label: '480p', height: 480},
+    {label: '720p', height: 720, recommended: true},
+    {label: '1080p', height: 1080},
+    {label: '1440p', height: 1440},
+    {label: '4K', height: 2160},
+];
+const ASSET_LABELS = {stream: 'STREAM', download: 'DOWNLOAD', source: 'SOURCE'};
+const isStatic = typeof window.startAfterPreload === 'function';
+let ratioIndex = 0;
+let resolutionIndex = 1;
+let assetMode = isStatic ? 'stream' : 'source';
+let launcherStarting = false;
+
+function targetResolution()
+{
+    const ratio = RATIOS[ratioIndex];
+    let aspect = ratio.fill
+        ? window.innerWidth / Math.max(1, window.innerHeight)
+        : ratio.ratio;
+    let height = RESOLUTIONS[resolutionIndex].height;
+    let width = Math.round(height * aspect);
+    if (width > 3840) {
+        width = 3840;
+        height = Math.round(width / aspect);
+    }
+    if (height > 2160) {
+        height = 2160;
+        width = Math.round(height * aspect);
+    }
+    width = Math.max(320, width - (width & 1));
+    height = Math.max(200, height - (height & 1));
+    return {width: width, height: height};
+}
+
+function applyResolution()
+{
+    const size = targetResolution();
+    launchRes = size.width + 'x' + size.height;
+    const value = document.querySelector('#launch-res .wa-val');
+    if (value) {
+        const resolution = RESOLUTIONS[resolutionIndex];
+        value.textContent = resolution.label + (resolution.recommended ? ' ? REC' : '');
+    }
+    const note = document.getElementById('launch-note');
+    if (note)
+        note.textContent = size.width + ' ? ' + size.height + ' ? ' + noteForAsset();
+}
+
+function applyRatio()
+{
+    const ratio = RATIOS[ratioIndex];
+    const value = document.querySelector('#launch-ratio .wa-val');
+    if (value)
+        value.textContent = ratio.label;
+    applyResolution();
+}
+
+function noteForAsset()
+{
+    if (assetMode === 'stream')
+        return isStatic
+            ? 'Streaming from the hosted archive; chunks are cached as they are read.'
+            : 'Streaming the game files from this source server with Range requests.';
+    if (assetMode === 'download')
+        return isStatic
+            ? 'Download the complete archive to local storage once, then read it synchronously. The first install is large.'
+            : 'Download is only available from the hosted build; this source server streams its files.';
+    return isStatic
+        ? 'Use your own game folder through the included server.js, then open its address here.'
+        : 'Using the original game files served by this source server.';
+}
+
+function applyAsset()
+{
+    const value = document.querySelector('#launch-assets .wa-val');
+    if (value)
+        value.textContent = ASSET_LABELS[assetMode];
+    applyResolution();
+}
+
+function applyGps()
+{
+    const button = document.getElementById('launch-gps');
+    if (!button)
+        return;
+    button.classList.toggle('on', gpsModEnabled);
+    button.textContent = 'GPS MOD: ' + (gpsModEnabled ? 'ON' : 'OFF');
+}
+
+function applyWidescreen()
+{
+    const button = document.getElementById('launch-widescreen');
+    if (!button)
+        return;
+    button.classList.toggle('on', widescreenModEnabled);
+    button.textContent = 'WIDESCREEN MOD: ' + (widescreenModEnabled ? 'ON' : 'OFF');
+}
+
+function applyVibrant()
+{
+    const button = document.getElementById('launch-vibrant');
+    if (!button)
+        return;
+    button.classList.toggle('on', vibrantModEnabled);
+    button.textContent = 'VIBRANT VISUALS: ' + (vibrantModEnabled ? 'ON' : 'OFF');
+}
+
+function saveLaunchSettings()
+{
+    try {
+        localStorage.setItem(LAUNCH_KEY, JSON.stringify({
+            ratio: ratioIndex,
+            resolution: resolutionIndex,
+            asset: assetMode,
+            gps: gpsModEnabled,
+            widescreen: widescreenModEnabled,
+            vibrant: vibrantModEnabled,
+            source: document.getElementById('launch-source-url')?.value || '',
+        }));
+    } catch (error) {}
+}
+
+function hideLauncher()
+{
+    const launcher = document.getElementById('launcher');
+    if (launcher)
+        launcher.classList.add('wa-hidden');
+    document.body.classList.remove('launcher');
+    document.body.classList.add('game');
+    document.body.classList.toggle('fill', RATIOS[ratioIndex].fill);
+}
+
+async function launchGame()
+{
+    if (launcherStarting)
+        return;
+    if (isStatic && assetMode === 'source') {
+        showSourcePanel(true);
+        return;
+    }
+    if (!isStatic && assetMode === 'download') {
+        const note = document.getElementById('launch-note');
+        if (note)
+            note.textContent = noteForAsset();
+        return;
+    }
+    launcherStarting = true;
+    try {
+        await modsReady;
+        window.__webandreasForceOpfs = assetMode === 'download';
+        hideLauncher();
+        if (isStatic && window.startAfterPreload)
+            await window.startAfterPreload();
+        else
+            await start();
+    } catch (error) {
+        add('launcher: ' + (error && error.message ? error.message : error));
+        launcherStarting = false;
+    }
+}
+
+function showSourcePanel(show)
+{
+    const panel = document.getElementById('launch-source-panel');
+    if (panel)
+        panel.hidden = !show;
+}
+
+function showModsPanel(show)
+{
+    const panel = document.getElementById('launch-mods-panel');
+    if (panel)
+        panel.hidden = !show;
+}
+
+// ---- loose-file mods ----
+const MOD_DB = 'webandreas-mods';
+const MOD_STORE = 'files';
+const MOD_MAX_FILE = 256 * 1024 * 1024;
+
+function modDatabase()
+{
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+        }
+        const request = indexedDB.open(MOD_DB, 1);
+        request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains(MOD_STORE))
+                request.result.createObjectStore(MOD_STORE, {keyPath: 'path'});
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+    });
+}
+
+function modTransaction(db, mode)
+{
+    return db.transaction(MOD_STORE, mode).objectStore(MOD_STORE);
+}
+
+async function loadModFiles()
+{
+    try {
+        const db = await modDatabase();
+        const records = await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readonly').getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error);
+        });
+        for (const record of records) {
+            if (!record.path)
+                continue;
+            const bytes = record.data instanceof Uint8Array
+                ? record.data
+                : new Uint8Array(record.data);
+            modFiles[record.path] = bytes;
+        }
+    } catch (error) {
+        // private mode / no IndexedDB: session-only mods still work
+    }
+    renderMods();
+}
+
+async function saveMod(path, bytes)
+{
+    if (bytes.length > MOD_MAX_FILE)
+        throw new Error('file is too large (max 256 MB)');
+    modFiles[path] = bytes;
+    try {
+        const db = await modDatabase();
+        await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readwrite').put({path: path, data: bytes});
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {}
+}
+
+async function removeMod(path)
+{
+    delete modFiles[path];
+    try {
+        const db = await modDatabase();
+        await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readwrite').delete(path);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {}
+    renderMods();
+}
+
+async function clearMods()
+{
+    for (const path of Object.keys(modFiles))
+        delete modFiles[path];
+    try {
+        const db = await modDatabase();
+        await new Promise((resolve, reject) => {
+            const request = modTransaction(db, 'readwrite').clear();
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {}
+    renderMods();
+}
+
+function setModNote(text)
+{
+    const note = document.getElementById('launch-mod-note');
+    if (note)
+        note.textContent = text || '';
+}
+
+function renderMods()
+{
+    const list = document.getElementById('launch-mod-list');
+    if (!list)
+        return;
+    list.textContent = '';
+    const paths = Object.keys(modFiles).sort();
+    for (const path of paths) {
+        const row = document.createElement('div');
+        row.className = 'wa-mod';
+        const label = document.createElement('span');
+        const bytes = modFiles[path];
+        label.textContent = path + '  ?  ' + (bytes.length >= 1048576
+            ? (bytes.length / 1048576).toFixed(1) + ' MB'
+            : Math.max(1, Math.round(bytes.length / 1024)) + ' KB');
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'REMOVE';
+        remove.addEventListener('click', () => removeMod(path));
+        row.appendChild(label);
+        row.appendChild(remove);
+        list.appendChild(row);
+    }
+    const value = document.querySelector('#launch-mods .wa-val');
+    if (value)
+        value.textContent = paths.length;
+}
+
+const MOD_LOOSE = {
+    'handling.cfg': 'data/handling.cfg',
+    'vehicles.ide': 'data/vehicles.ide',
+    'peds.ide': 'data/peds.ide',
+    'default.ide': 'data/default.ide',
+    'timecyc.dat': 'data/timecyc.dat',
+    'popcycle.dat': 'data/popcycle.dat',
+    'water.dat': 'data/water.dat',
+    'object.dat': 'data/object.dat',
+    'ped.dat': 'data/ped.dat',
+    'gta.dat': 'data/gta.dat',
+    'cargrp.dat': 'data/cargrp.dat',
+    'carmods.dat': 'data/carmods.dat',
+    'train.dat': 'data/train.dat',
+    'tracks.dat': 'data/tracks.dat',
+    'weapon.dat': 'data/weapon.dat',
+    'melee.dat': 'data/melee.dat',
+    'surfinfo.dat': 'data/surfinfo.dat',
+    'surface.dat': 'data/surface.dat',
+    'animgrp.dat': 'data/animgrp.dat',
+    'pedgrp.dat': 'data/pedgrp.dat',
+    'american.gxt': 'text/american.gxt',
+    'stream.ini': 'stream.ini',
+};
+
+function normalizeModPath(raw)
+{
+    let path = String(raw || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!path || /(^|\/)\.\.(\/|$)/.test(path))
+        return null;
+    const parts = path.split('/').filter(Boolean);
+    if (!parts.length || /^(__MACOSX|\.DS_Store|Thumbs\.db)$/i.test(parts[0]))
+        return null;
+    if (parts[0].toLowerCase() === 'modloader')
+        parts.shift();
+    const roots = new Set(['models', 'data', 'text', 'audio', 'anim', 'movies', 'moonloader']);
+    while (parts.length > 1 && !roots.has(parts[0].toLowerCase()))
+        parts.shift();
+    const first = parts.length ? parts[0].toLowerCase() : '';
+    if (!roots.has(first)) {
+        const loose = MOD_LOOSE[parts.join('/').toLowerCase()];
+        if (loose)
+            return loose;
+        // MoonLoader scripts are Lua; the port's MoonLoader-compatible runtime runs them.
+        if (/\.lua$/i.test(parts[parts.length - 1]))
+            return 'moonloader/' + parts[parts.length - 1].toLowerCase();
+        return null;
+    }
+    return parts.join('/').toLowerCase();
+}
+
+async function readZip(file)
+{
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 65557); at--) {
+        if (view.getUint32(at, true) === 0x06054b50) {
+            eocd = at;
+            break;
+        }
+    }
+    if (eocd < 0)
+        throw new Error('not a zip archive');
+    const count = view.getUint16(eocd + 10, true);
+    let cursor = view.getUint32(eocd + 16, true);
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+        if (view.getUint32(cursor, true) !== 0x02014b50)
+            throw new Error('bad zip central directory');
+        const flags = view.getUint16(cursor + 8, true);
+        const method = view.getUint16(cursor + 10, true);
+        const compressedSize = view.getUint32(cursor + 20, true);
+        const nameLength = view.getUint16(cursor + 28, true);
+        const extraLength = view.getUint16(cursor + 30, true);
+        const commentLength = view.getUint16(cursor + 32, true);
+        const localOffset = view.getUint32(cursor + 42, true);
+        const name = new TextDecoder('utf-8').decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+        cursor += 46 + nameLength + extraLength + commentLength;
+        if (name.endsWith('/') || flags & 1)
+            continue;
+        if (view.getUint32(localOffset, true) !== 0x04034b50)
+            continue;
+        const localNameLength = view.getUint16(localOffset + 26, true);
+        const localExtraLength = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+        const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
+        let data;
+        if (method === 0) {
+            data = compressed;
+        } else if (method === 8) {
+            if (typeof DecompressionStream !== 'function')
+                throw new Error('zip deflate is unavailable in this browser');
+            data = new Uint8Array(await new Response(
+                new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+        } else {
+            continue;
+        }
+        entries.push({path: name, data: data});
+    }
+    return entries;
+}
+
+// `.cleo`, `.asi` and `.dll` are native x86 plugin binaries, not scripts; `.sp`/`.fp` are plugin modules some mods
+// ship (the First Person Mod, for example). They are listed in the import result so a native-only mod does not look
+// like a half-working asset mod.
+const NATIVE_MOD_FILE = /\.(asi|cleo|dll|exe|fp|sp)$/i;
+const CLEO_SCRIPT_FILE = /\.(cs|cs3|cs4)$/i;
+
+async function importModFiles(fileList)
+{
+    const files = Array.from(fileList || []);
+    let added = 0;
+    let skipped = 0;
+    const cleoSkipped = [];
+    const nativeSkipped = [];
+    const otherSkipped = [];
+    const skipName = (name) => {
+        skipped++;
+        const base = String(name || '').split('/').pop();
+        if (!base)
+            return;
+        if (CLEO_SCRIPT_FILE.test(base))
+            cleoSkipped.push(base);
+        else
+            (NATIVE_MOD_FILE.test(base) ? nativeSkipped : otherSkipped).push(base);
+    };
+    setModNote('Reading ' + files.length + ' item(s)...');
+    for (const file of files) {
+        try {
+            if (file.name.toLowerCase().endsWith('.zip')) {
+                const entries = await readZip(file);
+                for (const entry of entries) {
+                    const path = normalizeModPath(entry.path);
+                    if (!path) {
+                        skipName(entry.path);
+                        continue;
+                    }
+                    await saveMod(path, entry.data);
+                    added++;
+                }
+            } else {
+                const name = file.webkitRelativePath || file.name;
+                const path = normalizeModPath(name);
+                if (!path) {
+                    skipName(name);
+                    continue;
+                }
+                await saveMod(path, new Uint8Array(await file.arrayBuffer()));
+                added++;
+            }
+        } catch (error) {
+            setModNote('Mod error: ' + (error && error.message ? error.message : error));
+            skipped++;
+        }
+    }
+    renderMods();
+    let note = added + ' file(s) added';
+    if (skipped) {
+        const names = cleoSkipped.concat(nativeSkipped, otherSkipped);
+        const listed = names.slice(0, 8).join(', ') + (names.length > 8 ? ', +' + (names.length - 8) + ' more' : '');
+        note += '. ' + skipped + ' skipped' + (listed ? ': ' + listed : '');
+        if (cleoSkipped.length)
+            note += '. CLEO scripts are not supported in this build.';
+        if (nativeSkipped.length)
+            note += '. ASI/DLL plugins are native x86 code and cannot run in the browser.';
+        else if (!cleoSkipped.length)
+            note += '. Put loose DFF/TXD inside a matching game folder.';
+    }
+    setModNote(note.endsWith('.') ? note : note + '.');
+}
+
+function initLauncher()
+{
+    const launcher = document.getElementById('launcher');
+    if (!launcher)
+        return;
+    let saved = {};
+    try {
+        saved = JSON.parse(localStorage.getItem(LAUNCH_KEY) || '{}') || {};
+    } catch (error) {}
+    if (typeof saved.ratio === 'number' && saved.ratio >= 0 && saved.ratio < RATIOS.length)
+        ratioIndex = saved.ratio;
+    if (typeof saved.resolution === 'number' && saved.resolution >= 0 && saved.resolution < RESOLUTIONS.length)
+        resolutionIndex = saved.resolution;
+    if (saved.asset && ASSET_LABELS[saved.asset])
+        assetMode = saved.asset;
+    if (typeof saved.gps === 'boolean')
+        gpsModEnabled = saved.gps;
+    if (typeof saved.widescreen === 'boolean')
+        widescreenModEnabled = saved.widescreen;
+    if (typeof saved.vibrant === 'boolean')
+        vibrantModEnabled = saved.vibrant;
+    if (!isStatic && assetMode === 'download')
+        assetMode = 'source';
+    if (saved.source)
+        document.getElementById('launch-source-url').value = saved.source;
+    applyRatio();
+    applyAsset();
+    applyGps();
+    applyWidescreen();
+    applyVibrant();
+
+    document.getElementById('launch-play').addEventListener('click', launchGame);
+    document.getElementById('launch-ratio').addEventListener('click', () => {
+        ratioIndex = (ratioIndex + 1) % RATIOS.length;
+        applyRatio();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-res').addEventListener('click', () => {
+        resolutionIndex = (resolutionIndex + 1) % RESOLUTIONS.length;
+        applyResolution();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-assets').addEventListener('click', () => {
+        const order = isStatic ? ['stream', 'download', 'source'] : ['source', 'stream'];
+        assetMode = order[(order.indexOf(assetMode) + 1) % order.length];
+        applyAsset();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-gps').addEventListener('click', () => {
+        gpsModEnabled = !gpsModEnabled;
+        applyGps();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-widescreen').addEventListener('click', () => {
+        widescreenModEnabled = !widescreenModEnabled;
+        applyWidescreen();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-vibrant').addEventListener('click', () => {
+        vibrantModEnabled = !vibrantModEnabled;
+        applyVibrant();
+        saveLaunchSettings();
+    });
+    document.getElementById('launch-mods').addEventListener('click', () => showModsPanel(true));
+    document.getElementById('launch-mods-close').addEventListener('click', () => showModsPanel(false));
+    document.getElementById('launch-lua-docs').addEventListener('click', () => window.open('lua-api.html', '_blank', 'noopener'));
+    document.getElementById('launch-mods-clear').addEventListener('click', clearMods);
+    document.getElementById('launch-mod-lua').addEventListener('change', async (event) => {
+        const files = Array.from(event.target.files || []);
+        let added = 0;
+        for (const file of files) {
+            if (!/\.lua$/i.test(file.name))
+                continue;
+            const name = file.name.split(/[\\/]/).pop().toLowerCase();
+            if (!name)
+                continue;
+            await saveMod('moonloader/' + name, new Uint8Array(await file.arrayBuffer()));
+            added++;
+        }
+        renderMods();
+        setModNote(added + ' Lua mod(s) added to moonloader/.');
+        event.target.value = '';
+    });
+    document.getElementById('launch-mod-files').addEventListener('change', async (event) => {
+        await importModFiles(event.target.files);
+        event.target.value = '';
+    });
+    document.getElementById('launch-mod-folder').addEventListener('change', async (event) => {
+        await importModFiles(event.target.files);
+        event.target.value = '';
+    });
+    document.getElementById('launch-source-back').addEventListener('click', () => showSourcePanel(false));
+    document.getElementById('launch-source-open').addEventListener('click', () => {
+        const url = document.getElementById('launch-source-url').value.trim();
+        try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+                throw new Error('http or https only');
+            saveLaunchSettings();
+            location.href = parsed.href;
+        } catch (error) {
+            setModNote('Source address: ' + (error && error.message ? error.message : error));
+        }
+    });
+
+    modsReady = loadModFiles().catch(() => renderMods());
+    renderMods();
+}
+
+
+// ----------------------------------------------------------------------------------------------------------------
+// San Andreas start screen + cheat manager. Drives the WebAndreas worker underneath.
+// ----------------------------------------------------------------------------------------------------------------
+const SA_CHEATS = [
+    {id: 0, name: "Weapon set 1", category: "Weapons", kind: "action", code: "LXGIWYL"},
+    {id: 1, name: "Weapon set 2", category: "Weapons", kind: "action", code: "KJKSZPJ"},
+    {id: 2, name: "Weapon set 3", category: "Weapons", kind: "action", code: "UZUMYMW"},
+    {id: 3, name: "Health, armor & $250,000", category: "Player", kind: "action", code: "HESOYAM"},
+    {id: 4, name: "Wanted level +2", category: "Wanted", kind: "action", code: "OSRBLHH"},
+    {id: 5, name: "Clear wanted level", category: "Wanted", kind: "action", code: "ASNAEB"},
+    {id: 6, name: "Sunny weather", category: "Weather & Time", kind: "action", code: "AFZLLQLL"},
+    {id: 7, name: "Extra sunny weather", category: "Weather & Time", kind: "action", code: "ICIKPYH"},
+    {id: 8, name: "Cloudy weather", category: "Weather & Time", kind: "action", code: "ALNSFMZO"},
+    {id: 9, name: "Rainy weather", category: "Weather & Time", kind: "action", code: "AUIFRVQS"},
+    {id: 10, name: "Foggy weather", category: "Weather & Time", kind: "action", code: "CFVFGMJ"},
+    {id: 11, name: "Faster clock", category: "Weather & Time", kind: "toggle", code: "YSOHNUL"},
+    {id: 12, name: "Faster gameplay", category: "Weather & Time", kind: "action", code: "PPGWJHT"},
+    {id: 13, name: "Slower gameplay", category: "Weather & Time", kind: "action", code: "LIYOAAY"},
+    {id: 14, name: "Pedestrians fight with golf clubs", category: "Pedestrians", kind: "toggle", code: "AJLOJYQY"},
+    {id: 15, name: "Bounty on your head", category: "Pedestrians", kind: "toggle", code: "BAGOWPG"},
+    {id: 16, name: "Everyone armed", category: "Pedestrians", kind: "toggle", code: "FOOOXFT"},
+    {id: 17, name: "Spawn Rhino", category: "Vehicles", kind: "action", code: "AIWPRTON"},
+    {id: 18, name: "Spawn Bloodring Banger", category: "Vehicles", kind: "action", code: "CQZIJMB"},
+    {id: 19, name: "Spawn Rancher", category: "Vehicles", kind: "action", code: "JQNTDMH"},
+    {id: 20, name: "Spawn Hotring Racer A", category: "Vehicles", kind: "action", code: "PDNEJOH"},
+    {id: 21, name: "Spawn Hotring Racer B", category: "Vehicles", kind: "action", code: "VPJTQWV"},
+    {id: 22, name: "Spawn Romero", category: "Vehicles", kind: "action", code: "AQTBCODX"},
+    {id: 23, name: "Spawn Stretch", category: "Vehicles", kind: "action", code: "KRIJEBR"},
+    {id: 24, name: "Spawn Trashmaster", category: "Vehicles", kind: "action", code: "UBHYZHQ"},
+    {id: 25, name: "Spawn Caddy", category: "Vehicles", kind: "action", code: "RZHSUEW"},
+    {id: 26, name: "Blow up all cars", category: "Vehicles", kind: "action", code: "CPKTNWT"},
+    {id: 27, name: "Invisible cars", category: "Traffic", kind: "toggle", code: "XICWMD"},
+    {id: 28, name: "Perfect handling", category: "Traffic", kind: "toggle", code: "PGGOMOY"},
+    {id: 29, name: "Commit suicide", category: "Player", kind: "action", code: "SZCMAWO"},
+    {id: 30, name: "Always green lights", category: "Traffic", kind: "toggle", code: "ZEIIVG"},
+    {id: 31, name: "Aggressive drivers", category: "Traffic", kind: "toggle", code: "YLTEICZ"},
+    {id: 32, name: "Pink traffic", category: "Traffic", kind: "toggle", code: "LLQPFBN"},
+    {id: 33, name: "Black traffic", category: "Traffic", kind: "toggle", code: "IOWDLAC"},
+    {id: 34, name: "Cars drive on water", category: "Traffic", kind: "disabled", code: ""},
+    {id: 35, name: "Flying boats", category: "Traffic", kind: "toggle", code: "AFSNMSMW"},
+    {id: 36, name: "Maximum fat", category: "Player", kind: "action", code: "BTCDBCB"},
+    {id: 37, name: "Maximum muscle", category: "Player", kind: "action", code: "JYSDSOD"},
+    {id: 38, name: "Skinny CJ", category: "Player", kind: "action", code: "KVGYZQK"},
+    {id: 39, name: "Elvis everywhere", category: "Pedestrians", kind: "toggle", code: "ASBHGRB"},
+    {id: 40, name: "Pedestrians attack with rockets", category: "Pedestrians", kind: "toggle", code: "BGLUAWML"},
+    {id: 41, name: "Beach party", category: "Pedestrians", kind: "toggle", code: "CIKGCGX"},
+    {id: 42, name: "Gang members everywhere", category: "Pedestrians", kind: "toggle", code: "MROEMZH"},
+    {id: 43, name: "Gangs control the streets", category: "Pedestrians", kind: "toggle", code: "BIFBUZZ"},
+    {id: 44, name: "Ninja theme", category: "Pedestrians", kind: "toggle", code: "AFPHULTL"},
+    {id: 45, name: "Prostitute magnet", category: "Pedestrians", kind: "toggle", code: "BEKKNQV"},
+    {id: 46, name: "Cheap traffic", category: "Traffic", kind: "toggle", code: "BGKGTJH"},
+    {id: 47, name: "Fast traffic", category: "Traffic", kind: "toggle", code: "GUSNHDE"},
+    {id: 48, name: "Flying cars", category: "Traffic", kind: "toggle", code: "RIPAZHA"},
+    {id: 49, name: "Huge bicycle jumps", category: "Player", kind: "toggle", code: "JHJOECW"},
+    {id: 50, name: "Spawn Hydra", category: "Vehicles", kind: "action", code: "JUMPJET"},
+    {id: 51, name: "Spawn Vortex", category: "Vehicles", kind: "action", code: "KGGGDKP"},
+    {id: 52, name: "Smash 'n Boom", category: "Vehicles", kind: "toggle", code: "JCNRUAD"},
+    {id: 53, name: "All cars have nitro", category: "Traffic", kind: "toggle", code: "COXEFGU"},
+    {id: 54, name: "Cars float away when hit", category: "Traffic", kind: "toggle", code: "BSXSGGC"},
+    {id: 55, name: "Always midnight", category: "Weather & Time", kind: "toggle", code: "XJVSNAJ"},
+    {id: 56, name: "Dusk / orange sky", category: "Weather & Time", kind: "toggle", code: "OFVIAC"},
+    {id: 57, name: "Thunderstorm", category: "Weather & Time", kind: "action", code: "MGHXYRM"},
+    {id: 58, name: "Sandstorm", category: "Weather & Time", kind: "action", code: "CWJXUOC"},
+    {id: 59, name: "Unused cheat slot", category: "Other", kind: "disabled", code: ""},
+    {id: 60, name: "Mega jump", category: "Player", kind: "toggle", code: "LFGMHAL"},
+    {id: 61, name: "Infinite health", category: "Player", kind: "toggle", code: "BAGUVIX"},
+    {id: 62, name: "Infinite oxygen", category: "Player", kind: "toggle", code: "CVWKXAM"},
+    {id: 63, name: "Give parachute", category: "Player", kind: "action", code: "AIYPWZQP"},
+    {id: 64, name: "Give jetpack", category: "Player", kind: "action", code: "YECGAA"},
+    {id: 65, name: "No wanted level", category: "Wanted", kind: "toggle", code: "AEZAKMI"},
+    {id: 66, name: "Six wanted stars", category: "Wanted", kind: "action", code: "LJSPQK"},
+    {id: 67, name: "Mega punch", category: "Player", kind: "toggle", code: "IAVENJQ"},
+    {id: 68, name: "Never hungry", category: "Player", kind: "toggle", code: "AEDUWNV"},
+    {id: 69, name: "Riot mode", category: "Pedestrians", kind: "toggle", code: "IOJUFZN"},
+    {id: 70, name: "Funhouse theme", category: "Pedestrians", kind: "toggle", code: "PRIEBJ"},
+    {id: 71, name: "Adrenaline mode", category: "Player", kind: "toggle", code: "MUNASEF"},
+    {id: 72, name: "Infinite ammo", category: "Weapons", kind: "toggle", code: "WANRLTW"},
+    {id: 73, name: "Aim while driving", category: "Weapons", kind: "toggle", code: "OUIQDMW"},
+    {id: 74, name: "Reduced traffic", category: "Traffic", kind: "toggle", code: "THGLOJ"},
+    {id: 75, name: "Countryside traffic", category: "Traffic", kind: "toggle", code: "FVTMNBZ"},
+    {id: 76, name: "Recruit anyone to your gang", category: "Pedestrians", kind: "toggle", code: "SJMAHPE"},
+    {id: 77, name: "No one can stop us", category: "Pedestrians", kind: "toggle", code: "BMTPWHR"},
+    {id: 78, name: "Rocket mayhem", category: "Pedestrians", kind: "toggle", code: "ZSOXFSQ"},
+    {id: 79, name: "Maximum respect", category: "Player", kind: "toggle", code: "OGXSDAG"},
+    {id: 80, name: "Maximum sex appeal", category: "Player", kind: "toggle", code: "EHIBXQS"},
+    {id: 81, name: "Maximum stamina", category: "Player", kind: "action", code: "VKYPQCF"},
+    {id: 82, name: "Hitman weapon skills", category: "Weapons", kind: "action", code: "NCSGDAG"},
+    {id: 83, name: "Maximum driving skills", category: "Player", kind: "action", code: "VQIMAHA"},
+    {id: 84, name: "Spawn Hunter", category: "Vehicles", kind: "action", code: "OHDUDE"},
+    {id: 85, name: "Spawn Quad", category: "Vehicles", kind: "action", code: "AKJJYGLC"},
+    {id: 86, name: "Spawn Tanker truck", category: "Vehicles", kind: "action", code: "AMOMHRER"},
+    {id: 87, name: "Spawn Dozer", category: "Vehicles", kind: "action", code: "EEGCYXT"},
+    {id: 88, name: "Spawn Stunt Plane", category: "Vehicles", kind: "action", code: "URKQSRK"},
+    {id: 89, name: "Spawn Monster truck", category: "Vehicles", kind: "action", code: "AGBDLCID"},
+    {id: 90, name: "Prostitutes pay you", category: "Other", kind: "disabled", code: ""},
+    {id: 91, name: "All taxis have nitro", category: "Traffic", kind: "disabled", code: ""}
+];
+const SA_RES_CHOICES = {'640x480': '640x480', '800x600': '800x600', '960x540': '960x540', '1280x720': '1280x720'};
+let saStarted = false;
+let saFirstFrame = false;
+let saPointerLockWanted = false;
+let saCursorVisible = true;
+let saCheatsEnabled = false;
+let saCheatPanelOpen = false;
+let saCheatBindingIndex = null;
+let saCheatBinds = {};
+let saCheatToggles = {};
+let saAppliedToggles = {};
+let saCheatQueue = [];
+let saCheatTyping = false;
+let saCheatRestorePointerLock = false;
+let saFrameLimit = 0;
+let saLastPresentAt = 0;
+let saAudioGain = null;
+let saAudioVolume = 80;
+let saAudioMuted = false;
+let saStarting = false;
+
+window.__saInputActive = false;
+
+function saNumber(value, fallback) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+}
+function saIsTypingTarget(target) {
+    return !!(target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
+}
+function saStartInWorld() {
+    const box = document.getElementById('inworld');
+    return !box || box.checked;
+}
+function saSetHint(text) {
+    const node = document.getElementById('cheats-hint');
+    if (node) node.textContent = text;
+}
+function saDefaultHint() {
+    if (!saStarted || !saFirstFrame) return 'Cheats become available after the game starts.';
+    if (!saGameplayActive()) return 'Cheats work while you are playing (not while paused or in the game menus).';
+    return 'Click ON/OFF to toggle, USE for one-time cheats, or bind a key.';
+}
+function saUpdateHint() {
+    if (saCheatTyping || !saCheatPanelOpen) return;
+    if (saCheatQueue.length && !saGameplayActive()) saSetHint('Queued. Cheats run when you are in control of CJ.');
+    else saSetHint(saDefaultHint());
+}
+function saGameplayActive() {
+    return saStarted && saFirstFrame && saPointerLockWanted;
+}
+function saUpdateCheatButton() {
+    const button = document.getElementById('cheats-button');
+    if (!button) return;
+    button.hidden = !(saCheatsEnabled && saStarted && saFirstFrame);
+}
+function saOnFirstFrame() {
+    saFirstFrame = true;
+    saUpdateCheatButton();
+    saUpdateHint();
+}
+function saOnPointerLock(lock) {
+    saPointerLockWanted = !!lock;
+    saUpdateCheatButton();
+    saUpdateHint();
+    if (saPointerLockWanted && saFirstFrame) saFlushToggles();
+    saSendNextCheat();
+}
+function saOnCursor(show) {
+    saCursorVisible = !!show;
+    saUpdateHint();
+}
+
+// ---- audio volume / mute ----
+function saUpdateAudioStatus() {
+    const label = document.getElementById('audio');
+    const button = document.getElementById('mute');
+    if (button) button.textContent = saAudioMuted ? 'unmute' : 'mute';
+    if (!label) return;
+    const running = !!(typeof audioContext !== 'undefined' && audioContext && audioContext.state === 'running' &&
+        typeof soundOn !== 'undefined' && soundOn);
+    label.textContent = 'Audio: ' + (running ? 'on' : 'off');
+    label.className = running ? 'on' : 'off';
+}
+function saApplyVolume() {
+    if (saAudioGain) saAudioGain.gain.value = saAudioMuted ? 0 : Math.pow(saAudioVolume / 100, 2);
+    saUpdateAudioStatus();
+}
+
+// ---- cheat typing: the engine reads the normal keyboard, so send real key events ----
+function saTypeCheat(code, done) {
+    const keys = [];
+    for (const ch of code) keys.push('Key' + ch.toUpperCase());
+    let at = 0;
+    function next() {
+        if (at >= keys.length) { setTimeout(done, 140); return; }
+        const codeName = keys[at++];
+        const key = codeName.slice(3).toLowerCase();
+        window.dispatchEvent(new KeyboardEvent('keydown', {code: codeName, key: key}));
+        setTimeout(() => {
+            window.dispatchEvent(new KeyboardEvent('keyup', {code: codeName, key: key}));
+            setTimeout(next, 35);
+        }, 45);
+    }
+    next();
+}
+function saQueueCheats(indices) {
+    for (const i of indices) {
+        if (Number.isInteger(i) && SA_CHEATS[i] && SA_CHEATS[i].code) saCheatQueue.push(i);
+    }
+    saSendNextCheat();
+}
+function saFlushToggles() {
+    const pending = [];
+    for (const item of SA_CHEATS) {
+        if (item.kind !== 'toggle' || !item.code) continue;
+        const want = !!saCheatToggles[item.id];
+        const have = !!saAppliedToggles[item.id];
+        if (want !== have) pending.push(item.id);
+    }
+    if (pending.length) saQueueCheats(pending);
+}
+function saSendNextCheat() {
+    if (saCheatTyping || !saCheatQueue.length) return;
+    if (!saGameplayActive()) { saUpdateHint(); return; }
+    const index = saCheatQueue.shift();
+    const item = SA_CHEATS[index];
+    if (!item || !item.code) { setTimeout(saSendNextCheat, 20); return; }
+    saCheatTyping = true;
+    saSetHint('Typing code: ' + item.name + '…');
+    renderCheats();
+    saTypeCheat(item.code, () => {
+        saCheatTyping = false;
+        if (item.kind === 'toggle') saAppliedToggles[index] = !!saCheatToggles[index];
+        saSetHint('Cheat sent: ' + item.name + '.');
+        renderCheats();
+        setTimeout(saSendNextCheat, 220);
+    });
+}
+function saBoundCheatFor(code) {
+    for (const id of Object.keys(saCheatBinds)) {
+        if (saCheatBinds[id] === code) return Number(id);
+    }
+    return -1;
+}
+function saSaveCheatBinds() {
+    try { localStorage.setItem('saGameCheatBinds', JSON.stringify(saCheatBinds)); } catch (error) {}
+}
+function saCheatKeyLabel(code) {
+    if (!code) return 'BIND';
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    return ({Space: 'SPACE', ShiftLeft: 'L-SHIFT', ShiftRight: 'R-SHIFT', ControlLeft: 'L-CTRL',
+        ControlRight: 'R-CTRL', AltLeft: 'L-ALT', AltRight: 'R-ALT', ArrowUp: '↑', ArrowDown: '↓',
+        ArrowLeft: '←', ArrowRight: '→', Enter: 'ENTER', Backspace: 'BACKSPACE', NumpadEnter: 'NUM ENTER',
+        Escape: 'ESC'})[code] || code.replace('Numpad', 'NUM ');
+}
+function renderCheats() {
+    const list = document.getElementById('cheats-list');
+    if (!list) return;
+    const searchNode = document.getElementById('cheat-search');
+    const categoryNode = document.getElementById('cheat-category');
+    const query = (searchNode ? searchNode.value : '').trim().toLowerCase();
+    const category = categoryNode ? categoryNode.value : 'all';
+    list.replaceChildren();
+    let lastCategory = '';
+    for (const item of SA_CHEATS) {
+        if (category !== 'all' && item.category !== category) continue;
+        if (query && !(item.name + ' ' + item.category).toLowerCase().includes(query)) continue;
+        if (item.category !== lastCategory) {
+            const heading = document.createElement('div');
+            heading.className = 'cheat-group';
+            heading.textContent = item.category;
+            list.appendChild(heading);
+            lastCategory = item.category;
+        }
+        const row = document.createElement('div');
+        row.className = 'cheat-row';
+        const name = document.createElement('div');
+        name.className = 'cheat-row-name';
+        name.textContent = item.name;
+        const note = document.createElement('span');
+        note.className = 'cheat-row-note';
+        note.textContent = item.kind === 'toggle' ? 'Toggle' : item.kind === 'disabled' ? 'Not available' : 'One-time';
+        name.appendChild(note);
+        row.appendChild(name);
+
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.className = 'cheat-action';
+        if (item.kind === 'toggle') {
+            const isOn = !!saCheatToggles[item.id];
+            action.textContent = isOn ? 'ON' : 'OFF';
+            action.setAttribute('aria-pressed', String(isOn));
+            if (isOn) action.classList.add('is-on');
+        } else if (item.kind === 'disabled') {
+            action.textContent = '—';
+            action.disabled = true;
+        } else {
+            action.textContent = 'USE';
+        }
+        if (item.kind === 'disabled') action.disabled = true;
+        action.addEventListener('click', () => {
+            if (item.kind === 'disabled') return;
+            if (item.kind === 'toggle') {
+                if (saCheatToggles[item.id]) delete saCheatToggles[item.id];
+                else saCheatToggles[item.id] = true;
+                renderCheats();
+                if (saGameplayActive()) {
+                    saQueueCheats([item.id]);
+                    saSetHint((saCheatToggles[item.id] ? 'Turning on: ' : 'Turning off: ') + item.name + '…');
+                } else {
+                    saSetHint('Selected. It will be applied when you are in control of CJ.');
+                }
+                return;
+            }
+            saQueueCheats([item.id]);
+            saSetHint(saGameplayActive() ? 'Typing code: ' + item.name + '…'
+                : 'Queued. It will run when you are in control of CJ.');
+            renderCheats();
+        });
+        row.appendChild(action);
+
+        const bind = document.createElement('button');
+        bind.type = 'button';
+        bind.className = 'cheat-bind' + (saCheatBindingIndex === item.id ? ' is-waiting' : '');
+        bind.textContent = saCheatBindingIndex === item.id ? 'PRESS KEY' : saCheatKeyLabel(saCheatBinds[item.id]);
+        bind.title = saCheatBinds[item.id] ? 'Change key binding (' + saCheatKeyLabel(saCheatBinds[item.id]) + ')'
+            : 'Assign a key';
+        bind.addEventListener('click', () => {
+            saCheatBindingIndex = item.id;
+            saSetHint('Press a key for "' + item.name + '". Esc cancels.');
+            renderCheats();
+        });
+        row.appendChild(bind);
+
+        if (saCheatBinds[item.id]) {
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'cheat-unbind';
+            clear.textContent = '×';
+            clear.title = 'Remove key binding';
+            clear.addEventListener('click', () => {
+                delete saCheatBinds[item.id];
+                saSaveCheatBinds();
+                renderCheats();
+            });
+            row.appendChild(clear);
+        }
+        list.appendChild(row);
+    }
+    if (!list.children.length) {
+        const empty = document.createElement('div');
+        empty.className = 'cheat-group';
+        empty.textContent = 'No matching cheats';
+        list.appendChild(empty);
+    }
+}
+function saOpenCheatPanel(open) {
+    const panel = document.getElementById('cheats-panel');
+    if (!panel) return;
+    const wasOpen = saCheatPanelOpen;
+    saCheatPanelOpen = !!open;
+    panel.hidden = !saCheatPanelOpen;
+    if (saCheatPanelOpen) {
+        saCheatRestorePointerLock = saGameplayActive();
+        if (document.pointerLockElement === screen) {
+            try { document.exitPointerLock(); } catch (error) {}
+        }
+        saCheatBindingIndex = null;
+        saSetHint(saCheatQueue.length && !saGameplayActive()
+            ? 'Queued. Cheats run when you are in control of CJ.' : saDefaultHint());
+        renderCheats();
+        const search = document.getElementById('cheat-search');
+        if (search) search.blur();
+    } else {
+        saCheatBindingIndex = null;
+        saSetHint(saDefaultHint());
+        if (wasOpen && saCheatRestorePointerLock) {
+            saCheatRestorePointerLock = false;
+            tryPointerLock();
+        }
+    }
+}
+
+// ---- keyboard hooks called from the page's own listeners ----
+function saKeyDown(event) {
+    if (!window.__saInputActive) return true;
+    if (saCheatBindingIndex !== null) {
+        if (saIsTypingTarget(event.target) && event.code !== 'Escape') return false;
+        event.preventDefault();
+        if (event.code === 'Escape') {
+            saCheatBindingIndex = null;
+            saSetHint('Binding cancelled.');
+            renderCheats();
+            return true;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey || event.code === 'Tab' || !event.code) return true;
+        for (const id of Object.keys(saCheatBinds)) {
+            if (saCheatBinds[id] === event.code) delete saCheatBinds[id];
+        }
+        saCheatBinds[saCheatBindingIndex] = event.code;
+        saCheatBindingIndex = null;
+        saSaveCheatBinds();
+        saSetHint('Key binding saved on this device.');
+        renderCheats();
+        return true;
+    }
+    if (saCheatPanelOpen && event.code === 'Escape' && !saIsTypingTarget(event.target)) {
+        event.preventDefault();
+        saOpenCheatPanel(false);
+        return true;
+    }
+    if (saIsTypingTarget(event.target)) return false;
+    if (saCheatsEnabled && saGameplayActive()) {
+        const bound = saBoundCheatFor(event.code);
+        if (bound >= 0) {
+            event.preventDefault();
+            saQueueCheats([bound]);
+            return true;
+        }
+    }
+    return false;
+}
+function saKeyUp(event) {
+    if (!window.__saInputActive) return true;
+    if (saCheatBindingIndex !== null) { event.preventDefault(); return true; }
+    if (saIsTypingTarget(event.target)) return false;
+    if (saCheatsEnabled && saGameplayActive() && saBoundCheatFor(event.code) >= 0) {
+        event.preventDefault();
+        return true;
+    }
+    return false;
+}
+
+// ---- starting the engine ----
+async function startGameNow(options) {
+    if (saStarting) return;
+    saStarting = true;
+    const auto = !!(options && options.auto);
+    try {
+        const resSelect = document.getElementById('render-res');
+        let chosen = resSelect ? resSelect.value : '800x600';
+        if (!SA_RES_CHOICES[chosen]) chosen = '800x600';
+        launchRes = chosen;
+        const startScreen = document.getElementById('start-screen');
+        if (startScreen) startScreen.hidden = true;
+        document.body.classList.remove('start-screen-active');
+        document.body.classList.add('game', 'game-started');
+        document.body.classList.toggle('show-log', !!(document.getElementById('show-console') &&
+            document.getElementById('show-console').checked));
+        if (!auto) {
+            try {
+                sessionStorage.setItem('saGameAutostart', '1');
+                sessionStorage.setItem('saGameCheatsOn', saCheatsEnabled ? '1' : '0');
+                const toggleState = {};
+                for (const id of Object.keys(saCheatToggles)) toggleState[id] = true;
+                sessionStorage.setItem('saGameToggles', JSON.stringify(toggleState));
+            } catch (error) {}
+        }
+        // clear any input recorded before the engine existed
+        Atomics.store(inputHeader, 0, 0);
+        Atomics.store(inputHeader, 1, 0);
+        window.__saInputActive = true;
+        saStarted = true;
+        saPointerLockWanted = false;
+        saFirstFrame = false;
+        saApplyVolume();
+        saUpdateCheatButton();
+        if (window.startAfterPreload) await window.startAfterPreload();
+        else await start();
+    } catch (error) {
+        add('start: ' + (error && error.message ? error.message : error));
+        saStarting = false;
+        if (window.hideLoading) window.hideLoading();
+        document.body.classList.add('show-log');
+        const box = document.getElementById('show-console');
+        if (box) box.checked = true;
+    }
+}
+
+function initStartScreen() {
+    saAudioVolume = saNumber(localStorage.getItem('saGameVolume'), 80);
+    saAudioVolume = Math.max(0, Math.min(100, saAudioVolume));
+    try { saAudioMuted = localStorage.getItem('saGameMuted') === '1'; } catch (error) {}
+    try {
+        const savedBinds = JSON.parse(localStorage.getItem('saGameCheatBinds') || '{}');
+        if (savedBinds && typeof savedBinds === 'object' && !Array.isArray(savedBinds)) {
+            for (const id of Object.keys(savedBinds)) {
+                const n = Number(id);
+                const code = savedBinds[id];
+                if (SA_CHEATS[n] && typeof code === 'string' && code.length < 40) saCheatBinds[n] = code;
+            }
+        }
+    } catch (error) {}
+
+    const inworld = document.getElementById('inworld');
+    if (inworld && query.get('inworld') === '0') inworld.checked = false;
+
+    const resSelect = document.getElementById('render-res');
+    if (resSelect) {
+        try {
+            const savedRes = localStorage.getItem('saGameRenderRes');
+            if (savedRes && SA_RES_CHOICES[savedRes]) resSelect.value = savedRes;
+        } catch (error) {}
+        resSelect.addEventListener('change', () => {
+            try { localStorage.setItem('saGameRenderRes', resSelect.value); } catch (error) {}
+        });
+    }
+    const frameSelect = document.getElementById('frame-limit');
+    if (frameSelect) {
+        try {
+            const savedLimit = localStorage.getItem('saGameFrameLimit');
+            if (['0', '30', '45', '60'].includes(savedLimit)) frameSelect.value = savedLimit;
+        } catch (error) {}
+        saFrameLimit = Number(frameSelect.value) || 0;
+        frameSelect.addEventListener('change', () => {
+            saFrameLimit = Number(frameSelect.value) || 0;
+            saLastPresentAt = 0;
+            try { localStorage.setItem('saGameFrameLimit', frameSelect.value); } catch (error) {}
+        });
+    }
+    const vol = document.getElementById('vol');
+    if (vol) {
+        vol.value = String(saAudioVolume);
+        vol.addEventListener('input', () => {
+            saAudioVolume = Math.max(0, Math.min(100, Number(vol.value) || 0));
+            try { localStorage.setItem('saGameVolume', String(saAudioVolume)); } catch (error) {}
+            saApplyVolume();
+        });
+        vol.addEventListener('change', () => vol.blur());
+    }
+    const mute = document.getElementById('mute');
+    if (mute) {
+        mute.addEventListener('click', () => {
+            saAudioMuted = !saAudioMuted;
+            try { localStorage.setItem('saGameMuted', saAudioMuted ? '1' : '0'); } catch (error) {}
+            saApplyVolume();
+        });
+    }
+    saApplyVolume();
+
+    const consoleBox = document.getElementById('show-console');
+    if (consoleBox) {
+        try { consoleBox.checked = localStorage.getItem('saGameShowLog') === '1'; } catch (error) {}
+        consoleBox.addEventListener('change', () => {
+            document.body.classList.toggle('show-log', consoleBox.checked);
+            try { localStorage.setItem('saGameShowLog', consoleBox.checked ? '1' : '0'); } catch (error) {}
+        });
+    }
+
+    const enable = document.getElementById('cheats-enable-button');
+    if (enable) {
+        enable.addEventListener('click', () => {
+            saCheatsEnabled = !saCheatsEnabled;
+            enable.textContent = saCheatsEnabled ? 'CHEATS ENABLED' : 'ENABLE CHEATS';
+            enable.classList.toggle('is-enabled', saCheatsEnabled);
+            enable.setAttribute('aria-pressed', String(saCheatsEnabled));
+            saUpdateCheatButton();
+        });
+    }
+    const cheatButton = document.getElementById('cheats-button');
+    if (cheatButton) cheatButton.addEventListener('click', () => saOpenCheatPanel(!saCheatPanelOpen));
+    const closeButton = document.getElementById('cheats-close');
+    if (closeButton) closeButton.addEventListener('click', () => saOpenCheatPanel(false));
+    const search = document.getElementById('cheat-search');
+    if (search) search.addEventListener('input', renderCheats);
+    const category = document.getElementById('cheat-category');
+    if (category) category.addEventListener('change', renderCheats);
+    const play = document.getElementById('start-game');
+    if (play) play.addEventListener('click', () => startGameNow({auto: false}));
+
+    renderCheats();
+    saUpdateCheatButton();
+    setInterval(saUpdateAudioStatus, 1000);
+}
+
+// restored after the service-worker reload on a first visit
+try {
+    if (sessionStorage.getItem('saGameAutostart') === '1') {
+        if (sessionStorage.getItem('saGameCheatsOn') === '1') saCheatsEnabled = true;
+        const toggleState = JSON.parse(sessionStorage.getItem('saGameToggles') || '{}');
+        if (toggleState && typeof toggleState === 'object') {
+            for (const id of Object.keys(toggleState)) {
+                if (toggleState[id] && SA_CHEATS[Number(id)]) saCheatToggles[Number(id)] = true;
+            }
+        }
+    }
+} catch (error) {}
+
+window.start = start;
+let saResume = false;
+try { saResume = sessionStorage.getItem('saGameAutostart') === '1'; } catch (error) {}
+if (skipLauncher || saResume) {
+    try {
+        sessionStorage.removeItem('saGameAutostart');
+        sessionStorage.removeItem('saGameCheatsOn');
+        sessionStorage.removeItem('saGameToggles');
+    } catch (error) {}
+    startGameNow({auto: true});
+} else {
+    initStartScreen();
+}
+</script>
+</body>
+</html>

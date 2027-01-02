@@ -21,7 +21,9 @@ const __waGta = (() => {
     'https://ghp.hummingbird.rf.gd/wa/',
     'https://cdn.jsdelivr.net/gh/hummingbird-9/hummingbird-9.github.io@main/wa/',
   ];
-  const ASSET_TAG = 'wa-20270101a';
+  const ASSET_TAG = 'wa-20270102a';
+  const CHUNK_TAG = 'wa-20270101a';
+  const ASSET_ALIASES = { 'index.html': 'start.html', 'sw.js': 'sw-fixed.js' };
   const CHUNK = 1048576;
   const PART = 16777216;
   const WASM_NAME = '__gta_sa.wasm__';
@@ -97,7 +99,7 @@ const __waGta = (() => {
     return SELF + '/__wa-gta-data/' + encodeURIComponent(url);
   }
   function chunkKey(index) {
-    return SELF + '/__wa-gta-chunk/' + ASSET_TAG + '/' + index;
+    return SELF + '/__wa-gta-chunk/' + CHUNK_TAG + '/' + index;
   }
   async function cacheMatch(key) {
     if (!cache) return null;
@@ -415,6 +417,27 @@ const __waGta = (() => {
     }
     return new Response(out, { status: 200, headers });
   }
+  // The engine glue is served with three small fixes: quiet the heap-resize debug spam, ignore the
+  // blend equations WebGL rejects instead of flooding the console, and skip the invalid
+  // getInternalformatParameter pname that WebGL warns about.
+  function patchGtaJs(bytes) {
+    let text = new TextDecoder('utf-8').decode(bytes);
+    let changed = false;
+    const swap = (from, to) => {
+      if (text.indexOf(from) >= 0) { text = text.split(from).join(to); changed = true; }
+    };
+    swap('var runtimeDebug = true;', 'var runtimeDebug = false;');
+    swap('var _emscripten_glBlendEquation = x0 => GLctx.blendEquation(x0);',
+         'var __waBlendOk = m => (m === 0x8006 || m === 0x800A || m === 0x800B || m === 0x8007 || m === 0x8008);\n' +
+         'var _emscripten_glBlendEquation = x0 => { if (__waBlendOk(x0)) GLctx.blendEquation(x0); };');
+    swap('var _emscripten_glBlendEquationSeparate = (x0, x1) => GLctx.blendEquationSeparate(x0, x1);',
+         'var _emscripten_glBlendEquationSeparate = (x0, x1) => { if (__waBlendOk(x0) && __waBlendOk(x1)) GLctx.blendEquationSeparate(x0, x1); };');
+    swap('  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);',
+         '  if ((pname !== 0x80A9 && pname !== 0x9380) || (target !== 0x0DE1 && target !== 0x806F && target !== 0x8C1A && target !== 0x8513 && target !== 0x8D41 && target !== 0x9009)) { GL.recordError(GL_INVALID_ENUM); return; }\n' +
+         '  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);');
+    if (!changed) return bytes;
+    return new TextEncoder().encode(text);
+  }
   async function serveAsset(env, path, ctx) {
     const ext = (path.match(/\.([A-Za-z0-9]+)$/) || ['', ''])[1].toLowerCase();
     const type = ASSET_TYPES[ext] || 'application/octet-stream';
@@ -422,7 +445,8 @@ const __waGta = (() => {
       'content-type': type,
       'cache-control': path === 'index.html' ? 'no-cache' : 'public, max-age=3600',
     };
-    const key = SELF + '/__wa-gta-asset/' + ASSET_TAG + '/' + encodePath(path);
+    const source = ASSET_ALIASES[path] || path;
+    const key = SELF + '/__wa-gta-asset/' + ASSET_TAG + '/' + encodePath(source);
     const hit = await cacheMatch(key);
     if (hit) {
       try {
@@ -434,22 +458,25 @@ const __waGta = (() => {
     for (let round = 0; round < 2 && !res; round++) {
       for (const base of MIRRORS) {
         try {
-          const r = await fetch(base + encodePath(path), { headers: { accept: '*/*' } });
+          const r = await fetch(base + encodePath(source), { headers: { accept: '*/*' } });
           if (r.ok) { res = r; break; }
           lastStatus = r.status;
-          lastErr = new Error('mirror HTTP ' + r.status + ' for ' + path);
+          lastErr = new Error('mirror HTTP ' + r.status + ' for ' + source);
         } catch (e) { lastErr = e; }
       }
       if (!res && lastStatus !== 404) await sleep(200);
     }
     if (!res) {
       if (lastStatus === 404) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-      throw lastErr || new Error('mirror failed for ' + path);
+      throw lastErr || new Error('mirror failed for ' + source);
     }
-    const buf = await res.arrayBuffer();
+    let buf = await res.arrayBuffer();
+    if (source === 'gta_sa.js') {
+      try { buf = patchGtaJs(new Uint8Array(buf)).buffer; } catch {}
+    }
     if (cache) {
       try {
-        const cached = new Response(buf.slice(), {
+        const cached = new Response(buf.slice(0), {
           status: 200,
           headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' },
         });
