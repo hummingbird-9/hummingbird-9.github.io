@@ -1,0 +1,28 @@
+name: fix-asset-cachebust
+on: push
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          python3 - <<'PY'
+          p = 'worker/cdn-pt5.worker.js'
+          s = open(p, encoding='utf-8').read()
+          old1 = "const r = await fetch(base + encodePath(source), { headers: { accept: '*/*' } });"
+          new1 = "const r = await fetch(base + encodePath(source) + '?v=' + ASSET_TAG, { headers: { accept: '*/*' } });"
+          old2 = "const ASSET_TAG = 'wa-20270102c';"
+          new2 = "const ASSET_TAG = 'wa-20270102d';"
+          assert old1 in s and old2 in s
+          s = s.replace(old1, new1).replace(old2, new2)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          git rm -q .github/workflows/fix-asset-cachebust.yml
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add worker/cdn-pt5.worker.js
+          git diff --cached --quiet || git commit -m "Version mirror asset URLs by asset tag so GitHub raw cache cannot serve stale pages; tag wa-20270102d"
+          git push origin HEAD:main
