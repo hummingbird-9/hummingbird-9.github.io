@@ -1613,9 +1613,13 @@
     return /\/Morrowind(?:\/|$|\?)/i.test(url) || /\/Morrowind\//i.test(decodeSegment(url));
   }
 
+  function isGtaUrl(url) {
+    return /\/GTA-San-Andreas(?:\/|$|\?)/i.test(url) || /\/GTA-San-Andreas\//i.test(decodeSegment(url));
+  }
+
   function prepareFrame(frame, rawUrl) {
     var target = String(rawUrl);
-    if (isCrossOriginHttpUrl(target) && !isMorrowindUrl(target)) {
+    if (isCrossOriginHttpUrl(target) && !isMorrowindUrl(target) && !isGtaUrl(target)) {
       frame.setAttribute('sandbox', SANDBOX);
     }
     return target;
@@ -2557,7 +2561,8 @@
     }
 
     function needsIsolation(game) {
-      return !!(game && game.folder === 'Morrowind');
+      // Both run with SharedArrayBuffer inside the game viewer, so games.html must be cross-origin isolated.
+      return !!(game && (game.folder === 'Morrowind' || game.folder === 'GTA-San-Andreas'));
     }
 
     function setCredentiallessFor(frame, url, game) {
@@ -2658,7 +2663,7 @@
         ? requestedFile
         : (game.htmlFiles[0] || 'index.html');
 
-      // Morrowind needs SharedArrayBuffer, but other CDN games must load without the
+      // Morrowind and GTA San Andreas (WebAndreas) need SharedArrayBuffer, but other CDN games must load without the
       // isolated page so their browser storage is not temporary.
       if (needsIsolation(game) !== window.crossOriginIsolated) {
         navigateForIsolation(game, requestedHtml);
@@ -2734,7 +2739,7 @@
       doc.body.replaceChildren();
       const frame = doc.createElement('iframe');
       frame.title = game.title;
-      frame.allow = 'autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
+      frame.allow = 'cross-origin-isolated; autoplay; fullscreen; gamepad; hid; clipboard-read; clipboard-write';
       frame.setAttribute('allowfullscreen', '');
       let popupIsolated = false;
       try { popupIsolated = !!popup.crossOriginIsolated; } catch (_) {}
@@ -2952,7 +2957,7 @@
   })();
   </script>
   <script>
-    // Morrowind runs with SharedArrayBuffer inside the game viewer, so games.html must be cross-origin isolated.
+    // Morrowind and GTA San Andreas (WebAndreas) run with SharedArrayBuffer inside the game viewer, so games.html must be cross-origin isolated.
     // offline-sw.js adds COOP/COEP headers to games.html navigations and also serves offline copies.
     (function () {
       if (!window.isSecureContext || !('serviceWorker' in navigator)) return;

@@ -6,9 +6,9 @@ const DB_NAME = 'hummingbird-offline-games';
 const DB_VERSION = 1;
 const GAME_STORE = 'games';
 const FILE_STORE = 'files';
-const SHELL_CACHE = 'hummingbird-offline-shell-v20270101-inline-games-2';
+const SHELL_CACHE = 'hummingbird-offline-shell-v20270102-gta-coi';
 const ISOLATED_PATHS = new Set(['/games.html', '/games', '/games/']);
-const ISOLATED_GAME_FOLDER = 'Morrowind';
+const ISOLATED_GAME_FOLDERS = new Set(['Morrowind', 'GTA-San-Andreas']);
 const SHELL_PATHS = [
   '/games.html',
   '/global-utils.js',
@@ -387,7 +387,7 @@ function shouldIsolateUrl(url) {
   if (!ISOLATED_PATHS.has(url.pathname)) return false;
   let game = '';
   try { game = url.searchParams.get('game') || ''; } catch (_) {}
-  return game === ISOLATED_GAME_FOLDER;
+  return ISOLATED_GAME_FOLDERS.has(game);
 }
 
 function isolateResponse(response, url) {
@@ -403,7 +403,7 @@ function isolateResponse(response, url) {
   });
 }
 
-// Adds COOP/COEP to games.html navigations: Morrowind needs SharedArrayBuffer inside the viewer.
+// Adds COOP/COEP to games.html navigations: Morrowind and GTA San Andreas need SharedArrayBuffer inside the viewer.
 async function handleShell(request, url) {
   return isolateResponse(await handleShellRaw(request, url), url);
 }
