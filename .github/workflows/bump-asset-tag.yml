@@ -1,0 +1,25 @@
+name: bump-asset-tag
+on: push
+permissions:
+  contents: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          python3 - <<'PY'
+          p = 'worker/cdn-pt5.worker.js'
+          s = open(p, encoding='utf-8').read()
+          old = "const ASSET_TAG = 'wa-20270102a';"
+          new = "const ASSET_TAG = 'wa-20270102b';"
+          assert old in s
+          open(p, 'w', encoding='utf-8').write(s.replace(old, new))
+          PY
+          git rm -q .github/workflows/bump-asset-tag.yml
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add worker/cdn-pt5.worker.js
+          git diff --cached --quiet || git commit -m "Bump GTA asset cache tag so the updated start page is served"
+          git push origin HEAD:main
