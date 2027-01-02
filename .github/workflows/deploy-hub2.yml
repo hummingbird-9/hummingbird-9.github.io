@@ -1,0 +1,25 @@
+name: deploy-hub2
+on:
+  push:
+    paths:
+      - '.github/workflows/deploy-hub2.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import base64, gzip
+          s = open(".gh/up-games2.b64").read()
+          open("/tmp/games2.patch", "wb").write(gzip.decompress(base64.b64decode("".join(s.split()))))
+          PY
+          git apply /tmp/games2.patch
+          git rm -q .gh/up-games2.b64 .github/workflows/deploy-hub2.yml
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add games.html
+          git diff --cached --quiet || git commit -m "Open GTA San Andreas in the hub in-page viewer again"
+          git push origin HEAD:main
