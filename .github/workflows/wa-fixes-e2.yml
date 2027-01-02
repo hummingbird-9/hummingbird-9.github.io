@@ -1,0 +1,64 @@
+name: wa-fixes-e2
+on: push
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          python3 - <<'PY'
+          p = 'wa/start.html'
+          s = open(p, encoding='utf-8').read()
+          def rep(old, new, count=1):
+              global s
+              n = s.count(old)
+              assert n == count, (old[:60], n, count)
+              s = s.replace(old, new)
+          rep("body.touch #touchcontrols { display: block; }",
+              "body.touch #touchcontrols { display: block; }\n#touchcontrols { display: none !important; }")
+          rep("if (touchMode())\n    document.body.classList.add('touch');", "// on-screen touch controls removed")
+          rep("screen.addEventListener('pointerdown', (event) => {\n    if (event.pointerType !== 'touch') return;\n    touchLook = {id: event.pointerId, x: event.clientX, y: event.clientY};",
+              "screen.addEventListener('pointerdown', (event) => {\n    return;\n    touchLook = {id: event.pointerId, x: event.clientX, y: event.clientY};")
+          rep('<option value="640x480">640x480 (fastest)</option>', '<option value="640x480" selected>640x480 (fastest)</option>')
+          rep('<option value="800x600" selected>800x600 (fast)</option>', '<option value="800x600">800x600 (fast)</option>')
+          rep("let chosen = resSelect ? resSelect.value : '800x600';\n        if (!SA_RES_CHOICES[chosen]) chosen = '800x600';",
+              "let chosen = resSelect ? resSelect.value : '640x480';\n        if (!SA_RES_CHOICES[chosen]) chosen = '640x480';")
+          rep("const lastTier = warmMode === 'all' ? 4 : 1;", "const lastTier = warmMode === 'all' ? 4 : 2;")
+          rep("const limit = gameActive ? 2 : 3;", "const limit = gameActive ? 2 : 6;")
+          rep("        }, 2500);\n    }\n\n    window.startAfterPreload", "        }, 1000);\n    }\n\n    window.startAfterPreload")
+          open(p, 'w', encoding='utf-8', newline='\n').write(s)
+          g = open('games.html', encoding='utf-8').read()
+          old = 'fullscreen; gamepad; hid; pointer-lock; clipboard-read; clipboard-write'
+          new = 'fullscreen; gamepad; hid; clipboard-read; clipboard-write'
+          assert g.count(old) == 2, g.count(old)
+          open('games.html', 'w', encoding='utf-8', newline='\n').write(g.replace(old, new))
+          w = open('worker/cdn-pt5.worker.js', encoding='utf-8').read()
+          assert w.count("const ASSET_TAG = 'wa-20270102d';") == 1
+          w = w.replace("const ASSET_TAG = 'wa-20270102d';", "const ASSET_TAG = 'wa-20270102e';")
+          old_guard = (
+              "    swap('  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);',\n"
+              "         '  if ((pname !== 0x80A9 && pname !== 0x9380) || (target !== 0x0DE1 && target !== 0x806F && target !== 0x8C1A && target !== 0x8513 && target !== 0x8D41 && target !== 0x9009)) { GL.recordError(GL_INVALID_ENUM); return; }\\n' +\n"
+              "         '  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);');"
+          )
+          new_guard = (
+              "    swap('  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);',\n"
+              "         '  if (pname === 0x9380) { if (bufSize > 0) (growMemViews(), HEAP32)[((params) >> 2)] = 1; return; }\\n' +\n"
+              "         '  if (pname !== 0x80A9 || (target !== 0x0DE1 && target !== 0x806F && target !== 0x8C1A && target !== 0x8513 && target !== 0x8D41 && target !== 0x9009)) { GL.recordError(GL_INVALID_ENUM); return; }\\n' +\n"
+              "         '  var ret = GLctx.getInternalformatParameter(target, internalformat, pname);');\n"
+              "    swap('\"powerPreference\": webglPowerPreferences[powerPreference],', '\"powerPreference\": \"high-performance\",');\n"
+              "    swap('\"antialias\": !!(growMemViews(), HEAP8)[attributes + 3],', '\"antialias\": false,');"
+          )
+          assert w.count(old_guard) == 1, w.count(old_guard)
+          w = w.replace(old_guard, new_guard)
+          open('worker/cdn-pt5.worker.js', 'w', encoding='utf-8', newline='\n').write(w)
+          print('patched ok')
+          PY
+          git rm -q .github/workflows/wa-fixes-e.yml .github/workflows/wa-fixes-e2.yml
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add wa/start.html games.html worker/cdn-pt5.worker.js
+          git diff --cached --quiet || git commit -m "GTA: remove touch controls and pointer-lock warning, fix getInternalformatParameter warning, force high-performance WebGL, default 640x480, restore visual cache warming"
+          git push origin HEAD:main
