@@ -149,17 +149,11 @@ const __waGta = (() => {
     if (written < out.length) throw new Error('short cached read');
     return out;
   }
-  async function waitForBig(url, key, lo, hi, expected, deadline) {
+  async function waitForBig(url, lo, hi, deadline) {
     while (Date.now() < deadline) {
       if (memBigKey === url && memBigBuf && memBigBuf.byteLength >= hi) return memBigBuf.subarray(lo, hi);
-      const hit = await cacheMatch(key);
-      if (hit) {
-        const cl = Number(hit.headers.get('content-length') || 0);
-        if (expected && cl && cl !== expected) throw new Error('cached size ' + cl + ' of ' + expected + ' for ' + url);
-        return readSliceFromResponse(hit, lo, hi);
-      }
       if (!bigPending.has(url)) return null;
-      await sleep(120);
+      await sleep(80);
     }
     return null;
   }
@@ -275,19 +269,12 @@ const __waGta = (() => {
   async function getBigSlice(env, url, lo, hi, expected, ctx) {
     if (!(hi > lo) || lo < 0) return new Uint8Array(0);
     if (expected && hi > expected) throw new Error('bad slice ' + lo + '-' + hi + ' of ' + expected + ' for ' + url);
-    const key = dataKey(url);
     const deadline = Date.now() + 16000;
     while (true) {
       if (memBigKey === url && memBigBuf && memBigBuf.byteLength >= hi) return memBigBuf.subarray(lo, hi);
-      const hitCache = await cacheMatch(key);
-      if (hitCache) {
-        const cl = Number(hitCache.headers.get('content-length') || 0);
-        if (expected && cl && cl !== expected) throw new Error('cached size ' + cl + ' of ' + expected + ' for ' + url);
-        return readSliceFromResponse(hitCache, lo, hi);
-      }
       const pending = bigPending.get(url);
       if (pending && Date.now() - pending < 12000) {
-        const got = await waitForBig(url, key, lo, hi, expected, deadline);
+        const got = await waitForBig(url, lo, hi, deadline);
         if (got) return got;
       }
       if (bigActive < BIG_CONCURRENCY) {
@@ -302,37 +289,18 @@ const __waGta = (() => {
       await sleep(100);
     }
     try {
-      const hitAgain = await cacheMatch(key);
-      if (hitAgain) {
-        const cl = Number(hitAgain.headers.get('content-length') || 0);
-        if (expected && cl && cl !== expected) throw new Error('cached size ' + cl + ' of ' + expected + ' for ' + url);
-        return readSliceFromResponse(hitAgain, lo, hi);
-      }
+      if (memBigKey === url && memBigBuf && memBigBuf.byteLength >= hi) return memBigBuf.subarray(lo, hi);
       let lastErr = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const r = await assetFetch(env, url, { headers: { accept: 'application/octet-stream' } });
           if (!r.ok) throw new Error('ASSETS HTTP ' + r.status + ' for ' + url);
           const buf = new Uint8Array(await r.arrayBuffer());
-          if (!buf.byteLength) throw new Error('ASSETS returned no bytes for ' + url);
-          if (expected && buf.byteLength !== expected) throw new Error('ASSETS size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
           if (buf.byteLength < hi) throw new Error('short read for ' + url);
+          if (expected && buf.byteLength !== expected) throw new Error('ASSETS size ' + buf.byteLength + ' of ' + expected + ' for ' + url);
           const slice = buf.slice(lo, hi);
           memBigKey = url;
           memBigBuf = buf;
-          if (cache) {
-            try {
-              const store = new Response(buf.slice(), {
-                status: 200,
-                headers: {
-                  'content-type': 'application/octet-stream',
-                  'content-length': String(buf.byteLength),
-                  'cache-control': 'public, max-age=2592000',
-                },
-              });
-              await cache.put(new Request(key), store);
-            } catch {}
-          }
           return slice;
         } catch (e) {
           lastErr = e;
